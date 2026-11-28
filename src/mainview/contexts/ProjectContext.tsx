@@ -3,10 +3,12 @@ import { createContext, useContext, useState } from 'react';
 import { useRPC } from '@/mainview/contexts/RPCContext';
 import type { Project } from '@/shared/types';
 import type { Chapter } from '@/shared/types/project';
+import type { Character } from '@/shared/types/project/compendium';
 
 interface ProjectContextValue {
     project: Project | null;
-    listChapters: Chapter[];
+    chapters: Chapter[];
+    characters: Character[];
 }
 
 const ProjectContext = createContext<ProjectContextValue | undefined>(
@@ -16,7 +18,8 @@ const ProjectContext = createContext<ProjectContextValue | undefined>(
 export default function ProjectProvider({ children }: { children: ReactNode }) {
     const rpc = useRPC();
     const [project, setProject] = useState<Project | null>(null);
-    const [chaptersList, setChaptersList] = useState<Chapter[] | null>(null);
+    const [chapters, setChapters] = useState<Chapter[] | null>(null);
+    const [characters, setCharacters] = useState<Character[] | null>(null);
 
     async function fetchProject() {
         setProject((await rpc.request['project:get-current']()) ?? null);
@@ -25,23 +28,40 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         fetchProject();
     }
 
-    function fetchAndSetChaptersList() {
+    function fetchAndSetChapters() {
         if (!project) return console.error('project was not set');
         const chapters = rpc.request['db:get-chapters'](project?.id);
         chapters.then((ch) => {
-            setChaptersList(ch);
+            setChapters(ch);
         });
     }
 
-    function listChaptersCtx() {
-        if (!chaptersList) {
-            fetchAndSetChaptersList();
+    function ChaptersCtx() {
+        if (!chapters) {
+            fetchAndSetChapters();
         }
-        return chaptersList ?? [];
+        return chapters ?? [];
     }
+
+    function fetchAndSetCharacters() {
+        if (!project) return console.error('project was not set');
+        const characters = rpc.request['db:get-characters'](project?.id);
+        characters.then((char) => {
+            setCharacters(char);
+        });
+    }
+
+    function CharactersCtx() {
+        if (!characters) {
+            fetchAndSetCharacters();
+        }
+        return characters ?? [];
+    }
+
     const value: ProjectContextValue = {
         project,
-        listChapters: listChaptersCtx(),
+        chapters: ChaptersCtx(),
+        characters: CharactersCtx(),
     };
 
     return (
