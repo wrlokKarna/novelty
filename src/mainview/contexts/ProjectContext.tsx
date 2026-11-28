@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { createContext, useContext, useState } from 'react';
 import { useRPC } from '@/mainview/contexts/RPCContext';
-import type { Location, Project } from '@/shared/types';
+import type { Item, Location, Project } from '@/shared/types';
 import type { Chapter } from '@/shared/types/project';
 import type {
     Character,
@@ -14,6 +14,7 @@ interface ProjectContextValue {
     characters: Character[];
     locations: Location[];
     organizations: Organization[];
+    items: Item[];
 }
 
 const ProjectContext = createContext<ProjectContextValue | undefined>(
@@ -29,6 +30,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     const [organizations, setOrganizations] = useState<Organization[] | null>(
         null
     );
+    const [items, setItems] = useState<Item[] | null>(null);
 
     async function fetchProject() {
         setProject((await rpc.request['project:get-current']()) ?? null);
@@ -45,7 +47,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         });
     }
 
-    function ChaptersCtx() {
+    function chaptersCtx() {
         if (!chapters) {
             fetchAndSetChapters();
         }
@@ -60,7 +62,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         });
     }
 
-    function CharactersCtx() {
+    function charactersCtx() {
         if (!characters) {
             fetchAndSetCharacters();
         }
@@ -75,7 +77,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         });
     }
 
-    function LocationsCtx() {
+    function locationsCtx() {
         if (!locations) {
             fetchAndSetLocations();
         }
@@ -90,19 +92,35 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         });
     }
 
-    function OrganizationsCtx() {
+    function organizationsCtx() {
         if (!organizations) {
             fetchAndSetOrganizations();
         }
         return organizations ?? [];
     }
 
+    function fetchAndSetItems() {
+        if (!project) return console.error('project was not set');
+        const items = rpc.request['db:get-items'](project?.id);
+        items.then((it) => {
+            setItems(it);
+        });
+    }
+
+    function itemsCtx() {
+        if (!items) {
+            fetchAndSetItems();
+        }
+        return items ?? [];
+    }
+
     const value: ProjectContextValue = {
         project,
-        chapters: ChaptersCtx(),
-        characters: CharactersCtx(),
-        locations: LocationsCtx(),
-        organizations: OrganizationsCtx(),
+        chapters: chaptersCtx(),
+        characters: charactersCtx(),
+        locations: locationsCtx(),
+        organizations: organizationsCtx(),
+        items: itemsCtx(),
     };
 
     return (
