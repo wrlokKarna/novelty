@@ -3,13 +3,17 @@ import { createContext, useContext, useState } from 'react';
 import { useRPC } from '@/mainview/contexts/RPCContext';
 import type { Location, Project } from '@/shared/types';
 import type { Chapter } from '@/shared/types/project';
-import type { Character } from '@/shared/types/project/compendium';
+import type {
+    Character,
+    Organization,
+} from '@/shared/types/project/compendium';
 
 interface ProjectContextValue {
     project: Project | null;
     chapters: Chapter[];
     characters: Character[];
     locations: Location[];
+    organizations: Organization[];
 }
 
 const ProjectContext = createContext<ProjectContextValue | undefined>(
@@ -22,6 +26,9 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     const [chapters, setChapters] = useState<Chapter[] | null>(null);
     const [characters, setCharacters] = useState<Character[] | null>(null);
     const [locations, setLocations] = useState<Location[] | null>(null);
+    const [organizations, setOrganizations] = useState<Organization[] | null>(
+        null
+    );
 
     async function fetchProject() {
         setProject((await rpc.request['project:get-current']()) ?? null);
@@ -75,11 +82,27 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         return locations ?? [];
     }
 
+    function fetchAndSetOrganizations() {
+        if (!project) return console.error('project was not set');
+        const organizations = rpc.request['db:get-organizations'](project?.id);
+        organizations.then((org) => {
+            setOrganizations(org);
+        });
+    }
+
+    function OrganizationsCtx() {
+        if (!organizations) {
+            fetchAndSetOrganizations();
+        }
+        return organizations ?? [];
+    }
+
     const value: ProjectContextValue = {
         project,
         chapters: ChaptersCtx(),
         characters: CharactersCtx(),
         locations: LocationsCtx(),
+        organizations: OrganizationsCtx(),
     };
 
     return (
