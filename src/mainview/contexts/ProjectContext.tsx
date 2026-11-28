@@ -8,6 +8,7 @@ import type {
     LoreEntry,
     Organization,
 } from '@/shared/types/project/compendium';
+import type { PlotThread } from '@/shared/types/project/manuscript';
 
 interface ProjectContextValue {
     project: Project | null;
@@ -17,6 +18,7 @@ interface ProjectContextValue {
     organizations: Organization[];
     items: Item[];
     lores: LoreEntry[];
+    threads: PlotThread[];
 }
 
 const ProjectContext = createContext<ProjectContextValue | undefined>(
@@ -34,6 +36,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     );
     const [items, setItems] = useState<Item[] | null>(null);
     const [lores, setLores] = useState<LoreEntry[] | null>(null);
+    const [threads, setThreads] = useState<PlotThread[] | null>(null);
 
     async function fetchProject() {
         setProject((await rpc.request['project:get-current']()) ?? null);
@@ -132,6 +135,21 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         return lores ?? [];
     }
 
+    function fetchAndSetThreads() {
+        if (!project) return console.error('project was not set');
+        const threads = rpc.request['db:get-plot-threads'](project?.id);
+        threads.then((th) => {
+            setThreads(th);
+        });
+    }
+
+    function threadsCtx() {
+        if (!threads) {
+            fetchAndSetThreads();
+        }
+        return threads ?? [];
+    }
+
     const value: ProjectContextValue = {
         project,
         chapters: chaptersCtx(),
@@ -140,6 +158,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         organizations: organizationsCtx(),
         items: itemsCtx(),
         lores: loresCtx(),
+        threads: threadsCtx(),
     };
 
     return (
