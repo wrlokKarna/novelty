@@ -8,7 +8,7 @@ import type {
     LoreEntry,
     Organization,
 } from '@/shared/types/project/compendium';
-import type { PlotThread } from '@/shared/types/project/manuscript';
+import type { PlotThread, StoryBeat } from '@/shared/types/project/manuscript';
 
 interface ProjectContextValue {
     project: Project | null;
@@ -19,6 +19,7 @@ interface ProjectContextValue {
     items: Item[];
     lores: LoreEntry[];
     threads: PlotThread[];
+    beats: StoryBeat[];
 }
 
 const ProjectContext = createContext<ProjectContextValue | undefined>(
@@ -37,6 +38,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     const [items, setItems] = useState<Item[] | null>(null);
     const [lores, setLores] = useState<LoreEntry[] | null>(null);
     const [threads, setThreads] = useState<PlotThread[] | null>(null);
+    const [beats, setBeats] = useState<StoryBeat[] | null>(null);
 
     async function fetchProject() {
         setProject((await rpc.request['project:get-current']()) ?? null);
@@ -150,6 +152,21 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         return threads ?? [];
     }
 
+    function fetchAndSetBeats() {
+        if (!project) return console.error('project was not set');
+        const beats = rpc.request['db:get-story-beats'](project?.id);
+        beats.then((be) => {
+            setBeats(be);
+        });
+    }
+
+    function beatsCtx() {
+        if (!beats) {
+            fetchAndSetBeats();
+        }
+        return beats ?? [];
+    }
+
     const value: ProjectContextValue = {
         project,
         chapters: chaptersCtx(),
@@ -159,6 +176,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         items: itemsCtx(),
         lores: loresCtx(),
         threads: threadsCtx(),
+        beats: beatsCtx(),
     };
 
     return (
