@@ -5,6 +5,7 @@ import type { Item, Location, Project } from '@/shared/types';
 import type { Chapter } from '@/shared/types/project';
 import type {
     Character,
+    LoreEntry,
     Organization,
 } from '@/shared/types/project/compendium';
 
@@ -15,6 +16,7 @@ interface ProjectContextValue {
     locations: Location[];
     organizations: Organization[];
     items: Item[];
+    lores: LoreEntry[];
 }
 
 const ProjectContext = createContext<ProjectContextValue | undefined>(
@@ -31,6 +33,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         null
     );
     const [items, setItems] = useState<Item[] | null>(null);
+    const [lores, setLores] = useState<LoreEntry[] | null>(null);
 
     async function fetchProject() {
         setProject((await rpc.request['project:get-current']()) ?? null);
@@ -114,6 +117,21 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         return items ?? [];
     }
 
+    function fetchAndSetLores() {
+        if (!project) return console.error('project was not set');
+        const lores = rpc.request['db:get-lore-entries'](project?.id);
+        lores.then((lo) => {
+            setLores(lo);
+        });
+    }
+
+    function loresCtx() {
+        if (!lores) {
+            fetchAndSetLores();
+        }
+        return lores ?? [];
+    }
+
     const value: ProjectContextValue = {
         project,
         chapters: chaptersCtx(),
@@ -121,6 +139,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         locations: locationsCtx(),
         organizations: organizationsCtx(),
         items: itemsCtx(),
+        lores: loresCtx(),
     };
 
     return (
