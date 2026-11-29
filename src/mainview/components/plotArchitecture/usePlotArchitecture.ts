@@ -684,6 +684,7 @@ export function usePlotArchitecture({
             entityId: null,
             eventType: 'story_beat',
             metadata: null,
+            isMultiUse: false,
         });
         await loadData();
         onDataChange?.();

@@ -21,19 +21,32 @@ mcpServer.registerTool(
         .string()
         .optional()
         .describe('The description of the story beat'),
+      isMultiUse: z
+        .boolean()
+        .optional()
+        .describe('Whether the story beat can be used multiple times'),
     }),
   },
-  async ({ title, projectId, beatType, description }) => {
+  async ({ title, projectId, beatType, description, isMultiUse }) => {
     console.log(`[calling create_story_beat] Name: ${title}`);
 
     const newStoryBeat = {
       id: crypto.randomUUID(),
       projectId: projectId,
-      chapterId: 'null',
+      chapterId: null,
       orderIndex: 1,
       title: title,
       beatType: (beatType ?? 'custom') as StoryBeatType,
       description: description ?? null,
+      inStoryDate: null,
+      dateOrder: 1,
+      endInStoryDate: null,
+      endDateOrder: null,
+      entityType: null,
+      entityId: null,
+      eventType: 'story_beat',
+      metadata: null,
+      isMultiUse: isMultiUse ?? false,
     };
 
     const result = await storybeatDB.createBeat(db, newStoryBeat);
@@ -154,25 +167,24 @@ mcpServer.registerTool(
         .string()
         .optional()
         .describe('Beat type of the story beat'),
+      isMultiUse: z
+        .boolean()
+        .optional()
+        .describe('Whether the story beat can be used multiple times'),
     }),
   },
 
-  async ({ id, projectId, description, title, beatType }) => {
-    const newStoryBeat = {
-      id: id,
-      projectId: projectId,
-      chapterId: 'null',
-      orderIndex: 1,
-      title: title,
-      beatType: (beatType ?? 'custom') as StoryBeatType,
-      description: description,
-    };
+  async ({ id, projectId, description, title, beatType, isMultiUse }) => {
+    const newStoryBeat: Record<string, unknown> = {};
+    if (projectId !== undefined) newStoryBeat.projectId = projectId;
+    if (title !== undefined) newStoryBeat.title = title;
+    if (description !== undefined) newStoryBeat.description = description;
+    if (beatType !== undefined)
+      newStoryBeat.beatType = (beatType ?? 'custom') as StoryBeatType;
+    if (isMultiUse !== undefined) newStoryBeat.isMultiUse = isMultiUse;
+
     console.log(`[story beat update with] ${id} and ${title}`);
-    const result = await storybeatDB.updateBeat(
-      db,
-      id,
-      newStoryBeat
-    );
+    const result = await storybeatDB.updateBeat(db, id, newStoryBeat as any);
 
     if (!result) {
       return {

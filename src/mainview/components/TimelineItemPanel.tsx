@@ -104,6 +104,7 @@ export default function TimelineItemPanel({
                 beatType: (draft as any).beatType || 'custom',
                 entityId: draft.entityId || '',
                 chapterId: draft.chapterId || '',
+                isMultiUse: draft.isMultiUse ?? false,
             };
         }
         if (createValues) return formValuesFromPartial(createValues);
@@ -151,6 +152,10 @@ export default function TimelineItemPanel({
                     patch.chapterId !== undefined
                         ? patch.chapterId || null
                         : values.chapterId || null,
+                isMultiUse:
+                    patch.isMultiUse !== undefined
+                        ? patch.isMultiUse
+                        : values.isMultiUse,
             } as any);
         }
     }
@@ -269,6 +274,10 @@ export default function TimelineItemPanel({
                                     </p>
                                 </div>
                             )}
+                            <div>
+                                <span className={styles.label}>Usage</span>
+                                <p>{item.isMultiUse ? 'Multi-use' : 'Single-use'}</p>
+                            </div>
                             {item.description && (
                                 <div className={styles.wide}>
                                     <span className={styles.label}>

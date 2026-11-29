@@ -27,6 +27,7 @@ export type ItemFormValues = {
     beatType: string;
     entityId: string;
     chapterId: string;
+    isMultiUse: boolean;
 };
 
 export const EMPTY_ITEM_FORM: ItemFormValues = {
@@ -40,6 +41,7 @@ export const EMPTY_ITEM_FORM: ItemFormValues = {
     beatType: 'custom',
     entityId: '',
     chapterId: '',
+    isMultiUse: false,
 };
 
 export function formValuesFromItem(ev: StoryBeat): ItemFormValues {
@@ -54,6 +56,7 @@ export function formValuesFromItem(ev: StoryBeat): ItemFormValues {
         beatType: ev.beatType || 'custom',
         entityId: ev.entityId || '',
         chapterId: ev.chapterId || '',
+        isMultiUse: !!ev.isMultiUse,
     };
 }
 
@@ -71,6 +74,7 @@ export function formValuesFromPartial(
         beatType: draft.beatType ?? 'custom',
         entityId: draft.entityId ?? '',
         chapterId: draft.chapterId ?? '',
+        isMultiUse: draft.isMultiUse ?? false,
     };
 }
 
@@ -93,6 +97,7 @@ export function formValuesToPartial(
               null)
             : null,
         chapterId: values.chapterId || null,
+        isMultiUse: values.isMultiUse,
     };
 }
 
@@ -244,6 +249,23 @@ export default function TimelineItemFormFields({
                     />
                 </div>
             )}
+            <label
+                style={{
+                    ...labelStyle,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    color: '#bbb',
+                    cursor: 'pointer',
+                }}
+            >
+                <input
+                    type="checkbox"
+                    checked={values.isMultiUse}
+                    onChange={(e) => onChange({ isMultiUse: e.target.checked })}
+                />
+                Multi-use
+            </label>
             <div>
                 <label style={labelStyle}>Linked Entity (optional)</label>
                 <select

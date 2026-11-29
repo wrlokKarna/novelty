@@ -322,6 +322,7 @@ export default function TimelineDialog({
                           beatType: (data.beatType as any) || 'custom',
                           orderIndex: (data.orderIndex as any) ?? 0,
                           metadata: null,
+                          isMultiUse: data.isMultiUse ?? false,
                       });
                 await loadItems();
                 return saved;
@@ -714,6 +715,14 @@ function isTimelineItemDraft(value: unknown): value is TimelineItemDraft {
     return typeof draft.id === 'string' && typeof draft.title === 'string';
 }
 
+function normalizeTimelineItemDraft(draft: TimelineItemDraft): TimelineItemDraft {
+    return {
+        ...createItemDraft(),
+        ...draft,
+        isMultiUse: draft.isMultiUse ?? false,
+    };
+}
+
 type TimelinePrefs = {
     openTabsChecked: boolean;
     timelineFilters: timelineFilterBtn[];
@@ -742,7 +751,9 @@ function loadTimelinePrefs(projectId: string): TimelinePrefs {
                   )
                 : [],
             drafts: Array.isArray(parsed?.drafts)
-                ? parsed.drafts.filter(isTimelineItemDraft)
+                ? parsed.drafts
+                      .filter(isTimelineItemDraft)
+                      .map(normalizeTimelineItemDraft)
                 : [],
         };
     } catch {
@@ -764,6 +775,7 @@ function createItemDraft(): TimelineItemDraft {
         entityId: null,
         chapterId: null,
         beatType: 'custom',
+        isMultiUse: false,
     };
 }
 
@@ -780,6 +792,7 @@ function draftToPartial(draft: TimelineItemDraft): Partial<StoryBeat> {
         entityId: draft.entityId,
         chapterId: draft.chapterId,
         beatType: ((draft as any).beatType as any) ?? 'custom',
+        isMultiUse: draft.isMultiUse ?? false,
     };
 }
 

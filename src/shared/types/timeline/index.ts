@@ -48,6 +48,7 @@ export type TimelineItemDraft = {
     entityId: string | null;
     chapterId: string | null;
     beatType: string;
+    isMultiUse: boolean;
 };
 
 // Compatibility alias during cleanup.

@@ -26,6 +26,11 @@ export const SCHEMA_MIGRATIONS = [
         type: 'INTEGER NOT NULL DEFAULT 0',
     },
     {
+        table: 'story_beats',
+        name: 'is_multi_use',
+        type: 'INTEGER NOT NULL DEFAULT 0',
+    },
+    {
         table: 'chapters',
         name: 'status',
         type: "TEXT NOT NULL DEFAULT 'outline'",

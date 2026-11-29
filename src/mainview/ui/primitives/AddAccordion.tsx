@@ -7,6 +7,9 @@ type Props = {
     body: ReactNode;
     defaultOpen?: boolean;
     showAddBtn?: boolean;
+    addLabel?: ReactNode;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 };
 
 export default function AddAccordion({
@@ -14,8 +17,16 @@ export default function AddAccordion({
     body,
     defaultOpen = false,
     showAddBtn = true,
+    addLabel = 'add',
+    open: controlledOpen,
+    onOpenChange,
 }: Props) {
-    const [open, setOpen] = useState(defaultOpen);
+    const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+    const open = controlledOpen ?? uncontrolledOpen;
+    const setOpen = (next: boolean) => {
+        if (controlledOpen === undefined) setUncontrolledOpen(next);
+        onOpenChange?.(next);
+    };
 
     return (
         <div className={styles.addAccordion}>
@@ -23,10 +34,10 @@ export default function AddAccordion({
                 {showAddBtn && (
                     <button
                         className={`${styles.addBtn} ${open ? styles.active : ''}`}
-                        onClick={() => setOpen((prev) => !prev)}
+                        onClick={() => setOpen(!open)}
                     >
                         <IconSquareRoundedPlus size={18} />
-                        add
+                        {addLabel}
                     </button>
                 )}
                 <div className={styles.inlineAddAccordionBtns}>{header}</div>

@@ -361,6 +361,7 @@ CREATE TABLE IF NOT EXISTS scratch_notes (
 			event_type TEXT NOT NULL DEFAULT 'story_beat',
 			metadata TEXT,
 			auto_generated INTEGER NOT NULL DEFAULT 0,
+			is_multi_use INTEGER NOT NULL DEFAULT 0,
 			created_at INTEGER NOT NULL,
 			updated_at INTEGER NOT NULL
 		);

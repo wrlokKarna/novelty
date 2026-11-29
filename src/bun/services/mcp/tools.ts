@@ -469,9 +469,13 @@ export default function registerAllTools() {
                     .string()
                     .optional()
                     .describe('The description of the story beat'),
+                isMultiUse: z
+                    .boolean()
+                    .optional()
+                    .describe('Whether the story beat can be used multiple times'),
             }),
         },
-        async ({ title, projectId, beatType, description }) => {
+        async ({ title, projectId, beatType, description, isMultiUse }) => {
             console.log(`[calling create_story_beat] Name: ${title}`);
 
             const newStoryBeat = {
@@ -490,6 +494,7 @@ export default function registerAllTools() {
                 entityId: null,
                 eventType: 'story_beat',
                 metadata: null,
+                isMultiUse: isMultiUse ?? false,
             };
 
             const result = await storybeatDB.createBeat(db, newStoryBeat);
@@ -608,31 +613,27 @@ export default function registerAllTools() {
                     .string()
                     .optional()
                     .describe('Beat type of the story beat'),
+                isMultiUse: z
+                    .boolean()
+                    .optional()
+                    .describe('Whether the story beat can be used multiple times'),
             }),
         },
 
-        async ({ id, projectId, description, name, beatType }) => {
-            const newStoryBeat = {
-                projectId: projectId,
-                chapterId: null,
-                orderIndex: 1,
-                title: name || 'Untitled Beat',
-                beatType: (beatType ?? 'custom') as StoryBeatType,
-                description: description ?? null,
-                inStoryDate: null,
-                dateOrder: 1,
-                endInStoryDate: null,
-                endDateOrder: null,
-                entityType: null,
-                entityId: null,
-                eventType: 'story_beat',
-                metadata: null,
-            };
+        async ({ id, projectId, description, name, beatType, isMultiUse }) => {
+            const newStoryBeat: Record<string, unknown> = {};
+            if (projectId !== undefined) newStoryBeat.projectId = projectId;
+            if (name !== undefined) newStoryBeat.title = name;
+            if (description !== undefined) newStoryBeat.description = description;
+            if (beatType !== undefined)
+                newStoryBeat.beatType = (beatType ?? 'custom') as StoryBeatType;
+            if (isMultiUse !== undefined) newStoryBeat.isMultiUse = isMultiUse;
+
             console.log(`[story beat update with] ${id} and ${name}`);
             const UpdateBeat = await storybeatDB.updateBeat(
                 db,
                 id,
-                newStoryBeat
+                newStoryBeat as any
             );
 
             if (!UpdateBeat) {
