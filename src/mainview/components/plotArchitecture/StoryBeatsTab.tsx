@@ -1,8 +1,8 @@
-﻿import { useRef, useState } from 'react';
+﻿import { useState } from 'react';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
-import ThreadsAddAccordion from '@/mainview/ui/wrappers/ThreadsAddAccordion';
 import AddAccordion from '@/mainview/ui/primitives/AddAccordion';
 import CustomSelect from '@/mainview/ui/primitives/CustomSelect';
+import ThreadsAddAccordion from '@/mainview/ui/wrappers/ThreadsAddAccordion';
 import styles from '../PlotArchitectureView.module.css';
 import BeatDescriptionMentionInput from './BeatDescriptionMentionInput';
 import { BEAT_TYPES } from './constants';
@@ -25,76 +25,6 @@ function dateOrderFromInput(date: string): number | null {
     if (Number.isNaN(d.getTime())) return null;
     const base = new Date('2000-01-01T00:00:00Z');
     return Math.floor((d.getTime() - base.getTime()) / 86400000);
-}
-
-function autoScrollCaretInBox(boxEl: HTMLDivElement | null) {
-    if (!boxEl) return;
-
-    requestAnimationFrame(() => {
-        const textarea = boxEl.querySelector('textarea');
-        if (textarea) {
-            const pos = textarea.selectionStart ?? textarea.value.length;
-            const textBeforeCaret = textarea.value.slice(0, pos);
-            const lineIndex = textBeforeCaret.split('\n').length - 1;
-            const computed = window.getComputedStyle(textarea);
-            const lineHeight = parseFloat(computed.lineHeight) || 19.5;
-            const caretTop = lineIndex * lineHeight;
-            const caretBottom = caretTop + lineHeight;
-            const visibleHeight = textarea.clientHeight;
-
-            if (caretBottom > textarea.scrollTop + visibleHeight) {
-                textarea.scrollTop = caretBottom - visibleHeight;
-            } else if (caretTop < textarea.scrollTop) {
-                textarea.scrollTop = caretTop;
-            }
-
-            const siblings = boxEl.querySelectorAll('div, pre');
-            siblings.forEach((el) => {
-                const htmlEl = el as HTMLElement;
-                if (
-                    htmlEl !== textarea &&
-                    htmlEl.scrollHeight > htmlEl.clientHeight
-                ) {
-                    htmlEl.scrollTop = textarea.scrollTop;
-                }
-            });
-            return;
-        }
-
-        const editable = boxEl.querySelector(
-            '[contenteditable="true"]'
-        ) as HTMLElement | null;
-        if (editable) {
-            const sel = window.getSelection();
-            if (!sel || sel.rangeCount === 0) return;
-            const range = sel.getRangeAt(0).cloneRange();
-            range.collapse(false);
-
-            const rect = range.getBoundingClientRect();
-            const containerRect = editable.getBoundingClientRect();
-
-            if (rect.height > 0) {
-                if (rect.bottom > containerRect.bottom) {
-                    editable.scrollTop += rect.bottom - containerRect.bottom;
-                } else if (rect.top < containerRect.top) {
-                    editable.scrollTop -= containerRect.top - rect.top;
-                }
-            } else {
-                const tempSpan = document.createElement('span');
-                tempSpan.textContent = '\u200b';
-                range.insertNode(tempSpan);
-                const spanRect = tempSpan.getBoundingClientRect();
-                if (spanRect.bottom > containerRect.bottom) {
-                    editable.scrollTop +=
-                        spanRect.bottom - containerRect.bottom;
-                } else if (spanRect.top < containerRect.top) {
-                    editable.scrollTop -= containerRect.top - spanRect.top;
-                }
-                tempSpan.remove();
-                editable.normalize();
-            }
-        }
-    });
 }
 
 function SingleSelectAccordion({
@@ -182,8 +112,6 @@ export function StoryBeatsTab() {
         onSelectSidebarChapter,
         onSelectSidebarEntity,
     } = usePlotArchitectureContext();
-
-    const descBoxRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
     const beatTypeOptions = BEAT_TYPES.map((bt) => ({
         value: bt,
@@ -346,54 +274,31 @@ export function StoryBeatsTab() {
                         />
                     </div>
 
-                    <div
-                        ref={(el) => {
-                            descBoxRefs.current[beat.id] = el;
-                        }}
-                        className={styles['beat-desc-box']}
-                        onKeyUp={() =>
-                            autoScrollCaretInBox(descBoxRefs.current[beat.id])
+                    <BeatDescriptionMentionInput
+                        value={beat.description || ''}
+                        onChange={(newVal) =>
+                            handleUpdateBeat(beat.id, 'description', newVal)
                         }
-                        onInput={() =>
-                            autoScrollCaretInBox(descBoxRefs.current[beat.id])
-                        }
-                        onClick={() =>
-                            autoScrollCaretInBox(descBoxRefs.current[beat.id])
-                        }
-                    >
-                        <BeatDescriptionMentionInput
-                            value={beat.description || ''}
-                            onChange={(newVal) => {
-                                handleUpdateBeat(
-                                    beat.id,
-                                    'description',
-                                    newVal
-                                );
-                                autoScrollCaretInBox(
-                                    descBoxRefs.current[beat.id]
-                                );
-                            }}
-                            chapters={chapters}
-                            characters={effectiveCharacters}
-                            locations={effectiveLocations}
-                            organizations={effectiveOrganizations}
-                            items={effectiveItems}
-                            lore={effectiveLore}
-                            pendingEntities={pendingEntities}
-                            knownCategoryMap={knownCategoryMap}
-                            onRegisterPending={handleRegisterPending}
-                            onRegisterKnownCategory={handleRegisterKnownCategory}
-                            onRemovePending={handleRemovePending}
-                            onCreateAndOpenEntity={handleCreateAndOpenEntity}
-                            onNavigateChapter={onNavigateChapter}
-                            onSelectCharacter={onSelectCharacter}
-                            onSelectLocation={onSelectLocation}
-                            onSelectCategory={onSelectCategory}
-                            onSelectSidebarChapter={onSelectSidebarChapter}
-                            onSelectSidebarEntity={onSelectSidebarEntity}
-                            placeholder="Description... (Type @ to mention)"
-                        />
-                    </div>
+                        chapters={chapters}
+                        characters={effectiveCharacters}
+                        locations={effectiveLocations}
+                        organizations={effectiveOrganizations}
+                        items={effectiveItems}
+                        lore={effectiveLore}
+                        pendingEntities={pendingEntities}
+                        knownCategoryMap={knownCategoryMap}
+                        onRegisterPending={handleRegisterPending}
+                        onRegisterKnownCategory={handleRegisterKnownCategory}
+                        onRemovePending={handleRemovePending}
+                        onCreateAndOpenEntity={handleCreateAndOpenEntity}
+                        onNavigateChapter={onNavigateChapter}
+                        onSelectCharacter={onSelectCharacter}
+                        onSelectLocation={onSelectLocation}
+                        onSelectCategory={onSelectCategory}
+                        onSelectSidebarChapter={onSelectSidebarChapter}
+                        onSelectSidebarEntity={onSelectSidebarEntity}
+                        placeholder="Description... (Type @ to mention)"
+                    />
 
                     <div className={styles['beat-threads-row']}>
                         <ThreadsAddAccordion

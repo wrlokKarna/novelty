@@ -302,16 +302,29 @@
     gap: 4px;
 }
 
-/* Plot Threads */
+/* Plot Threads (Matched to Story Beats UI Style) */
 .thread-card {
-    background: #1a1a1c;
-    border: 1px solid #2a2a2e;
+    background: #19191c;
+    border: 1px solid #2a2a2f;
     border-left: 3px solid #6366f1;
-    border-radius: 6px;
-    padding: 10px;
+    border-radius: 8px;
+    padding: 12px 14px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
+    position: relative;
+    transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.thread-card:hover {
+    border-color: #36363d;
+    background: #1c1c20;
+}
+
+.thread-card:focus-within {
+    z-index: 30;
 }
 
 .thread-header {
@@ -322,37 +335,42 @@
 
 .thread-name-input {
     flex: 1;
+    height: 28px;
     background: transparent;
-    border: none;
-    color: #fff;
-    font-size: 13px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: #f3f4f6;
+    font-size: 13.5px;
     font-weight: 600;
-    padding: 2px 4px;
+    padding: 0 8px;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.thread-name-input:hover {
+    background: #202024;
 }
 
 .thread-name-input:focus {
     outline: none;
-    background: #2a2a2e;
-    border-radius: 4px;
+    background: #242529;
+    border-color: #3a3c44;
 }
 
-.thread-type-select {
-    padding: 2px 6px;
-    background: #222324;
-    border: 1px solid #3a3a3c;
-    border-radius: 4px;
-    color: #8e8e93;
-    font-size: 11px;
+.thread-char-select {
+    min-width: 140px;
 }
 
 .thread-color-picker {
     width: 24px;
     height: 24px;
     padding: 0;
-    border: none;
+    border: 1px solid #313238;
     border-radius: 50%;
     cursor: pointer;
     background: transparent;
+    flex-shrink: 0;
 }
 
 .thread-color-picker::-webkit-color-swatch-wrapper {
@@ -364,23 +382,30 @@
     border-radius: 50%;
 }
 
-.thread-desc-input {
-    background: transparent;
-    border: none;
-    color: #8e8e93;
-    font-size: 12px;
-    padding: 2px 4px;
-    font-family: inherit;
+.thread-linked-beats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
-.thread-desc-input:focus {
-    outline: none;
-    color: #c0c0c0;
+.thread-beat-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    background: rgba(134, 95, 56, 0.2);
+    border: 1px solid rgba(134, 95, 56, 0.55);
+    border-radius: 5px;
+    color: #e6be94;
+    font-size: 11px;
+    font-weight: 500;
 }
 
 .thread-chapters {
+    display: flex;
+    align-items: center;
     font-size: 11px;
-    color: #595d68;
+    color: #7c808c;
+    padding-top: 2px;
 }
 
 /* Story Beats */
@@ -392,6 +417,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    position: relative;
     transition:
         border-color 0.15s ease,
         background-color 0.15s ease;
@@ -400,6 +426,10 @@
 .beat-card:hover {
     border-color: #36363d;
     background: #1c1c20;
+}
+
+.beat-card:focus-within {
+    z-index: 30;
 }
 
 .beat-header {
@@ -444,7 +474,7 @@
 }
 
 .beat-type-select {
-    min-width: 105px;
+    min-width: 115px;
 }
 
 .beat-multiuse-label {
@@ -547,20 +577,6 @@
     border-color: #865f38;
     background: #26272c;
     color: #ffffff;
-}
-
-.beat-desc-input {
-    background: transparent;
-    border: none;
-    color: #8e8e93;
-    font-size: 12px;
-    padding: 2px 4px;
-    font-family: inherit;
-}
-
-.beat-desc-input:focus {
-    outline: none;
-    color: #c0c0c0;
 }
 
 /* Plot Thread Toggle Pills */
@@ -781,19 +797,20 @@
     border-radius: 6px;
 }
 
-/* Beat Description Box: Fixed 3-Line Viewport with Auto-Scroll Caret Tracking */
+/* Description Box: Resizable (76px default up to 240px max), Unclipped @ Dropdown, & Visible Placeholder */
 .beat-desc-box {
     width: 100%;
     height: 76px;
     min-height: 76px;
-    max-height: 76px;
+    max-height: 240px;
     background: #141417;
     border: 1px solid #2b2c32;
     border-radius: 6px;
-    padding: 8px 10px;
+    padding: 8px 10px 10px 10px;
     box-sizing: border-box;
-    overflow: hidden;
+    overflow: visible;
     position: relative;
+    z-index: 2;
     transition:
         border-color 0.15s ease,
         background 0.15s ease;
@@ -806,14 +823,15 @@
 .beat-desc-box:focus-within {
     border-color: #865f38;
     background: #17181c;
+    z-index: 60;
 }
 
 .beat-desc-mention-wrapper {
     position: relative;
     width: 100%;
-    height: 58px;
-    min-height: 58px;
-    max-height: 58px;
+    height: var(--desc-inner-height, 58px);
+    min-height: 40px;
+    overflow: visible;
 }
 
 .beat-desc-box textarea,
@@ -821,9 +839,9 @@
 .beat-desc-mention-wrapper textarea,
 .beat-desc-mention-wrapper [contenteditable='true'] {
     width: 100%;
-    height: 58px !important;
-    min-height: 58px !important;
-    max-height: 58px !important;
+    height: var(--desc-inner-height, 58px) !important;
+    min-height: 40px !important;
+    max-height: 222px !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     word-break: break-word;
@@ -840,6 +858,63 @@
     outline: none;
     scrollbar-width: thin;
     scrollbar-color: #383942 transparent;
+}
+
+.beat-desc-box textarea::placeholder,
+.beat-desc-mention-wrapper textarea::placeholder {
+    color: #6b707d;
+    opacity: 1;
+}
+
+.beat-desc-box [contenteditable='true']:empty::before,
+.beat-desc-mention-wrapper [contenteditable='true']:empty::before {
+    content: attr(data-placeholder);
+    color: #6b707d;
+    pointer-events: none;
+    display: block;
+}
+
+/* Keep @ mention dropdown floating cleanly outside the box */
+.beat-desc-box [role='listbox'],
+.beat-desc-mention-wrapper [role='listbox'],
+.beat-desc-box > div > div:not([contenteditable='true']),
+.beat-desc-mention-wrapper > div:not([contenteditable='true']) {
+    z-index: 150 !important;
+}
+
+/* Bottom Resize Handle for Description Box */
+.desc-resize-handle {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 7px;
+    cursor: ns-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    touch-action: none;
+}
+
+.desc-resize-handle::before {
+    content: '';
+    width: 32px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: transparent;
+    transition: background 0.15s ease;
+}
+
+.beat-desc-box:hover .desc-resize-handle::before,
+.desc-resize-handle:hover::before,
+.desc-resize-handle.active::before {
+    background: #464852;
+}
+
+.desc-resize-handle:hover::before,
+.desc-resize-handle.active::before {
+    background: #865f38;
 }
 
 .beat-desc-box textarea::-webkit-scrollbar,

@@ -7,6 +7,79 @@ import type {
 } from './types';
 import { openInLeftSidebar, parseColonCommand } from './utils';
 
+const MIN_DESC_HEIGHT = 76;
+const MAX_DESC_HEIGHT = 240;
+
+export function autoScrollCaretInBox(boxEl: HTMLDivElement | null) {
+    if (!boxEl) return;
+
+    requestAnimationFrame(() => {
+        const textarea = boxEl.querySelector('textarea');
+        if (textarea) {
+            const pos = textarea.selectionStart ?? textarea.value.length;
+            const textBeforeCaret = textarea.value.slice(0, pos);
+            const lineIndex = textBeforeCaret.split('\n').length - 1;
+            const computed = window.getComputedStyle(textarea);
+            const lineHeight = parseFloat(computed.lineHeight) || 19.5;
+            const caretTop = lineIndex * lineHeight;
+            const caretBottom = caretTop + lineHeight;
+            const visibleHeight = textarea.clientHeight;
+
+            if (caretBottom > textarea.scrollTop + visibleHeight) {
+                textarea.scrollTop = caretBottom - visibleHeight;
+            } else if (caretTop < textarea.scrollTop) {
+                textarea.scrollTop = caretTop;
+            }
+
+            const siblings = boxEl.querySelectorAll('div, pre');
+            siblings.forEach((el) => {
+                const htmlEl = el as HTMLElement;
+                if (
+                    htmlEl !== textarea &&
+                    htmlEl.scrollHeight > htmlEl.clientHeight
+                ) {
+                    htmlEl.scrollTop = textarea.scrollTop;
+                }
+            });
+            return;
+        }
+
+        const editable = boxEl.querySelector(
+            '[contenteditable="true"]'
+        ) as HTMLElement | null;
+        if (editable) {
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0) return;
+            const range = sel.getRangeAt(0).cloneRange();
+            range.collapse(false);
+
+            const rect = range.getBoundingClientRect();
+            const containerRect = editable.getBoundingClientRect();
+
+            if (rect.height > 0) {
+                if (rect.bottom > containerRect.bottom) {
+                    editable.scrollTop += rect.bottom - containerRect.bottom;
+                } else if (rect.top < containerRect.top) {
+                    editable.scrollTop -= containerRect.top - rect.top;
+                }
+            } else {
+                const tempSpan = document.createElement('span');
+                tempSpan.textContent = '\u200b';
+                range.insertNode(tempSpan);
+                const spanRect = tempSpan.getBoundingClientRect();
+                if (spanRect.bottom > containerRect.bottom) {
+                    editable.scrollTop +=
+                        spanRect.bottom - containerRect.bottom;
+                } else if (spanRect.top < containerRect.top) {
+                    editable.scrollTop -= containerRect.top - spanRect.top;
+                }
+                tempSpan.remove();
+                editable.normalize();
+            }
+        }
+    });
+}
+
 function BeatDescriptionMentionInput({
     value,
     onChange,
@@ -42,6 +115,10 @@ function BeatDescriptionMentionInput({
         left: 8,
     });
 
+    const [boxHeight, setBoxHeight] = useState<number>(MIN_DESC_HEIGHT);
+    const [isResizing, setIsResizing] = useState<boolean>(false);
+
+    const boxRef = useRef<HTMLDivElement | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const backdropRef = useRef<HTMLDivElement | null>(null);
     const atMarkerRef = useRef<HTMLSpanElement | null>(null);
@@ -49,6 +126,32 @@ function BeatDescriptionMentionInput({
     useEffect(() => {
         setText(value || '');
     }, [value]);
+
+    const startResize = (e: React.MouseEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const startY = e.clientY;
+        const startHeight = boxHeight;
+        setIsResizing(true);
+
+        const handleMouseMove = (moveEvent: MouseEvent) => {
+            const delta = moveEvent.clientY - startY;
+            const nextHeight = Math.min(
+                MAX_DESC_HEIGHT,
+                Math.max(MIN_DESC_HEIGHT, startHeight + delta)
+            );
+            setBoxHeight(nextHeight);
+        };
+
+        const handleMouseUp = () => {
+            setIsResizing(false);
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', handleMouseUp);
+        };
+
+        window.addEventListener('mousemove', handleMouseMove);
+        window.addEventListener('mouseup', handleMouseUp);
+    };
 
     const doesEntityExist = (
         name: string,
@@ -248,12 +351,10 @@ function BeatDescriptionMentionInput({
         const lastAtPos = textBeforeCursor.lastIndexOf('@');
 
         if (lastAtPos !== -1) {
-            // `@` కి ముందు స్పేస్ లేదా లైన్ స్టార్ట్ ఉంటేనే ట్రిగ్గర్ అవ్వాలి
             const charBeforeAt =
                 lastAtPos > 0 ? textBeforeCursor[lastAtPos - 1] : ' ';
             if (/\s/.test(charBeforeAt)) {
                 const currentQuery = textBeforeCursor.slice(lastAtPos + 1);
-                // క్వెరీలో స్పేస్ లేదా న్యూలైన్ లేనంత వరకు అది యాక్టివ్ టైపింగ్ క్వెరీగా పరిగణించబడుతుంది
                 if (
                     !currentQuery.includes('\n') &&
                     !currentQuery.includes(' ')
@@ -277,6 +378,7 @@ function BeatDescriptionMentionInput({
         setText(val);
         onChange(val);
         checkTrigger(val, cursorPos);
+        autoScrollCaretInBox(boxRef.current);
     };
 
     const finalizeColonMention = (
@@ -317,6 +419,7 @@ function BeatDescriptionMentionInput({
                 textareaRef.current.focus();
                 const newPos = beforeMention.length + insertStr.length;
                 textareaRef.current.setSelectionRange(newPos, newPos);
+                autoScrollCaretInBox(boxRef.current);
             }
         }, 0);
     };
@@ -340,6 +443,7 @@ function BeatDescriptionMentionInput({
                     const newPos =
                         beforeMention.length + option.name.length + 1;
                     textareaRef.current.setSelectionRange(newPos, newPos);
+                    autoScrollCaretInBox(boxRef.current);
                 }
             }, 0);
             return;
@@ -374,6 +478,7 @@ function BeatDescriptionMentionInput({
                 textareaRef.current.focus();
                 const newPos = beforeMention.length + insertName.length;
                 textareaRef.current.setSelectionRange(newPos, newPos);
+                autoScrollCaretInBox(boxRef.current);
             }
         }, 0);
     };
@@ -449,6 +554,7 @@ function BeatDescriptionMentionInput({
                                     nameIndex,
                                     nameIndex
                                 );
+                                autoScrollCaretInBox(boxRef.current);
                             }
                         }, 0);
                         return;
@@ -476,12 +582,10 @@ function BeatDescriptionMentionInput({
         }
     };
 
-    // ఏదైనా లింక్ (`lore22`, `1`, `5`, etc.) మీద క్లిక్ చేసినప్పుడు Sidebar (క్లోజ్ అయి ఉన్నా ఓపెన్ చేసి) + Top Bar రెండింటిలోనూ ఓపెన్ చేస్తుంది!
     const handleMentionClick = async (part: string) => {
         const cleanPart = part.trim();
         const lowerPart = cleanPart.toLowerCase();
 
-        // 1. ముందుగా ఈ ఎంట్రీకి మనం సేవ్ చేసిన ఖచ్చితమైన కేటగిరీ ఉందేమో చెక్ చేయి
         const savedCatKey = Object.keys(knownCategoryMap).find(
             (k) => k.toLowerCase() === lowerPart
         );
@@ -560,7 +664,6 @@ function BeatDescriptionMentionInput({
             return;
         }
 
-        // 2. అన్ని కేటగిరీలలో చెక్ చేయి
         const categoriesOrder: MentionCategory[] = [
             'Lore',
             'Character',
@@ -575,7 +678,6 @@ function BeatDescriptionMentionInput({
             }
         }
 
-        // 3. ఒకవేళ ఇంకా డేటాబేస్ లో క్రియేట్ అవ్వని ఎంట్రీ (Red లేదా `1`, `5` లాంటివి) అయితే, వెంటనే క్రియేట్ చేసి Sidebar + Top Bar లో ఓపెన్ చేయి!
         const pendingKey = Object.keys(pendingEntities).find(
             (k) => k.toLowerCase() === lowerPart
         );
@@ -616,9 +718,6 @@ function BeatDescriptionMentionInput({
             return <span key={keyPrefix}>{segment}</span>;
         }
 
-        // ఖచ్చితమైన Word Boundary (`(?<![\w@:])` మరియు `(?![\w:])`) ఉండటం వల్ల:
-        // 1. `@lor` టైప్ చేస్తున్నప్పుడు అందులో ఉన్న `lo` అస్సలు హైలైట్ అవ్వదు!
-        // 2. ఒకే లైన్ లో ఉన్న `lore22 1 5` లోని `lore22`, `1`, `5` అన్నీ వేర్వేరుగా హైలైట్ అవుతాయి & క్లిక్ పనిచేస్తుంది!
         const regex = new RegExp(
             `(?<![\\w@:])(${escapedNames.join('|')})(?![\\w:])`,
             'g'
@@ -626,7 +725,6 @@ function BeatDescriptionMentionInput({
         const parts = segment.split(regex);
 
         return parts.map((part, index) => {
-            // odd indices in split with a single capturing group are the exact matched tokens
             const isMatchedToken = index % 2 === 1;
             if (!isMatchedToken) {
                 return <span key={`${keyPrefix}-${index}`}>{part}</span>;
@@ -683,8 +781,6 @@ function BeatDescriptionMentionInput({
     const renderBackdropContent = () => {
         if (!text) return null;
 
-        // యూజర్ `@` టైప్ చేసి ఇంకా ఎంటర్/స్పేస్ ఇవ్వకుండా టైప్ చేస్తున్నంత సేపు (`@lor`),
-        // ఆ యాక్టివ్ `@` పదం అసలు ఆరెంజ్/రెడ్ కలర్ లోకి మారకూడదు, అండర్లైన్ రాకూడదు!
         if (
             showOptions &&
             mentionIndex !== null &&
@@ -715,157 +811,202 @@ function BeatDescriptionMentionInput({
         return highlightSegment(text, 'full');
     };
 
+    const innerEditorHeight = Math.max(40, boxHeight - 18);
+
     const sharedTextStyles: React.CSSProperties = {
         width: '100%',
-        minHeight: '34px',
+        minHeight: '40px',
         height: '100%',
-        padding: '6px 8px',
+        padding: 0,
         fontSize: '13px',
         fontFamily: 'inherit',
         fontWeight: 400,
         letterSpacing: 'normal',
-        lineHeight: '1.5',
+        lineHeight: '19.5px',
         boxSizing: 'border-box',
         whiteSpace: 'pre-wrap',
         wordWrap: 'break-word',
         margin: 0,
-        border: '1px solid transparent',
+        border: 'none',
     };
 
     return (
         <div
-            className={styles['beat-desc-mention-wrapper']}
-            style={{
-                position: 'relative',
-                width: '100%',
-                minHeight: '34px',
-            }}
+            ref={boxRef}
+            className={styles['beat-desc-box']}
+            style={
+                {
+                    height: `${boxHeight}px`,
+                    minHeight: `${MIN_DESC_HEIGHT}px`,
+                    maxHeight: `${MAX_DESC_HEIGHT}px`,
+                    '--desc-inner-height': `${innerEditorHeight}px`,
+                } as React.CSSProperties
+            }
+            onKeyUp={() => autoScrollCaretInBox(boxRef.current)}
+            onInput={() => autoScrollCaretInBox(boxRef.current)}
+            onClick={() => autoScrollCaretInBox(boxRef.current)}
         >
-            <style>
-                {`
-                    .${styles['beat-desc-input']}::selection {
-                        background-color: rgba(255, 140, 0, 0.25) !important;
-                        color: transparent !important;
-                        -webkit-text-fill-color: transparent !important;
-                    }
-                    .${styles['beat-desc-input']}::-moz-selection {
-                        background-color: rgba(255, 140, 0, 0.25) !important;
-                        color: transparent !important;
-                    }
-                `}
-            </style>
             <div
-                ref={backdropRef}
+                className={styles['beat-desc-mention-wrapper']}
                 style={{
-                    ...sharedTextStyles,
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    color: '#d4d4d4',
-                    pointerEvents: 'none',
-                    overflowY: 'auto',
-                    zIndex: 3,
+                    position: 'relative',
+                    width: '100%',
+                    height: `${innerEditorHeight}px`,
+                    overflow: 'visible',
                 }}
             >
-                {renderBackdropContent()}
-            </div>
+                <style>
+                    {`
+                        .${styles['beat-desc-input']}::selection {
+                            background-color: rgba(255, 140, 0, 0.25) !important;
+                            color: transparent !important;
+                            -webkit-text-fill-color: transparent !important;
+                        }
+                        .${styles['beat-desc-input']}::-moz-selection {
+                            background-color: rgba(255, 140, 0, 0.25) !important;
+                            color: transparent !important;
+                        }
+                    `}
+                </style>
 
-            <textarea
-                ref={textareaRef}
-                className={styles['beat-desc-input']}
-                value={text}
-                onChange={handleTextChange}
-                onKeyDown={handleKeyDown}
-                onScroll={handleScroll}
-                onBlur={() => setTimeout(() => setShowOptions(false), 150)}
-                onClick={(e) =>
-                    checkTrigger(
-                        e.currentTarget.value,
-                        e.currentTarget.selectionStart ?? 0
-                    )
-                }
-                placeholder={placeholder}
-                rows={1}
-                style={{
-                    ...sharedTextStyles,
-                    position: 'relative',
-                    backgroundColor: 'transparent',
-                    color: 'transparent',
-                    WebkitTextFillColor: 'transparent',
-                    caretColor: '#ffffff',
-                    resize: 'none',
-                    overflowY: 'auto',
-                    zIndex: 2,
-                    display: 'block',
-                }}
-            />
+                {!text && (
+                    <div
+                        style={{
+                            ...sharedTextStyles,
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            color: '#6b707d',
+                            pointerEvents: 'none',
+                            zIndex: 1,
+                        }}
+                    >
+                        {placeholder}
+                    </div>
+                )}
 
-            {showOptions && filteredOptions.length > 0 && (
-                <ul
+                <div
+                    ref={backdropRef}
                     style={{
+                        ...sharedTextStyles,
                         position: 'absolute',
-                        top: `${dropdownCoords.top}px`,
-                        left: `${dropdownCoords.left}px`,
-                        margin: 0,
-                        width: '240px',
-                        maxHeight: '220px',
+                        top: 0,
+                        left: 0,
+                        color: '#e2e4e9',
+                        pointerEvents: 'none',
                         overflowY: 'auto',
-                        backgroundColor: '#222222',
-                        border: '1px solid #383838',
-                        borderRadius: '8px',
-                        padding: '4px',
-                        listStyle: 'none',
-                        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.6)',
-                        zIndex: 9999,
+                        zIndex: 3,
                     }}
                 >
-                    {filteredOptions.map((item, index) => (
-                        <li
-                            key={item.id}
-                            onMouseDown={(e) => {
-                                e.preventDefault();
-                                selectOption(item);
-                            }}
-                            onMouseEnter={() => setSelectedIndex(index)}
-                            style={{
-                                padding: '7px 10px',
-                                fontSize: '13px',
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                color:
-                                    item.type === 'create'
-                                        ? '#ef4444'
-                                        : index === selectedIndex
-                                          ? '#ffffff'
-                                          : '#d4d4d4',
-                                backgroundColor:
-                                    index === selectedIndex
-                                        ? '#3a3a3a'
-                                        : 'transparent',
-                                borderRadius: '5px',
-                                cursor: 'pointer',
-                            }}
-                        >
-                            <span>{item.name}</span>
-                            {item.category && (
-                                <span
-                                    style={{
-                                        fontSize: '10px',
-                                        color:
-                                            item.type === 'create'
-                                                ? '#ef4444'
-                                                : '#888',
-                                        textTransform: 'uppercase',
-                                    }}
-                                >
-                                    {item.category}
-                                </span>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
+                    {renderBackdropContent()}
+                </div>
+
+                <textarea
+                    ref={textareaRef}
+                    className={styles['beat-desc-input']}
+                    value={text}
+                    onChange={handleTextChange}
+                    onKeyDown={handleKeyDown}
+                    onScroll={handleScroll}
+                    onBlur={() => setTimeout(() => setShowOptions(false), 150)}
+                    onClick={(e) => {
+                        checkTrigger(
+                            e.currentTarget.value,
+                            e.currentTarget.selectionStart ?? 0
+                        );
+                        autoScrollCaretInBox(boxRef.current);
+                    }}
+                    placeholder={placeholder}
+                    rows={1}
+                    style={{
+                        ...sharedTextStyles,
+                        position: 'relative',
+                        backgroundColor: 'transparent',
+                        color: 'transparent',
+                        WebkitTextFillColor: 'transparent',
+                        caretColor: '#ffffff',
+                        resize: 'none',
+                        overflowY: 'auto',
+                        zIndex: 2,
+                        display: 'block',
+                    }}
+                />
+
+                {showOptions && filteredOptions.length > 0 && (
+                    <ul
+                        style={{
+                            position: 'absolute',
+                            top: `${dropdownCoords.top}px`,
+                            left: `${dropdownCoords.left}px`,
+                            margin: 0,
+                            width: '240px',
+                            maxHeight: '220px',
+                            overflowY: 'auto',
+                            backgroundColor: '#222222',
+                            border: '1px solid #383838',
+                            borderRadius: '8px',
+                            padding: '4px',
+                            listStyle: 'none',
+                            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.6)',
+                            zIndex: 9999,
+                        }}
+                    >
+                        {filteredOptions.map((item, index) => (
+                            <li
+                                key={item.id}
+                                onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    selectOption(item);
+                                }}
+                                onMouseEnter={() => setSelectedIndex(index)}
+                                style={{
+                                    padding: '7px 10px',
+                                    fontSize: '13px',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    color:
+                                        item.type === 'create'
+                                            ? '#ef4444'
+                                            : index === selectedIndex
+                                              ? '#ffffff'
+                                              : '#d4d4d4',
+                                    backgroundColor:
+                                        index === selectedIndex
+                                            ? '#3a3a3a'
+                                            : 'transparent',
+                                    borderRadius: '5px',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                <span>{item.name}</span>
+                                {item.category && (
+                                    <span
+                                        style={{
+                                            fontSize: '10px',
+                                            color:
+                                                item.type === 'create'
+                                                    ? '#ef4444'
+                                                    : '#888',
+                                            textTransform: 'uppercase',
+                                        }}
+                                    >
+                                        {item.category}
+                                    </span>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+
+            <div
+                className={`${styles['desc-resize-handle']} ${
+                    isResizing ? styles['active'] : ''
+                }`}
+                onMouseDown={startResize}
+                title="Drag to resize description"
+            />
         </div>
     );
 }
