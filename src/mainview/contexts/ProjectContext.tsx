@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { createContext, useContext, useState } from 'react';
 import { useRPC } from '@/mainview/contexts/RPCContext';
 import type { Item, Location, Project } from '@/shared/types';
-import type { Chapter } from '@/shared/types/project';
 import type {
     Character,
     LoreEntry,
@@ -10,9 +9,10 @@ import type {
 } from '@/shared/types/project/compendium';
 import type { PlotThread, StoryBeat } from '@/shared/types/project/manuscript';
 
+export type ChapterSummary = { id: string; title: string };
 interface ProjectContextValue {
     project: Project | null;
-    chapters: Chapter[];
+    chapters: ChapterSummary[];
     characters: Character[];
     locations: Location[];
     organizations: Organization[];
@@ -29,7 +29,7 @@ const ProjectContext = createContext<ProjectContextValue | undefined>(
 export default function ProjectProvider({ children }: { children: ReactNode }) {
     const rpc = useRPC();
     const [project, setProject] = useState<Project | null>(null);
-    const [chapters, setChapters] = useState<Chapter[] | null>(null);
+    const [chapters, setChapters] = useState<ChapterSummary[] | null>(null);
     const [characters, setCharacters] = useState<Character[] | null>(null);
     const [locations, setLocations] = useState<Location[] | null>(null);
     const [organizations, setOrganizations] = useState<Organization[] | null>(
@@ -49,9 +49,12 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
 
     function fetchAndSetChapters() {
         if (!project) return console.error('project was not set');
-        const chapters = rpc.request['db:get-chapters'](project?.id);
-        chapters.then((ch) => {
-            setChapters(ch);
+        rpc.request['db:get-chapters'](project?.id).then((ch) => {
+            const summaries: ChapterSummary[] = ch.map(({ id, title }) => ({
+                id,
+                title,
+            }));
+            setChapters(summaries);
         });
     }
 
