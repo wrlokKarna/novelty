@@ -1,32 +1,45 @@
-import { useState, useEffect, useRef } from 'react';
-import Dialog from '../Dialog';
-import dialogStyles from '../Dialog.module.css';
-import SubDialog from '../SubDialog';
-import AssetPicker from './AssetPicker';
-import { useRPC } from '../../contexts/RPCContext';
-
-import { PROJECT_SCOPE_TARGETS } from '../../types/index';
+import { useEffect, useRef, useState } from 'react';
 import {
+    IconAlertTriangle,
     IconCheck,
     IconPhoto,
     IconPlus,
-    IconTrash,
-    IconAlertTriangle,
     IconStarFilled,
+    IconTrash,
     IconX,
 } from '@tabler/icons-react';
+import { useProject } from '@/mainview/contexts/ProjectContext';
+import type {
+    Asset,
+    PacingType,
+    PointOfView,
+    Project,
+    ProjectScope,
+    ProjectStatus,
+    ProjectStructure,
+    TargetAgeGroup,
+    WorkType,
+} from '../../../shared/types';
+import type {
+    Genre,
+    Inspiration,
+    NewInspiration,
+    Tag,
+    Theme,
+} from '../../../shared/types/project';
+import { PREDEFINED_ASPECTS } from '../../../shared/types/project';
+import type { CompendiumCategory } from '../../../shared/types/project/compendium';
+import type {
+    NewSeries,
+    Series,
+    SeriesArchitecture,
+} from '../../../shared/types/series';
 import TemplateManagerTab from '../../components/template/TemplateManagerTab';
-import IconTextSideBar from '../../ui/layout/IconTextSideBar';
 import type { ProjectDialogActiveTab } from '../../constants/layout_tabs';
 import {
     PROJECT_DIALOG_TABS,
     PROJECT_DIALOG_TABS_ICONS,
 } from '../../constants/layout_tabs';
-
-import SplitDialogLayout from '../../ui/layout/SplitDialogLayout';
-
-import styles from './WorkshopDialog.module.css';
-import localStyles from './ProjectManagerDialog.module.css';
 import {
     contentRatingOptions,
     pacingOptions,
@@ -39,31 +52,16 @@ import {
     targetAgeOptions,
     workTypeOptions,
 } from '../../constants/project_consts';
-import type {
-    Project,
-    ProjectScope,
-    PointOfView,
-    PacingType,
-    WorkType,
-    ProjectStructure,
-    TargetAgeGroup,
-    ProjectStatus,
-    Asset,
-} from '../../../shared/types';
-import type {
-    Genre,
-    Inspiration,
-    NewInspiration,
-    Tag,
-    Theme,
-} from '../../../shared/types/project';
-import { PREDEFINED_ASPECTS } from '../../../shared/types/project';
-import type {
-    Series,
-    SeriesArchitecture,
-    NewSeries,
-} from '../../../shared/types/series';
-import type { CompendiumCategory } from '../../../shared/types/project/compendium';
+import { useRPC } from '../../contexts/RPCContext';
+import { PROJECT_SCOPE_TARGETS } from '../../types/index';
+import IconTextSideBar from '../../ui/layout/IconTextSideBar';
+import SplitDialogLayout from '../../ui/layout/SplitDialogLayout';
+import Dialog from '../Dialog';
+import dialogStyles from '../Dialog.module.css';
+import SubDialog from '../SubDialog';
+import AssetPicker from './AssetPicker';
+import localStyles from './ProjectManagerDialog.module.css';
+import styles from './WorkshopDialog.module.css';
 
 interface ProjectManagerProps {
     open: boolean;
@@ -497,6 +495,7 @@ export default function ProjectManager({
         }
     }
 
+    const { refreshProject } = useProject();
     async function handleSave() {
         if (!project || saving) return;
         setSaving(true);
@@ -538,6 +537,7 @@ export default function ProjectManager({
             console.error('Failed to save project:', e);
         } finally {
             setSaving(false);
+            refreshProject();
         }
     }
 

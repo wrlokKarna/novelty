@@ -6636,10 +6636,6 @@ function App() {
                 wordCount={wordCount}
                 charCount={charCount}
                 fileType={getFileType()}
-                projectType={currentProject?.workType ?? null}
-                contentRating={currentProject?.contentRating ?? null}
-                primaryGenre={currentProject?.primaryGenre ?? null}
-                primaryTheme={currentProject?.primaryTheme ?? null}
                 projectSeries={currentProjectSeries}
             />
 

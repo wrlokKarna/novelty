@@ -20,6 +20,7 @@ interface ProjectContextValue {
     lores: LoreEntry[];
     threads: PlotThread[];
     beats: StoryBeat[];
+    refreshProject: () => void;
 }
 
 const ProjectContext = createContext<ProjectContextValue | undefined>(
@@ -180,6 +181,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         lores: loresCtx(),
         threads: threadsCtx(),
         beats: beatsCtx(),
+        refreshProject: () => fetchProject(),
     };
 
     return (

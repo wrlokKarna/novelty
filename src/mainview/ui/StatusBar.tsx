@@ -1,5 +1,6 @@
 import { IconCheck, IconCircleDot, IconRefresh } from '@tabler/icons-react';
 import type { Series } from '@/shared/types/series';
+import { useProject } from '../contexts/ProjectContext';
 
 export type SaveState =
     'saving' | 'just-saved' | 'idle-modified' | 'idle-unmodified';
@@ -12,10 +13,6 @@ interface StatusBarProps {
     wordCount: number;
     charCount: number;
     fileType: string;
-    projectType: string | null;
-    contentRating: string | null;
-    primaryGenre: string | null;
-    primaryTheme: string | null;
     projectSeries: Series | null;
 }
 
@@ -37,10 +34,6 @@ export function StatusBar({
     wordCount,
     charCount,
     fileType,
-    projectType,
-    contentRating,
-    primaryGenre,
-    primaryTheme,
     projectSeries,
 }: StatusBarProps) {
     const renderSaveIcon = () => {
@@ -85,28 +78,33 @@ export function StatusBar({
 
     const showMetrics = fileType && fileType !== 'Compendium Entry';
     const fileTypeLabel = fileType || '';
+    const { project } = useProject();
 
     let projectLabel = '';
-    if (projectType) {
+    if (project?.workType) {
         const formattedType =
-            projectType === 'original'
+            project?.workType === 'original'
                 ? 'Novel'
-                : projectType === 'fanfiction'
+                : project?.workType === 'fanfiction'
                   ? 'Fan Fiction'
-                  : projectType === 'adaptation'
+                  : project?.workType === 'adaptation'
                     ? 'Adaptation'
-                    : projectType === 'derivative'
+                    : project?.workType === 'derivative'
                       ? 'Derivative'
-                      : projectType === 'parody'
+                      : project?.workType === 'parody'
                         ? 'Parody'
-                        : projectType === 'translation'
+                        : project?.workType === 'translation'
                           ? 'Translation'
-                          : projectType === 'transformative'
+                          : project?.workType === 'transformative'
                             ? 'Transformative'
-                            : projectType;
-        const rating = contentRating ? ` (${contentRating})` : '';
-        const genre = primaryGenre || '';
-        const theme = primaryTheme ? ` & ${primaryTheme}` : '';
+                            : project?.workType;
+        const rating = project?.contentRating
+            ? ` (${project?.contentRating})`
+            : '';
+        const genre = project?.primaryGenre || '';
+        const theme = project?.primaryTheme
+            ? ` & ${project?.primaryTheme}`
+            : '';
         const seriesName = projectSeries?.name
             ? `·  ${projectSeries?.name.charAt(0).toUpperCase()}${projectSeries?.name.slice(1)}`
             : '';
