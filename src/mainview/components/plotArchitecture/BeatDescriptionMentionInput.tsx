@@ -1,10 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useProject } from '@/mainview/contexts/ProjectContext';
+import type { Character } from '@/shared/types/project/compendium';
 import styles from '../PlotArchitectureView.module.css';
-import type {
-    BeatDescriptionMentionInputProps,
-    MentionCategory,
-    MentionOption,
-} from './types';
+import type { EntityItem, MentionCategory, MentionOption } from './types';
 import { openInLeftSidebar, parseColonCommand } from './utils';
 
 const MIN_DESC_HEIGHT = 76;
@@ -80,10 +78,35 @@ export function autoScrollCaretInBox(boxEl: HTMLDivElement | null) {
     });
 }
 
+export interface BeatDescriptionMentionInputProps {
+    value: string;
+    onChange: (newValue: string) => void;
+    characters: Character[];
+    locations: EntityItem[];
+    organizations: EntityItem[];
+    items: EntityItem[];
+    lore: EntityItem[];
+    pendingEntities: Record<string, MentionCategory>;
+    knownCategoryMap: Record<string, MentionCategory>;
+    onRegisterPending: (name: string, category: MentionCategory) => void;
+    onRegisterKnownCategory: (name: string, category: MentionCategory) => void;
+    onRemovePending: (name: string) => void;
+    onCreateAndOpenEntity: (
+        name: string,
+        category: MentionCategory
+    ) => Promise<void>;
+    onNavigateChapter?: (id: string) => void;
+    onSelectCharacter?: (id: string) => void;
+    onSelectLocation?: (name: string) => void;
+    onSelectCategory?: (category: string) => void;
+    onSelectSidebarChapter?: (id: string) => void;
+    onSelectSidebarEntity?: (name: string, category: string) => void;
+    placeholder?: string;
+}
+
 function BeatDescriptionMentionInput({
     value,
     onChange,
-    chapters,
     characters,
     locations,
     organizations,
@@ -102,6 +125,7 @@ function BeatDescriptionMentionInput({
     onSelectSidebarEntity,
     placeholder = 'Description... (Type @ to mention)',
 }: BeatDescriptionMentionInputProps) {
+    const { chapters } = useProject();
     const [text, setText] = useState<string>(value || '');
     const [showOptions, setShowOptions] = useState<boolean>(false);
     const [query, setQuery] = useState<string>('');
@@ -483,6 +507,7 @@ function BeatDescriptionMentionInput({
         }, 0);
     };
 
+    // needs deep dive
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
         if (
             (e.key === ' ' || e.key === 'Enter') &&

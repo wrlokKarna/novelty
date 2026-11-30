@@ -2324,7 +2324,7 @@ function App() {
     async function handlePlotDataChange() {
         if (!currentProject) return;
         await loadPlotArchitecture(currentProject.id);
-        loadChapters(currentProject.id);
+        //loadChapters(currentProject.id);
     }
 
     async function loadCompendium(projectId: string) {

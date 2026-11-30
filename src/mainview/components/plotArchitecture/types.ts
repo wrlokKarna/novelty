@@ -21,33 +21,6 @@ export interface MentionOption {
     targetCategory?: MentionCategory;
 }
 
-export interface BeatDescriptionMentionInputProps {
-    value: string;
-    onChange: (newValue: string) => void;
-    chapters: Chapter[];
-    characters: Character[];
-    locations: EntityItem[];
-    organizations: EntityItem[];
-    items: EntityItem[];
-    lore: EntityItem[];
-    pendingEntities: Record<string, MentionCategory>;
-    knownCategoryMap: Record<string, MentionCategory>;
-    onRegisterPending: (name: string, category: MentionCategory) => void;
-    onRegisterKnownCategory: (name: string, category: MentionCategory) => void;
-    onRemovePending: (name: string) => void;
-    onCreateAndOpenEntity: (
-        name: string,
-        category: MentionCategory
-    ) => Promise<void>;
-    onNavigateChapter?: (id: string) => void;
-    onSelectCharacter?: (id: string) => void;
-    onSelectLocation?: (name: string) => void;
-    onSelectCategory?: (category: string) => void;
-    onSelectSidebarChapter?: (id: string) => void;
-    onSelectSidebarEntity?: (name: string, category: string) => void;
-    placeholder?: string;
-}
-
 export type DragItemType = 'act' | 'chapter' | 'sequence' | 'scene';
 export type DropTargetType =
     | DragItemType

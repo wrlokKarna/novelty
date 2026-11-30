@@ -279,7 +279,6 @@ export function StoryBeatsTab() {
                         onChange={(newVal) =>
                             handleUpdateBeat(beat.id, 'description', newVal)
                         }
-                        chapters={chapters}
                         characters={effectiveCharacters}
                         locations={effectiveLocations}
                         organizations={effectiveOrganizations}
