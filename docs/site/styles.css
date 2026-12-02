@@ -273,6 +273,11 @@ code {
     color: var(--muted);
 }
 
+.brand-icon {
+    border-radius: 6px;
+    object-fit: contain;
+}
+
 .channel-label {
     font-size: 0.78rem;
     font-weight: 600;

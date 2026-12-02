@@ -4,12 +4,29 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Novelty</title>
+        <link
+            rel="icon"
+            href="./assets/brand/favicon.svg"
+            type="image/svg+xml"
+        />
+        <link rel="icon" href="./assets/brand/favicon.ico" sizes="any" />
+        <link
+            rel="apple-touch-icon"
+            href="./assets/brand/favicon_256x256.png"
+        />
         <link rel="stylesheet" href="./styles.css" />
     </head>
     <body>
         <header>
             <div class="nav-inner">
                 <div class="brand">
+                    <img
+                        class="brand-icon"
+                        src="./assets/brand/favicon_48x48.png"
+                        alt="Novelty icon"
+                        width="24"
+                        height="24"
+                    />
                     <span>Novelty</span>
                     <span class="badge" id="canary-badge">Canary</span>
                 </div>
@@ -234,9 +251,9 @@
                         </li>
                     </ol>
                     <pre><code>unzip novelty-Linux-Canary-build.*.zip -d novelty
-    cd novelty
-    chmod +x ./novelty
-    ./novelty</code></pre>
+cd novelty
+chmod +x ./novelty
+./novelty</code></pre>
                 </section>
 
                 <section id="configuration">
@@ -247,7 +264,7 @@
                         behavior after extracting the executable.
                     </p>
                     <pre><code># Example CLI usage
-    ./novelty --help</code></pre>
+./novelty --help</code></pre>
                 </section>
 
                 <section id="troubleshooting">
