@@ -273,6 +273,54 @@ code {
     color: var(--muted);
 }
 
+.channel-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 0.35rem;
+}
+
+.card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.btn-secondary {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+.btn-secondary:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+.release-notes-box {
+    margin-top: 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+}
+
+.release-notes-box h3 {
+    margin: 0 0 0.4rem;
+    font-size: 0.95rem;
+}
+
+.release-notes-body {
+    margin: 0;
+    white-space: pre-wrap;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
 footer {
     border-top: 1px solid var(--border);
     padding: 1.5rem;
