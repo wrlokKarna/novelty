@@ -92,14 +92,14 @@
                                     href="https://github.com/wrlokKarna/novelty/releases"
                                     target="_blank"
                                     rel="noopener"
-                                    >Download Canary for Windows (.zip)</a
+                                    >Download Canary Build</a
                                 >
                                 <div class="channel-label">Stable</div>
                                 <a
                                     class="btn btn-secondary"
                                     id="dl-stable-windows"
                                     href="./unavailable.html?platform=Windows"
-                                    >Download Stable for Windows</a
+                                    >Download Stable Build</a
                                 >
                             </div>
                         </div>
@@ -120,14 +120,14 @@
                                     href="https://github.com/wrlokKarna/novelty/releases"
                                     target="_blank"
                                     rel="noopener"
-                                    >Download Canary for macOS (.zip)</a
+                                    >Download Canary Build</a
                                 >
                                 <div class="channel-label">Stable</div>
                                 <a
                                     class="btn btn-secondary"
                                     id="dl-stable-macos"
                                     href="./unavailable.html?platform=macOS"
-                                    >Download Stable for macOS</a
+                                    >Download Stable Build</a
                                 >
                             </div>
                         </div>
@@ -148,14 +148,14 @@
                                     href="https://github.com/wrlokKarna/novelty/releases"
                                     target="_blank"
                                     rel="noopener"
-                                    >Download Canary for Linux (.zip)</a
+                                    >Download Canary Build</a
                                 >
                                 <div class="channel-label">Stable</div>
                                 <a
                                     class="btn btn-secondary"
                                     id="dl-stable-linux"
                                     href="./unavailable.html?platform=Linux"
-                                    >Download Stable for Linux</a
+                                    >Download Stable Build</a
                                 >
                             </div>
                         </div>
@@ -196,11 +196,8 @@
                     <h3>Windows</h3>
                     <ol>
                         <li>
-                            Download
-                            <code
-                                >novelty-Windows-Canary-build.&lt;number&gt;.zip</code
-                            >
-                            from the <a href="#downloads">Downloads</a> section.
+                            Download the Windows Canary archive from the
+                            <a href="#downloads">Downloads</a> section.
                         </li>
                         <li>
                             Right-click the archive and select
@@ -216,11 +213,7 @@
                     <h3>macOS</h3>
                     <ol>
                         <li>
-                            Download
-                            <code
-                                >novelty-macOS-Canary-build.&lt;number&gt;.zip</code
-                            >
-                            and extract it.
+                            Download the macOS Canary archive and extract it.
                         </li>
                         <li>
                             Move the extracted app into
@@ -236,11 +229,8 @@
                     <h3>Linux</h3>
                     <ol>
                         <li>
-                            Extract
-                            <code
-                                >novelty-Linux-Canary-build.&lt;number&gt;.zip</code
-                            >
-                            and ensure the binary has execute permissions:
+                            Extract the Linux Canary archive and ensure the
+                            binary has execute permissions:
                         </li>
                     </ol>
                     <pre><code>unzip novelty-Linux-Canary-build.*.zip -d novelty
@@ -271,11 +261,20 @@
                         </li>
                         <li>
                             <strong>Reporting a Canary regression:</strong>
-                            Include the build label (for example,
-                            <code>novelty-Windows-Canary-build.42</code>) when
-                            opening an issue on GitHub.
+                            Include the build tag (for example,
+                            <code>canary-build-42</code>) and your operating
+                            system when opening an issue on GitHub.
                         </li>
                     </ul>
+                    <div class="troubleshoot-actions">
+                        <a
+                            class="btn"
+                            href="https://github.com/wrlokKarna/novelty/issues"
+                            target="_blank"
+                            rel="noopener"
+                            >Open GitHub Issues</a
+                        >
+                    </div>
                 </section>
             </main>
         </div>
@@ -326,26 +325,25 @@
                         const name = asset.name.toLowerCase();
                         if (name.includes('windows')) {
                             buttons.windows.href = asset.browser_download_url;
-                            buttons.windows.textContent = `Download ${asset.name}`;
+                            buttons.windows.textContent = `Download ${channelPrefix} Build`;
                             buttons.windows.target = '_blank';
                             buttons.windows.rel = 'noopener';
                             matched.windows = true;
                         } else if (name.includes('macos')) {
                             buttons.macos.href = asset.browser_download_url;
-                            buttons.macos.textContent = `Download ${asset.name}`;
+                            buttons.macos.textContent = `Download ${channelPrefix} Build`;
                             buttons.macos.target = '_blank';
                             buttons.macos.rel = 'noopener';
                             matched.macos = true;
                         } else if (name.includes('linux')) {
                             buttons.linux.href = asset.browser_download_url;
-                            buttons.linux.textContent = `Download ${asset.name}`;
+                            buttons.linux.textContent = `Download ${channelPrefix} Build`;
                             buttons.linux.target = '_blank';
                             buttons.linux.rel = 'noopener';
                             matched.linux = true;
                         }
                     }
 
-                    // If a channel has no asset for a given OS, keep the warning page fallback
                     if (!matched.windows && channelPrefix === 'Stable') {
                         buttons.windows.href =
                             './unavailable.html?platform=Windows';
