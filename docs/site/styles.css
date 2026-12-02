@@ -25,13 +25,16 @@ body {
     --code-bg: #0b0e14;
 }
 
-* {
+*,
+*::before,
+*::after {
     box-sizing: border-box;
 }
 
 html {
     color-scheme: light dark;
     scroll-behavior: smooth;
+    overflow-x: clip;
 }
 
 body {
@@ -42,6 +45,7 @@ body {
     background: var(--bg);
     color: var(--text);
     line-height: 1.6;
+    overflow-x: clip;
 }
 
 a {
@@ -58,7 +62,7 @@ header {
     position: sticky;
     top: 0;
     z-index: 10;
-    background: rgba(13, 17, 23, 0.9);
+    background: rgba(13, 17, 23, 0.92);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
 }
@@ -66,11 +70,12 @@ header {
 .nav-inner {
     max-width: 1100px;
     margin: 0 auto;
-    padding: 0.9rem 1.5rem;
+    padding: 0.85rem 1.25rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
 }
 
 .brand {
@@ -80,6 +85,7 @@ header {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    flex-shrink: 0;
 }
 
 .badge {
@@ -90,24 +96,32 @@ header {
     background: var(--badge-bg);
     color: var(--accent);
     border: 1px solid rgba(88, 166, 255, 0.35);
+    white-space: nowrap;
 }
 
 nav {
     display: flex;
-    gap: 1.25rem;
-    font-size: 0.95rem;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.1rem;
+    font-size: 0.92rem;
+}
+
+nav a {
+    padding: 0.25rem 0;
+    white-space: nowrap;
 }
 
 .hero {
     max-width: 1100px;
     margin: 0 auto;
-    padding: 4rem 1.5rem 2.5rem;
+    padding: 3.25rem 1.25rem 2.25rem;
     border-bottom: 1px solid var(--border);
 }
 
 .hero h1 {
     margin: 0 0 0.75rem;
-    font-size: clamp(2rem, 4vw, 2.75rem);
+    font-size: clamp(1.85rem, 5vw, 2.75rem);
     line-height: 1.2;
 }
 
@@ -115,7 +129,7 @@ nav {
     margin: 0 0 1.5rem;
     max-width: 650px;
     color: var(--muted);
-    font-size: 1.1rem;
+    font-size: clamp(0.98rem, 2.5vw, 1.1rem);
 }
 
 .hero-actions {
@@ -127,7 +141,9 @@ nav {
 .btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.45rem;
+    min-height: 42px;
     padding: 0.65rem 1.1rem;
     border-radius: 8px;
     font-weight: 600;
@@ -135,6 +151,7 @@ nav {
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
+    text-align: center;
     transition:
         background 0.15s ease,
         border-color 0.15s ease;
@@ -159,9 +176,9 @@ nav {
 .layout {
     max-width: 1100px;
     margin: 0 auto;
-    padding: 2.5rem 1.5rem 4rem;
+    padding: 2rem 1.25rem 3.5rem;
     display: grid;
-    grid-template-columns: 220px 1fr;
+    grid-template-columns: 220px minmax(0, 1fr);
     gap: 2.5rem;
 }
 
@@ -191,19 +208,25 @@ aside ul {
 aside a {
     color: var(--muted);
     font-size: 0.92rem;
+    display: inline-block;
+    padding: 0.2rem 0;
 }
 
 aside a:hover {
     color: var(--text);
 }
 
+main {
+    min-width: 0;
+}
+
 main section {
-    margin-bottom: 3rem;
-    scroll-margin-top: 4.5rem;
+    margin-bottom: 2.75rem;
+    scroll-margin-top: 5rem;
 }
 
 main h2 {
-    font-size: 1.5rem;
+    font-size: clamp(1.3rem, 3.5vw, 1.5rem);
     margin: 0 0 0.75rem;
     padding-bottom: 0.4rem;
     border-bottom: 1px solid var(--border);
@@ -216,7 +239,7 @@ main h3 {
 
 .download-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
     gap: 1rem;
     margin-top: 1rem;
 }
@@ -229,7 +252,8 @@ main h3 {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 0.85rem;
+    gap: 0.95rem;
+    min-width: 0;
 }
 
 .card h3 {
@@ -244,9 +268,10 @@ main h3 {
 }
 
 .release-meta {
-    margin-top: 0.75rem;
+    margin-top: 0.85rem;
     font-size: 0.88rem;
     color: var(--muted);
+    overflow-wrap: anywhere;
 }
 
 pre {
@@ -255,12 +280,19 @@ pre {
     border-radius: 8px;
     padding: 0.9rem 1rem;
     overflow-x: auto;
-    font-size: 0.88rem;
+    max-width: 100%;
+    font-size: 0.86rem;
+    -webkit-overflow-scrolling: touch;
 }
 
 code {
     font-family:
         ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+
+pre code {
+    overflow-wrap: normal;
 }
 
 .callout {
@@ -332,20 +364,62 @@ code {
 
 footer {
     border-top: 1px solid var(--border);
-    padding: 1.5rem;
+    padding: 1.5rem 1.25rem;
     text-align: center;
     color: var(--muted);
     font-size: 0.88rem;
 }
 
 @media (max-width: 768px) {
+    .nav-inner {
+        padding: 0.75rem 1rem;
+        gap: 0.6rem 0.9rem;
+    }
+
+    nav {
+        width: 100%;
+        gap: 0.35rem 0.9rem;
+        font-size: 0.88rem;
+    }
+
+    .hero {
+        padding: 2rem 1rem 1.75rem;
+    }
+
+    .hero-actions .btn {
+        flex: 1 1 auto;
+    }
+
     .layout {
         grid-template-columns: 1fr;
+        padding: 1.25rem 1rem 3rem;
+        gap: 1.5rem;
     }
 
     aside {
         position: static;
-        border-bottom: 1px solid var(--border);
-        padding-bottom: 1rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.85rem 1rem;
+    }
+
+    aside h2 {
+        margin-bottom: 0.5rem;
+    }
+
+    aside ul {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.85rem;
+    }
+
+    main section {
+        margin-bottom: 2.25rem;
+        scroll-margin-top: 6.5rem;
+    }
+
+    .download-grid {
+        grid-template-columns: 1fr;
     }
 }

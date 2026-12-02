@@ -30,7 +30,7 @@
                     <span>Novelty</span>
                     <span class="badge" id="canary-badge">Canary</span>
                 </div>
-                <nav>
+                <nav aria-label="Primary">
                     <a href="#downloads">Downloads</a>
                     <a href="#quickstart">Quick Start</a>
                     <a href="#configuration">Configuration</a>
@@ -355,7 +355,7 @@ chmod +x ./novelty
                         } else if (name.includes('linux')) {
                             buttons.linux.href = asset.browser_download_url;
                             buttons.linux.textContent = `Download ${channelPrefix} Build`;
-                            buttons.linux.target = '_blank';
+                            buttons.linux.target = taller ? '_blank' : '_blank';
                             buttons.linux.rel = 'noopener';
                             matched.linux = true;
                         }
