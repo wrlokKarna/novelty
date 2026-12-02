@@ -7,6 +7,314 @@
         <link rel="stylesheet" href="./styles.css" />
     </head>
     <body>
-        <h1>Novelty</h1>
+        <header>
+            <div class="nav-inner">
+                <div class="brand">
+                    <span>Novelty</span>
+                    <span class="badge" id="canary-badge">Canary</span>
+                </div>
+                <nav>
+                    <a href="#downloads">Downloads</a>
+                    <a href="#quickstart">Quick Start</a>
+                    <a href="#configuration">Configuration</a>
+                    <a href="#troubleshooting">Troubleshooting</a>
+                    <a
+                        id="repo-link"
+                        href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME"
+                        target="_blank"
+                        rel="noopener"
+                        >GitHub</a
+                    >
+                </nav>
+            </div>
+        </header>
+
+        <section class="hero">
+            <h1>Novelty Desktop</h1>
+            <p>
+                Download the latest automated Canary builds for Windows, macOS,
+                and Linux, or browse the setup and usage documentation.
+            </p>
+            <div class="hero-actions">
+                <a class="btn btn-primary" href="#downloads"
+                    >Download Canary Build</a
+                >
+                <a
+                    class="btn"
+                    id="all-releases-btn"
+                    href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/releases"
+                    target="_blank"
+                    rel="noopener"
+                    >All GitHub Releases</a
+                >
+            </div>
+        </section>
+
+        <div class="layout">
+            <aside>
+                <h2>Documentation</h2>
+                <ul>
+                    <li><a href="#downloads">Downloads</a></li>
+                    <li><a href="#quickstart">Quick Start</a></li>
+                    <li><a href="#installation">Platform Installation</a></li>
+                    <li><a href="#configuration">Configuration</a></li>
+                    <li><a href="#troubleshooting">Troubleshooting</a></li>
+                </ul>
+            </aside>
+
+            <main>
+                <section id="downloads">
+                    <h2>Downloads</h2>
+                    <p>
+                        Canary builds are packaged automatically from the
+                        <code>canary</code> branch and published to GitHub
+                        Releases.
+                    </p>
+
+                    <div class="download-grid">
+                        <div class="card">
+                            <div>
+                                <h3>Windows</h3>
+                                <p>
+                                    Packaged archive containing the Windows
+                                    <code>.exe</code> application bundle.
+                                </p>
+                            </div>
+                            <a
+                                class="btn btn-primary"
+                                id="dl-windows"
+                                href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/releases"
+                                target="_blank"
+                                rel="noopener"
+                                >Download for Windows (.zip)</a
+                            >
+                        </div>
+
+                        <div class="card">
+                            <div>
+                                <h3>macOS</h3>
+                                <p>
+                                    Packaged macOS Canary bundle built on
+                                    <code>macos-latest</code>.
+                                </p>
+                            </div>
+                            <a
+                                class="btn"
+                                id="dl-macos"
+                                href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/releases"
+                                target="_blank"
+                                rel="noopener"
+                                >Download for macOS (.zip)</a
+                            >
+                        </div>
+
+                        <div class="card">
+                            <div>
+                                <h3>Linux</h3>
+                                <p>
+                                    Packaged Linux Canary archive built on
+                                    <code>ubuntu-latest</code>.
+                                </p>
+                            </div>
+                            <a
+                                class="btn"
+                                id="dl-linux"
+                                href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/releases"
+                                target="_blank"
+                                rel="noopener"
+                                >Download for Linux (.zip)</a
+                            >
+                        </div>
+                    </div>
+
+                    <p class="release-meta" id="release-status">
+                        Showing links to GitHub Releases. Set
+                        <code>OWNER</code> and <code>REPO</code> in this page's
+                        script to auto-resolve direct asset URLs.
+                    </p>
+                </section>
+
+                <section id="quickstart">
+                    <h2>Quick Start</h2>
+                    <p>
+                        Download the archive matching your operating system,
+                        extract it to a local folder, and run the application
+                        executable.
+                    </p>
+
+                    <div class="callout">
+                        <strong>Note on Canary Builds:</strong> Canary releases
+                        are built on every push to the
+                        <code>canary</code> branch and marked as prereleases on
+                        GitHub.
+                    </div>
+                </section>
+
+                <section id="installation">
+                    <h2>Platform Installation</h2>
+
+                    <h3>Windows</h3>
+                    <ol>
+                        <li>
+                            Download
+                            <code
+                                >novelty-Windows-Canary-build.&lt;number&gt;.zip</code
+                            >
+                            from the <a href="#downloads">Downloads</a> section.
+                        </li>
+                        <li>
+                            Right-click the archive and select
+                            <strong>Extract All...</strong>.
+                        </li>
+                        <li>
+                            Launch the extracted <code>.exe</code> file. If
+                            SmartScreen prompts on an unsigned canary build,
+                            choose <strong>More info &rarr; Run anyway</strong>.
+                        </li>
+                    </ol>
+
+                    <h3>macOS</h3>
+                    <ol>
+                        <li>
+                            Download
+                            <code
+                                >novelty-macOS-Canary-build.&lt;number&gt;.zip</code
+                            >
+                            and extract it.
+                        </li>
+                        <li>
+                            Move the extracted app into
+                            <code>/Applications</code> (or run it from your
+                            extracted directory).
+                        </li>
+                        <li>
+                            If Gatekeeper blocks an unsigned canary binary, run:
+                        </li>
+                    </ol>
+                    <pre><code>xattr -dr com.apple.quarantine /path/to/Novelty.app</code></pre>
+
+                    <h3>Linux</h3>
+                    <ol>
+                        <li>
+                            Extract
+                            <code
+                                >novelty-Linux-Canary-build.&lt;number&gt;.zip</code
+                            >
+                            and ensure the binary has execute permissions:
+                        </li>
+                    </ol>
+                    <pre><code>unzip novelty-Linux-Canary-build.*.zip -d novelty
+      cd novelty
+      chmod +x ./novelty
+      ./novelty</code></pre>
+                </section>
+
+                <section id="configuration">
+                    <h2>Configuration</h2>
+                    <p>
+                        Document your app's configuration paths, environment
+                        variables, or CLI flags here so users can customize
+                        behavior after extracting the executable.
+                    </p>
+                    <pre><code># Example CLI usage
+      ./novelty --help</code></pre>
+                </section>
+
+                <section id="troubleshooting">
+                    <h2>Troubleshooting</h2>
+                    <ul>
+                        <li>
+                            <strong>Missing files after extraction:</strong>
+                            Keep the executable together with the other files
+                            inside the extracted folder rather than moving the
+                            <code>.exe</code> out alone.
+                        </li>
+                        <li>
+                            <strong>Reporting a Canary regression:</strong>
+                            Include the build label (for example,
+                            <code>novelty-Windows-Canary-build.42</code>) when
+                            opening an issue on GitHub.
+                        </li>
+                    </ul>
+                </section>
+            </main>
+        </div>
+
+        <footer>
+            Novelty Documentation &amp; Canary Releases &middot; Hosted on
+            GitHub Pages
+        </footer>
+
+        <script>
+            (async function resolveLatestCanaryRelease() {
+                const OWNER = 'YOUR_GITHUB_USERNAME';
+                const REPO = 'YOUR_REPO_NAME';
+
+                if (
+                    OWNER === 'YOUR_GITHUB_USERNAME' ||
+                    REPO === 'YOUR_REPO_NAME'
+                ) {
+                    return;
+                }
+
+                const repoUrl = `https://github.com/${OWNER}/${REPO}`;
+                const releasesUrl = `${repoUrl}/releases`;
+                document.getElementById('repo-link').href = repoUrl;
+                document.getElementById('all-releases-btn').href = releasesUrl;
+
+                const statusEl = document.getElementById('release-status');
+                const badgeEl = document.getElementById('canary-badge');
+                const buttons = {
+                    windows: document.getElementById('dl-windows'),
+                    macos: document.getElementById('dl-macos'),
+                    linux: document.getElementById('dl-linux'),
+                };
+
+                Object.values(buttons).forEach((btn) => {
+                    btn.href = releasesUrl;
+                });
+
+                try {
+                    // /releases/latest skips prereleases, so fetch the list and pick the newest canary-build-* release
+                    const res = await fetch(
+                        `https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=10`
+                    );
+                    if (!res.ok)
+                        throw new Error(`GitHub API returned ${res.status}`);
+
+                    const releases = await res.json();
+                    const canaryRelease =
+                        releases.find(
+                            (r) =>
+                                r.tag_name &&
+                                r.tag_name.startsWith('canary-build-')
+                        ) || releases[0];
+
+                    if (!canaryRelease) {
+                        statusEl.textContent = 'No GitHub releases found yet.';
+                        return;
+                    }
+
+                    badgeEl.textContent = canaryRelease.tag_name;
+                    statusEl.innerHTML = `Latest release: <a href="${canaryRelease.html_url}" target="_blank" rel="noopener">${canaryRelease.name || canaryRelease.tag_name}</a>`;
+
+                    for (const asset of canaryRelease.assets || []) {
+                        const name = asset.name.toLowerCase();
+                        if (name.includes('windows')) {
+                            buttons.windows.href = asset.browser_download_url;
+                            buttons.windows.textContent = `Download ${asset.name}`;
+                        } else if (name.includes('macos')) {
+                            buttons.macos.href = asset.browser_download_url;
+                            buttons.macos.textContent = `Download ${asset.name}`;
+                        } else if (name.includes('linux')) {
+                            buttons.linux.href = asset.browser_download_url;
+                            buttons.linux.textContent = `Download ${asset.name}`;
+                        }
+                    }
+                } catch (err) {
+                    statusEl.innerHTML = `Could not auto-load release assets. Browse all downloads on <a href="${releasesUrl}" target="_blank" rel="noopener">GitHub Releases</a>.`;
+                }
+            })();
+        </script>
     </body>
 </html>
