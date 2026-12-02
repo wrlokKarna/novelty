@@ -20,7 +20,7 @@
                     <a href="#troubleshooting">Troubleshooting</a>
                     <a
                         id="repo-link"
-                        href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME"
+                        href="https://github.com/wrlokKarna/novelty"
                         target="_blank"
                         rel="noopener"
                         >GitHub</a
@@ -42,7 +42,7 @@
                 <a
                     class="btn"
                     id="all-releases-btn"
-                    href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/releases"
+                    href="https://github.com/wrlokKarna/novelty/releases"
                     target="_blank"
                     rel="noopener"
                     >All GitHub Releases</a
@@ -83,7 +83,7 @@
                             <a
                                 class="btn btn-primary"
                                 id="dl-windows"
-                                href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/releases"
+                                href="https://github.com/wrlokKarna/novelty/releases"
                                 target="_blank"
                                 rel="noopener"
                                 >Download for Windows (.zip)</a
@@ -101,7 +101,7 @@
                             <a
                                 class="btn"
                                 id="dl-macos"
-                                href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/releases"
+                                href="https://github.com/wrlokKarna/novelty/releases"
                                 target="_blank"
                                 rel="noopener"
                                 >Download for macOS (.zip)</a
@@ -119,7 +119,7 @@
                             <a
                                 class="btn"
                                 id="dl-linux"
-                                href="https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/releases"
+                                href="https://github.com/wrlokKarna/novelty/releases"
                                 target="_blank"
                                 rel="noopener"
                                 >Download for Linux (.zip)</a
@@ -128,9 +128,7 @@
                     </div>
 
                     <p class="release-meta" id="release-status">
-                        Showing links to GitHub Releases. Set
-                        <code>OWNER</code> and <code>REPO</code> in this page's
-                        script to auto-resolve direct asset URLs.
+                        Loading latest Canary release from GitHub...
                     </p>
                 </section>
 
@@ -204,9 +202,9 @@
                         </li>
                     </ol>
                     <pre><code>unzip novelty-Linux-Canary-build.*.zip -d novelty
-      cd novelty
-      chmod +x ./novelty
-      ./novelty</code></pre>
+cd novelty
+chmod +x ./novelty
+./novelty</code></pre>
                 </section>
 
                 <section id="configuration">
@@ -217,7 +215,7 @@
                         behavior after extracting the executable.
                     </p>
                     <pre><code># Example CLI usage
-      ./novelty --help</code></pre>
+./novelty --help</code></pre>
                 </section>
 
                 <section id="troubleshooting">
@@ -247,15 +245,8 @@
 
         <script>
             (async function resolveLatestCanaryRelease() {
-                const OWNER = 'YOUR_GITHUB_USERNAME';
-                const REPO = 'YOUR_REPO_NAME';
-
-                if (
-                    OWNER === 'YOUR_GITHUB_USERNAME' ||
-                    REPO === 'YOUR_REPO_NAME'
-                ) {
-                    return;
-                }
+                const OWNER = 'wrlokKarna';
+                const REPO = 'novelty';
 
                 const repoUrl = `https://github.com/${OWNER}/${REPO}`;
                 const releasesUrl = `${repoUrl}/releases`;
