@@ -20,6 +20,6 @@ public/assets/fonts
 
 public\assets\macos\__MACOSX
 .env
-.sandbox/.local/
-.sandbox/.cloud/.tmp/
+.sandbox/local/
+.sandbox/cloud/.tmp/
 *.ig.*
