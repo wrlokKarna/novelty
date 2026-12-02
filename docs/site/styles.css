@@ -1,0 +1,15 @@
+:root {
+    color-scheme: light dark;
+}
+body {
+    font-family: 'Roboto', sans-serif;
+    width: 100vw;
+    height: 100vh;
+    margin: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.2vw;
+    color: #f0a050;
+    text-transform: uppercase;
+}
