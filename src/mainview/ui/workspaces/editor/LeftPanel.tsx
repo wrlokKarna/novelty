@@ -1,22 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-    IconFiles,
     IconBook,
-    IconUsers,
-    IconMapPin2,
     IconBuildings,
-    IconSwords,
-    IconPlus,
-    IconTrash,
-    IconPencil,
-    IconChevronRight,
     IconChevronLeft,
+    IconChevronRight,
+    IconFiles,
+    IconMapPin2,
+    IconPencil,
+    IconPencilMinus,
     IconPin,
     IconPinFilled,
-    IconPencilMinus,
+    IconPlus,
+    IconSwords,
+    IconTrash,
+    IconUsers,
 } from '@tabler/icons-react';
-
+import { AnimatePresence, motion } from 'framer-motion';
+import { useTabScroll } from '@/mainview/components/UseTabScroll';
+import type { Item, Location } from '../../../../shared/types';
 import type { Chapter } from '../../../../shared/types/project';
 import type {
     Character,
@@ -24,8 +25,6 @@ import type {
     LoreEntry,
     Organization,
 } from '../../../../shared/types/project/compendium';
-import type { Item, Location } from '../../../../shared/types';
-import { useTabScroll } from '@/mainview/components/UseTabScroll';
 import styles from './LeftPanel.module.css';
 import './LeftPanel.legacy-blue.css';
 
@@ -81,6 +80,7 @@ type Props = {
     chaptersLoading?: boolean;
     activeTabId: string | null;
     openTabIds: ReadonlySet<string>;
+    previewTabIds?: ReadonlySet<string>;
     onModeChange: (mode: EditorPanelTabs) => void;
     onSubTabChange: (tab: ExplorerCategory) => void;
     onCollapseToggle: () => void;
@@ -88,8 +88,12 @@ type Props = {
     handleNewChapter: () => void;
     handleNewCompendiumEntry: (cat: CompendiumCategory) => void;
     handleEditTemplate: () => void;
-    openChapter: (c: Chapter) => void;
-    openCompendiumEntry: (id: string, cat: CompendiumCategory) => void;
+    openChapter: (c: Chapter, options?: { permanent?: boolean }) => void;
+    openCompendiumEntry: (
+        id: string,
+        cat: CompendiumCategory,
+        options?: { permanent?: boolean }
+    ) => void;
     deleteChapter: (c: Chapter) => void;
     renameEntry: (
         id: string,
@@ -105,7 +109,7 @@ type Props = {
     legacyBluePanel: boolean;
 };
 
-const COLLAPSED_RAIL_WIDTH = 24;
+const COLLAPSED_RAIL_WIDTH = 16;
 
 export default function LeftPanel({
     isCollapsed,
@@ -114,6 +118,7 @@ export default function LeftPanel({
     mode,
     activeTabId,
     openTabIds,
+    previewTabIds,
     explorerTab,
     chapters,
     characters,
@@ -236,13 +241,26 @@ export default function LeftPanel({
     };
 
     const handleOpenEntry = (entry: ExplorerEntry) => {
-        if (explorerTab === 'chapters') openChapter(entry as Chapter);
-        else openCompendiumEntry(entry.id, explorerTab);
+        if (explorerTab === 'chapters') {
+            openChapter(entry as Chapter, { permanent: false });
+        } else {
+            openCompendiumEntry(entry.id, explorerTab, { permanent: false });
+        }
+    };
+
+    const handlePinEntry = (
+        e: React.MouseEvent<HTMLDivElement>,
+        entry: ExplorerEntry
+    ) => {
+        e.stopPropagation();
+        if (explorerTab === 'chapters') {
+            openChapter(entry as Chapter, { permanent: true });
+        } else {
+            openCompendiumEntry(entry.id, explorerTab, { permanent: true });
+        }
     };
 
     const handleDeleteEntry = (entry: ExplorerEntry) => {
-        const label = getEntryLabel(entry);
-        if (!confirm(`Delete "${label}"?`)) return;
         if (explorerTab === 'chapters') deleteChapter(entry as Chapter);
         else deleteCompendiumEntry(entry.id, explorerTab);
     };
@@ -301,7 +319,7 @@ export default function LeftPanel({
                                 <div className="panel-header-actions">
                                     <button
                                         type="button"
-                                        className={`panel-icon-btn ${enableAutoExpandLeft ? 'active' : ''}`}
+                                        className={`panel-icon-btn ${'panel-float-btn'} ${enableAutoExpandLeft ? '' : 'active'}`}
                                         onClick={onAutoExpandToggle}
                                         title={
                                             enableAutoExpandLeft
@@ -318,12 +336,12 @@ export default function LeftPanel({
                                         )}
                                     >
                                         {enableAutoExpandLeft ? (
+                                            <IconPin size={18} stroke={2} />
+                                        ) : (
                                             <IconPinFilled
                                                 size={18}
                                                 stroke={2}
                                             />
-                                        ) : (
-                                            <IconPin size={18} stroke={2} />
                                         )}
                                     </button>
                                     <button
@@ -416,10 +434,19 @@ export default function LeftPanel({
                                                                 openTabIds.has(
                                                                     entry.id
                                                                 );
+                                                            const isPreview =
+                                                                Boolean(
+                                                                    previewTabIds?.has(
+                                                                        entry.id
+                                                                    )
+                                                                );
 
                                                             return (
                                                                 <div
                                                                     key={
+                                                                        entry.id
+                                                                    }
+                                                                    data-item-id={
                                                                         entry.id
                                                                     }
                                                                     ref={(
@@ -435,8 +462,24 @@ export default function LeftPanel({
                                                                             entry
                                                                         )
                                                                     }
+                                                                    onDoubleClick={(
+                                                                        e
+                                                                    ) =>
+                                                                        handlePinEntry(
+                                                                            e,
+                                                                            entry
+                                                                        )
+                                                                    }
                                                                 >
-                                                                    <div className="left-side">
+                                                                    <div
+                                                                        className="left-side"
+                                                                        style={{
+                                                                            fontStyle:
+                                                                                isPreview
+                                                                                    ? 'italic'
+                                                                                    : 'normal',
+                                                                        }}
+                                                                    >
                                                                         {isManuscript && (
                                                                             <span className="item-index">
                                                                                 {index +
@@ -490,9 +533,22 @@ export default function LeftPanel({
                                                                                 ) =>
                                                                                     e.stopPropagation()
                                                                                 }
+                                                                                onDoubleClick={(
+                                                                                    e
+                                                                                ) =>
+                                                                                    e.stopPropagation()
+                                                                                }
                                                                             />
                                                                         ) : (
-                                                                            <span className="item-label">
+                                                                            <span
+                                                                                className="item-label"
+                                                                                style={{
+                                                                                    fontStyle:
+                                                                                        isPreview
+                                                                                            ? 'italic'
+                                                                                            : 'normal',
+                                                                                }}
+                                                                            >
                                                                                 {
                                                                                     label
                                                                                 }
@@ -516,6 +572,11 @@ export default function LeftPanel({
                                                                                         label
                                                                                     );
                                                                                 }}
+                                                                                onDoubleClick={(
+                                                                                    e
+                                                                                ) =>
+                                                                                    e.stopPropagation()
+                                                                                }
                                                                             >
                                                                                 <IconPencil
                                                                                     size={
@@ -536,6 +597,11 @@ export default function LeftPanel({
                                                                                         entry
                                                                                     );
                                                                                 }}
+                                                                                onDoubleClick={(
+                                                                                    e
+                                                                                ) =>
+                                                                                    e.stopPropagation()
+                                                                                }
                                                                             >
                                                                                 <IconTrash
                                                                                     size={

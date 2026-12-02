@@ -1,22 +1,30 @@
-import { useState, useEffect } from 'react';
-import Dialog from '../Dialog';
-import localStyles from '../Dialog.module.css';
-import { useSettings } from '../../contexts/SettingsContext';
-import { getRPC } from '../../contexts/RPCContext';
+import { useEffect, useState } from 'react';
+import {
+    //IconCheck,
+    IconChevronDown,
+    IconFolder,
+    //IconPlus,
+} from '@tabler/icons-react';
+import {
+    NumberInput,
+    Toggle,
+} from '@/mainview/components/settings/SettingsWrappers';
+import AppearanceTab from '@/mainview/components/settings/tabs/AppearanceTab';
+import ProviderCard from '../../components/cards/ProviderCard';
+import SettingsCard from '../../components/cards/SettingsCard';
+import ProvidersList from '../../components/lists/ProvidersList';
 import {
     SETTINGS_DIALOG_TABS,
     SETTINGS_DIALOG_TABS_ICONS,
     type SettingsDialogActiveTab,
 } from '../../constants/layout_tabs';
-import { IconFolder, IconChevronDown } from '@tabler/icons-react';
+import { getRPC } from '../../contexts/RPCContext';
+import { useSettings } from '../../contexts/SettingsContext';
 import IconTextSideBar from '../../ui/layout/IconTextSideBar';
-import SettingsCard from '../../components/cards/SettingsCard';
-
-import styles from './SettingsDialog.module.css';
 import SplitDialogLayout from '../../ui/layout/SplitDialogLayout';
-
-import ProviderCard from '../../components/cards/ProviderCard';
-import ProvidersList from '../../components/lists/ProvidersList';
+import Dialog from '../Dialog';
+import localStyles from '../Dialog.module.css';
+import styles from './SettingsDialog.module.css';
 
 interface SettingsRoute {
     tab: SettingsDialogActiveTab;
@@ -28,58 +36,6 @@ interface SettingsDialogProps {
     open: boolean;
     onClose: () => void;
     defaultRoute?: SettingsRoute;
-}
-
-function Toggle({
-    checked,
-    onChange,
-    disabled,
-}: {
-    checked: boolean;
-    onChange: (v: boolean) => void;
-    disabled?: boolean;
-}) {
-    return (
-        <button
-            type="button"
-            role="switch"
-            aria-checked={checked}
-            className={`${styles.toggleSwitch} ${checked ? styles.toggleActive : ''}`}
-            onClick={() => onChange(!checked)}
-            disabled={disabled}
-        >
-            <span className={styles.toggleThumb} />
-        </button>
-    );
-}
-
-function NumberInput({
-    value,
-    onChange,
-    min,
-    max,
-    disabled,
-    id,
-}: {
-    value: number;
-    onChange: (v: number) => void;
-    min?: number;
-    max?: number;
-    disabled?: boolean;
-    id: string;
-}) {
-    return (
-        <input
-            id={id}
-            type="number"
-            value={value}
-            onChange={(e) => onChange(Number(e.target.value))}
-            min={min}
-            max={max}
-            disabled={disabled}
-            className={styles.numberInput}
-        />
-    );
 }
 
 function GeneralTab() {
@@ -301,341 +257,6 @@ function GeneralTab() {
                                 className={styles.selectIcon}
                             />
                         </div>
-                    </div>
-                    <div className={styles.settingRow}>
-                        <span>Theme</span>
-                        <div className={styles.selectWrapper}>
-                            <select
-                                value={settings.general.theme}
-                                onChange={(e) =>
-                                    updateGeneral(
-                                        'theme',
-                                        e.target.value as
-                                            'light' | 'dark' | 'system'
-                                    )
-                                }
-                                disabled={isLocked}
-                                className={styles.select}
-                            >
-                                <option value="system">System</option>
-                                <option value="light">Light</option>
-                                <option value="dark">Dark</option>
-                            </select>
-                            <IconChevronDown
-                                size={14}
-                                className={styles.selectIcon}
-                            />
-                        </div>
-                    </div>
-                </>
-            </SettingsCard>
-        </div>
-    );
-}
-
-function AppearanceTab() {
-    const { settings, updateAppearance, isLocked } = useSettings();
-    if (!settings) return null;
-    const legacyBluePanel = settings.appearance.legacyBluePanel ?? false;
-    const c = settings.appearance.sidebarConstraints ?? {
-        enableCustomWidthCap: false,
-        maxLeftWidth: 400,
-        maxRightWidth: 700,
-        leftWidth: 280,
-        rightWidth: 550,
-        enableAutoExpandLeft: false,
-        enableAutoSwitchPanel: true,
-    };
-
-    return (
-        <div className={styles.tabContent}>
-            <SettingsCard>
-                <>
-                    <div className={styles.settingsSectionLabel}>
-                        Sidebar Constraints
-                    </div>
-                    <div className={styles.settingRow}>
-                        <span>Enable Custom Width Cap</span>
-                        <Toggle
-                            checked={c.enableCustomWidthCap}
-                            onChange={(v) =>
-                                updateAppearance('sidebarConstraints', {
-                                    ...c,
-                                    enableCustomWidthCap: v,
-                                })
-                            }
-                            disabled={isLocked}
-                        />
-                    </div>
-                    {c.enableCustomWidthCap && (
-                        <>
-                            <div className={styles.settingRow}>
-                                <span>Max Left Sidebar Width (px)</span>
-                                <NumberInput
-                                    id="maxLeftWidth"
-                                    value={c.maxLeftWidth}
-                                    onChange={(v) =>
-                                        updateAppearance('sidebarConstraints', {
-                                            ...c,
-                                            maxLeftWidth: v || 400,
-                                        })
-                                    }
-                                    min={220}
-                                    max={1200}
-                                    disabled={isLocked}
-                                />
-                            </div>
-                            <div className={styles.settingRow}>
-                                <span>Max Right Sidebar Width (px)</span>
-                                <NumberInput
-                                    id="maxRightWidth"
-                                    value={c.maxRightWidth}
-                                    onChange={(v) =>
-                                        updateAppearance('sidebarConstraints', {
-                                            ...c,
-                                            maxRightWidth: v || 700,
-                                        })
-                                    }
-                                    min={400}
-                                    max={2000}
-                                    disabled={isLocked}
-                                />
-                            </div>
-                        </>
-                    )}
-                    <div className={styles.settingRow}>
-                        <span>Enable Auto Expand Left on Hover</span>
-                        <Toggle
-                            checked={c.enableAutoExpandLeft}
-                            onChange={(v) =>
-                                updateAppearance('sidebarConstraints', {
-                                    ...c,
-                                    enableAutoExpandLeft: v,
-                                })
-                            }
-                            disabled={isLocked}
-                        />
-                    </div>
-                    <div className={styles.settingRow}>
-                        <span>
-                            Auto-switch Left Panel to Match Active Editor Tab
-                        </span>
-                        <Toggle
-                            checked={c.enableAutoSwitchPanel}
-                            onChange={(v) =>
-                                updateAppearance('sidebarConstraints', {
-                                    ...c,
-                                    enableAutoSwitchPanel: v,
-                                })
-                            }
-                            disabled={isLocked}
-                        />
-                    </div>
-                </>
-            </SettingsCard>
-
-            <SettingsCard>
-                <>
-                    <div className={styles.settingsSectionLabel}>
-                        Editor Width
-                    </div>
-                    <div className={styles.settingRow}>
-                        <span>Editor Width Mode</span>
-                        <div className={styles.segmentedToggle}>
-                            <button
-                                type="button"
-                                className={
-                                    settings.appearance.editorWidthMode !==
-                                    'fixed'
-                                        ? styles.activeSegment
-                                        : ''
-                                }
-                                onClick={() =>
-                                    updateAppearance('editorWidthMode', 'full')
-                                }
-                                disabled={isLocked}
-                            >
-                                Full Width (100%)
-                            </button>
-                            <button
-                                type="button"
-                                className={
-                                    settings.appearance.editorWidthMode ===
-                                    'fixed'
-                                        ? styles.activeSegment
-                                        : ''
-                                }
-                                onClick={() =>
-                                    updateAppearance('editorWidthMode', 'fixed')
-                                }
-                                disabled={isLocked}
-                            >
-                                Fixed Width
-                            </button>
-                        </div>
-                    </div>
-                    {settings.appearance.editorWidthMode === 'fixed' && (
-                        <div className={styles.settingRow}>
-                            <span>Max Editor Width (px)</span>
-                            <NumberInput
-                                id="editorMaxWidth"
-                                value={settings.appearance.editorMaxWidth}
-                                onChange={(v) =>
-                                    updateAppearance('editorMaxWidth', v || 800)
-                                }
-                                min={400}
-                                max={1600}
-                                disabled={isLocked}
-                            />
-                        </div>
-                    )}
-                </>
-            </SettingsCard>
-
-            <SettingsCard>
-                <>
-                    <div className={styles.settingsSectionLabel}>Preview</div>
-                    <div className={styles.settingRow}>
-                        <span>Preview Position</span>
-                        <div className={styles.segmentedToggle}>
-                            <button
-                                type="button"
-                                className={
-                                    settings.appearance.previewPosition !==
-                                    'left'
-                                        ? styles.activeSegment
-                                        : ''
-                                }
-                                onClick={() =>
-                                    updateAppearance('previewPosition', 'right')
-                                }
-                                disabled={isLocked}
-                            >
-                                Right
-                            </button>
-                            <button
-                                type="button"
-                                className={
-                                    settings.appearance.previewPosition ===
-                                    'left'
-                                        ? styles.activeSegment
-                                        : ''
-                                }
-                                onClick={() =>
-                                    updateAppearance('previewPosition', 'left')
-                                }
-                                disabled={isLocked}
-                            >
-                                Left
-                            </button>
-                        </div>
-                    </div>
-                </>
-            </SettingsCard>
-
-            {/* --- themes --- */}
-            <SettingsCard>
-                <>
-                    <div className={styles.settingsSectionLabel}>
-                        Theme Colors
-                    </div>
-                    <div className={styles.colorCardsGrid}>
-                        {[
-                            {
-                                key: 'background',
-                                label: 'Background',
-                                defaultVal: '#17181f',
-                            },
-                            {
-                                key: 'foreground',
-                                label: 'Foreground',
-                                defaultVal: '#f3f4f6',
-                            },
-                            {
-                                key: 'highlight',
-                                label: 'Highlight',
-                                defaultVal: '#5875e8',
-                            },
-                            {
-                                key: 'accent',
-                                label: 'Accent',
-                                defaultVal: '#443f5e',
-                            },
-                        ].map((item) => {
-                            const currentColor =
-                                (settings.appearance as any)?.themeColors?.[
-                                    item.key
-                                ] ?? item.defaultVal;
-
-                            return (
-                                <label
-                                    key={item.key}
-                                    className={`${styles.themeColorCard} ${isLocked ? styles.disabledCard : ''}`}
-                                >
-                                    <div className={styles.colorCircleWrapper}>
-                                        <span
-                                            className={styles.themeColorCircle}
-                                            style={{
-                                                backgroundColor: currentColor,
-                                            }}
-                                        />
-                                        <input
-                                            type="color"
-                                            value={currentColor}
-                                            disabled={isLocked}
-                                            className={styles.hiddenColorInput}
-                                            onChange={(e) => {
-                                                const existing =
-                                                    (settings.appearance as any)
-                                                        ?.themeColors ?? {};
-                                                updateAppearance(
-                                                    'themeColors' as any,
-                                                    {
-                                                        ...existing,
-                                                        [item.key]:
-                                                            e.target.value,
-                                                    }
-                                                );
-                                            }}
-                                        />
-                                    </div>
-                                    <span className={styles.colorCardLabel}>
-                                        {item.label}
-                                    </span>
-                                    <span className={styles.colorCardHex}>
-                                        {currentColor}
-                                    </span>
-                                </label>
-                            );
-                        })}
-                        <button
-                            type="button"
-                            role="switch"
-                            aria-checked={legacyBluePanel}
-                            className={`${styles.themeColorCard} ${styles.legacyBlueCard} ${
-                                legacyBluePanel
-                                    ? styles.themeColorCardActive
-                                    : ''
-                            } ${isLocked ? styles.disabledCard : ''}`}
-                            onClick={() =>
-                                updateAppearance(
-                                    'legacyBluePanel',
-                                    !legacyBluePanel
-                                )
-                            }
-                            disabled={isLocked}
-                        >
-                            <span
-                                className={styles.themeColorCircle}
-                                style={{ backgroundColor: '#3b82f6' }}
-                            />
-                            <span className={styles.colorCardLabel}>
-                                Legacy Blue Panel
-                            </span>
-                            <span className={styles.colorCardHex}>
-                                {legacyBluePanel ? 'On' : 'Off'}
-                            </span>
-                        </button>
                     </div>
                 </>
             </SettingsCard>

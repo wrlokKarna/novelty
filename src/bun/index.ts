@@ -1,27 +1,46 @@
-import {
-    BrowserWindow,
-    Updater,
-    defineElectrobunRPC,
-    Utils,
-} from 'electrobun/main';
-
-import { readFileSync, existsSync } from 'fs';
-
-import {
-    indexProject,
-    getIndexStatus,
-    rebuildProjectEmbeddings,
-} from './services/embeddings/pipeline';
-import { buildContext } from './services/contextEngine';
-import * as settingsDB from './services/settings/settings';
-
-import type { ProcessAiPromptParams } from './temp/mainMCP.js';
-
+import { existsSync, readFileSync } from 'fs';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
-import { mcpClient } from './services/mcp/client.js';
-import { mcpServer } from './services/mcp/server.js';
-import registerAllTools from './services/mcp/tools.js';
+import {
+    BrowserWindow,
+    defineElectrobunRPC,
+    Updater,
+    Utils,
+} from 'electrobun/main';
+import {
+    actsDB,
+    agentsDB,
+    assetsDB,
+    chaptersDB,
+    charactersDB,
+    chatDB,
+    genresDB,
+    inspirationsDB,
+    itemsDB,
+    locationsDB,
+    loreDB,
+    organizationsDB,
+    plotThreadsDB,
+    projectsDB,
+    scenesDB,
+    scratchDB,
+    seriesDB,
+    seriesTemplatesDB,
+    storyBeatsDB,
+    tagsDB,
+    templatesDB,
+    themesDB,
+    usageDB,
+} from '@/bun/database';
+import { initDatabase } from '@/bun/database/init.js';
+import { db, dbPath, rawSqlite, sqliteVecAvailable } from '@/bun/electrobun/db';
+import type {
+    NewAgent,
+    NewAgentRun,
+    NewChatMessage,
+    NewChatSession,
+} from '../shared/types/ai/index.js';
+//import registerAllTools from './services/mcp/tools.js';
 import type {
     NewAsset,
     NewItem,
@@ -30,26 +49,6 @@ import type {
     NewStoryAct,
     NewStorySequence,
 } from '../shared/types/index.js';
-import type {
-    NewAgent,
-    NewAgentRun,
-    NewChatMessage,
-    NewChatSession,
-} from '../shared/types/ai/index.js';
-import type {
-    NewPlotThread,
-    NewStoryBeat,
-    NewStoryScene,
-} from '../shared/types/project/manuscript/index.js';
-import type {
-    NewChapter,
-    NewInspiration,
-} from '../shared/types/project/index.js';
-import type {
-    NewSeries,
-    SeriesTemplateInput,
-} from '../shared/types/series/index.js';
-import type { NewTimelineEvent } from '../shared/types/project/timeline/index.js';
 import type { SelectorSchema } from '../shared/types/mainRPC.js';
 import type {
     CompendiumCategory,
@@ -58,39 +57,39 @@ import type {
     NewOrganization,
 } from '../shared/types/project/compendium/index.js';
 import type {
+    NewChapter,
+    NewInspiration,
+} from '../shared/types/project/index.js';
+import type {
+    NewPlotThread,
+    NewStoryBeat,
+    NewStoryScene,
+} from '../shared/types/project/manuscript/index.js';
+import type {
     FieldDefinition,
     TemplateLayout,
 } from '../shared/types/project/templates/index.js';
-import { initDatabase } from '@/bun/database/init.js';
+import type {
+    NewSeries,
+    SeriesTemplateInput,
+} from '../shared/types/series/index.js';
+import { buildContext } from './services/contextEngine';
 import {
-    projectsDB,
-    assetsDB,
-    chaptersDB,
-    scratchDB,
-    chatDB,
-    agentsDB,
-    charactersDB,
-    locationsDB,
-    organizationsDB,
-    itemsDB,
-    loreDB,
-    genresDB,
-    tagsDB,
-    themesDB,
-    seriesDB,
-    seriesTemplatesDB,
-    templatesDB,
-    timelineDB,
-    actsDB,
-    scenesDB,
-    plotThreadsDB,
-    storyBeatsDB,
-    usageDB,
-    inspirationsDB,
-} from '@/bun/database';
-import { db, sqliteVecAvailable, rawSqlite, dbPath } from '@/bun/electrobun/db';
+    getIndexStatus,
+    indexProject,
+    rebuildProjectEmbeddings,
+} from './services/embeddings/pipeline';
+import { mcpClient } from './services/mcp/client.js';
+import { mcpServer } from './services/mcp/server.js';
+import * as settingsDB from './services/settings/settings';
+import type { ProcessAiPromptParams } from './temp/mainMCP.js';
+import './services/mcp/tools/compendium_tools.js';
+import './services/mcp/tools/manuscript_tools.js';
+import './services/mcp/tools/plotThread_tools.js';
+import './services/mcp/tools/storyBeat_tools.js';
+import './services/mcp/tools/projectTemplate_tools';
 
-registerAllTools();
+//registerAllTools();
 try {
     const [clientTransport, serverTransport] =
         InMemoryTransport.createLinkedPair();
@@ -137,6 +136,17 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
             },
         },
         requests: {
+            'get-os': () => {
+                const platform = process.platform;
+                if (
+                    platform === 'darwin' ||
+                    platform === 'linux' ||
+                    platform === 'win32'
+                ) {
+                    return platform;
+                }
+                throw new Error(`Unsupported platform: ${platform}`);
+            },
             'window:is-maximized': () => win?.isMaximized() ?? false,
             'db:get-projects': async () => {
                 return await projectsDB.getAllProjects(db);
@@ -145,7 +155,12 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                 return await projectsDB.getProjectById(db, id);
             },
             'db:create-project': async (project: NewProject) => {
-                return await projectsDB.createProject(db, project);
+                return await projectsDB.createProject(
+                    db,
+                    settingsDB.getAllSettings(),
+                    settingsDB.setSetting,
+                    project
+                );
             },
             'db:update-project': async ({
                 id,
@@ -227,9 +242,6 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
             'db:delete-chapter': async (id: string) => {
                 return await chaptersDB.deleteChapter(db, id);
             },
-            'db:get-chapter-by-id': async (id: string) => {
-                return await chaptersDB.getChapterById(db, id);
-            },
             'db:get-scratch': async (projectId: string) => {
                 const result = await scratchDB.getScratchNote(db, projectId);
                 return result?.content || null;
@@ -272,6 +284,15 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
             },
             'db:create-message': async (message: NewChatMessage) => {
                 return await chatDB.createMessage(db, message);
+            },
+            'db:update-message': async ({
+                id,
+                data,
+            }: {
+                id: string;
+                data: Partial<NewChatMessage>;
+            }) => {
+                return await chatDB.updateMessage(db, id, data);
             },
             'db:get-agents': async () => {
                 return await agentsDB.getAllAgents(db);
@@ -638,11 +659,11 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                     db,
                     projectId,
                     baseType as
-                        | 'character'
-                        | 'location'
-                        | 'organization'
-                        | 'item'
-                        | 'lore'
+                    | 'character'
+                    | 'location'
+                    | 'organization'
+                    | 'item'
+                    | 'lore'
                 );
                 return result;
             },
@@ -657,11 +678,11 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                     db,
                     projectId,
                     baseType as
-                        | 'character'
-                        | 'location'
-                        | 'organization'
-                        | 'item'
-                        | 'lore'
+                    | 'character'
+                    | 'location'
+                    | 'organization'
+                    | 'item'
+                    | 'lore'
                 );
                 return result;
             },
@@ -680,38 +701,17 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                     db,
                     projectId,
                     baseType as
-                        | 'character'
-                        | 'location'
-                        | 'organization'
-                        | 'item'
-                        | 'lore',
+                    | 'character'
+                    | 'location'
+                    | 'organization'
+                    | 'item'
+                    | 'lore',
                     customFields,
                     layout
                 );
             },
-            'db:get-timeline-events': async (projectId: string) => {
-                return await timelineDB.getEventsByProject(db, projectId);
-            },
-            'db:get-timeline-event': async (id: string) => {
-                return await timelineDB.getEventById(db, id);
-            },
-            'db:create-timeline-event': async (event: NewTimelineEvent) => {
-                return await timelineDB.createEvent(db, event);
-            },
-            'db:update-timeline-event': async ({
-                id,
-                data,
-            }: {
-                id: string;
-                data: Partial<NewTimelineEvent>;
-            }) => {
-                return await timelineDB.updateEvent(db, id, data);
-            },
-            'db:delete-timeline-event': async (id: string) => {
-                return await timelineDB.deleteEvent(db, id);
-            },
-            'db:auto-generate-timeline-events': async (projectId: string) => {
-                return await timelineDB.autoGenerateEvents(db, projectId);
+            'db:auto-generate-story-beats': async (projectId: string) => {
+                return await storyBeatsDB.autoGenerateEvents(db, projectId);
             },
             'db:get-story-acts': async (projectId: string) => {
                 return await actsDB.getActsByProject(db, projectId);

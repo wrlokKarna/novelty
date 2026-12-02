@@ -1,0 +1,344 @@
+.tarun {
+    --thinking-amber: #f59e0b;
+    --theme-bg: #111215;
+    --theme-card-bg: #18191d;
+    --theme-border: #23252a;
+    --theme-text-primary: #e3e6eb;
+    --theme-text-step: #8a8f98;
+    --theme-text-body: #a0a6b2;
+    --theme-text-muted: #5e6470;
+
+    display: block;
+    font-size: inherit;
+    color: var(--theme-text-primary);
+}
+
+.responseStreaming {
+    animation: responseFadeIn 0.2s ease-out;
+}
+
+@keyframes responseFadeIn {
+    from {
+        opacity: 0.65;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.thinkingheader {
+    font-size: 1rem;
+    font-weight: 400;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 1.2rem;
+    margin-bottom: 10px;
+}
+
+.thinkingActive {
+    background: linear-gradient(
+        90deg,
+        var(--theme-text-muted) 0%,
+        var(--theme-text-step) 25%,
+        var(--theme-text-primary) 50%,
+        var(--theme-text-step) 75%,
+        var(--theme-text-muted) 100%
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: slideThinkingSweep 2.5s linear infinite;
+}
+
+@keyframes slideThinkingSweep {
+    0% {
+        background-position: 200% center;
+    }
+
+    100% {
+        background-position: -200% center;
+    }
+}
+
+.seqwrapper {
+    margin-bottom: 12px;
+}
+
+.seqbody {
+    display: grid;
+    grid-template-rows: 1fr;
+    max-height: 500px;
+    opacity: 1;
+    overflow: hidden;
+    margin-top: 8px;
+    transition:
+        max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.2s ease-in-out,
+        margin-top 0.3s ease;
+}
+
+.seqbodyCollapsed {
+    max-height: 0;
+    opacity: 0;
+    margin-top: 0;
+    pointer-events: none;
+}
+
+.seqbodyInner {
+    overflow: hidden;
+    background-color: var(--theme-card-bg);
+    border: 1px solid var(--theme-border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--theme-text-body);
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+
+.seqheader {
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 0;
+}
+
+.seqheader h5 {
+    color: var(--theme-text-step);
+    font-size: 0.82rem;
+    font-weight: 400;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    letter-spacing: -0.01em;
+}
+
+.seqheader h5::after {
+    content: '';
+    display: inline-block;
+    width: 4.5px;
+    height: 4.5px;
+    border-right: 1.5px solid var(--theme-text-muted);
+    border-bottom: 1.5px solid var(--theme-text-muted);
+    transform: rotate(45deg);
+    transition:
+        transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.2s ease;
+    margin-top: -2px;
+    opacity: var(--after-opacity, 0);
+}
+
+.seqheader.collapsed h5::after {
+    transform: rotate(-45deg);
+    margin-top: 0;
+}
+
+.seqheader:hover h5::after {
+    opacity: 1;
+}
+
+.completionBadges {
+    display: flex;
+    flex-direction: column;
+}
+
+.completionBadge {
+    width: max-content;
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: var(--theme-text-muted);
+    margin-bottom: 8px;
+    padding: 2px 0;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    font-family: inherit;
+}
+
+.completionBadge:hover {
+    color: var(--theme-text-step);
+    background-color: transparent;
+}
+
+.completionBadgeNested {
+    margin-left: 14px;
+}
+
+.badgeArrow {
+    display: inline-block;
+    width: 4.5px;
+    height: 4.5px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.25s ease;
+    margin-top: -2px;
+}
+
+.badgeArrowExpanded {
+    transform: rotate(-135deg);
+    margin-top: 2px;
+}
+
+.stepsCollapsedContainer {
+    display: none;
+}
+
+.stepsExpandedContainer {
+    display: block;
+}
+
+.toolHeaderContent {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.toolActionText {
+    font-weight: 500;
+}
+
+.tarunPathPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background-color: rgba(255, 255, 255, 0.05);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    color: var(--theme-text-muted);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.tarunPathText {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 320px;
+}
+
+.tarunErrorBadge {
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: #f87171;
+    background-color: rgba(248, 113, 113, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    padding: 0 5px;
+    border-radius: 4px;
+}
+
+.responseContainer {
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--theme-text-body);
+}
+
+.tarunProcessing {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+}
+
+.tarunProcessingLabel {
+    color: var(--theme-text-step);
+    font-size: 0.82rem;
+}
+
+/* ---------- Markdown spacing ---------- */
+
+.markdownBlock > :first-child {
+    margin-top: 0;
+}
+
+.markdownBlock > :last-child {
+    margin-bottom: 0;
+}
+
+/* ---------- Caret ---------- */
+
+.caret {
+    display: inline-block;
+    width: 2px;
+    height: 13px;
+    margin-left: 4px;
+    background-color: var(--thinking-amber);
+    vertical-align: -1px;
+    animation: thinkingBlink 0.8s infinite;
+}
+
+@keyframes thinkingBlink {
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0;
+    }
+}
+
+/* ---------- Tool payload viewer ---------- */
+
+.toolPayload {
+    min-width: 0;
+}
+
+.toolTabRow {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.tabBtn {
+    color: var(--theme-text-primary);
+    background: #222;
+    border-radius: 20px;
+    cursor: pointer;
+    padding: 6px 15px;
+    border: 1px solid #393e4c;
+    font-size: 0.75rem;
+    font-family: inherit;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.tabBtn:hover {
+    color: #ffffff;
+    background-color: transparent;
+    border-color: #4a5060;
+}
+
+.tabBtnActive {
+    background-color: rgba(59, 130, 246, 0.12);
+    border-color: rgba(59, 130, 246, 0.4);
+    &:hover {
+        background-color: rgba(59, 130, 246, 0.12);
+    }
+}
+
+.tabBody {
+    overflow: auto;
+    max-height: 320px;
+}
+
+.toolPre {
+    margin: 0;
+    overflow-x: auto;
+    max-height: 320px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family:
+        'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    line-height: 1.5;
+}

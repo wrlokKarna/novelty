@@ -1,11 +1,11 @@
 import {
-    useState,
-    useRef,
+    memo,
+    useCallback,
     useEffect,
     useLayoutEffect,
-    useCallback,
     useMemo,
-    memo,
+    useRef,
+    useState,
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -17,13 +17,15 @@ import {
     IconChevronRight,
     IconObjectScan,
     IconPlus,
+    IconX,
 } from '@tabler/icons-react';
-import styles from './TimelineBottomDock.module.css';
+import type { FileTab } from '@/shared/types/project/templates';
 import type {
     TimelineDataItem,
     timelineFilterBtn,
+    TimelineTrayItem,
 } from '@/shared/types/timeline';
-import type { FileTab } from '@/shared/types/project/templates';
+import styles from './TimelineBottomDock.module.css';
 
 type Props = {
     hasAnySelected: boolean;
@@ -36,14 +38,16 @@ type Props = {
     >;
     tabs: FileTab[];
     categoryData: Record<string, TimelineDataItem[]>;
-    onAddEvent: () => void;
+    onAddItem: () => void;
     onAutoDetect?: () => Promise<number | null> | number | null;
-    unassignedEvents: number[];
-    selectedEvent: string;
-    onSelectEvent: React.Dispatch<React.SetStateAction<string>>;
+    unassignedItems?: TimelineTrayItem[];
+    selectedDraftId?: string;
+    onSelectDraft?: (id: string) => void;
+    onDiscardDraft?: (id: string) => void;
     previewLimit?: number;
     selectedItems: Set<string>;
     onToggleItem: (key: string) => void;
+    onToggleSectionItems: (sectionKey: string, itemIds: string[]) => void;
 };
 
 const EMPTY_ITEMS: TimelineDataItem[] = [];
@@ -72,6 +76,7 @@ type DataSectionProps = {
     limit: number;
     selectedItems: Set<string>;
     onToggleItem: (key: string) => void;
+    onToggleSectionItems: (sectionKey: string, itemIds: string[]) => void;
     selectable: boolean;
     registerRef: (key: string, el: HTMLDivElement | null) => void;
 };
@@ -83,6 +88,7 @@ const DataSection = memo(function DataSection({
     limit,
     selectedItems,
     onToggleItem,
+    onToggleSectionItems,
     selectable,
     registerRef,
 }: DataSectionProps) {
@@ -104,7 +110,20 @@ const DataSection = memo(function DataSection({
     }, [items, selectedItems, sectionKey]);
 
     const activeCount = selectedEntries.length;
+    const allSelected = items.length > 0 && activeCount === items.length;
     const renderItems = expanded ? visibleItems : selectedEntries;
+
+    const handleToggleSection = () => {
+        if (items.length === 0) return;
+        if (!allSelected) {
+            setPinned(true);
+            setShowAllPinned(true);
+        }
+        onToggleSectionItems(
+            sectionKey,
+            items.map((item) => item.id)
+        );
+    };
 
     return (
         <div
@@ -118,25 +137,54 @@ const DataSection = memo(function DataSection({
                 setShowAllHover(false);
             }}
         >
-            <button
-                type="button"
-                className={styles.dataSectionHeader}
-                title={pinned ? `Collapse ${label}` : `Expand ${label}`}
-                aria-expanded={expanded}
-                onClick={() => setPinned((prev) => !prev)}
-            >
-                <span>{label}</span>
-                {items.length > 0 && (
-                    <span className={styles.dataSectionCount}>
-                        {activeCount}/{items.length}
-                    </span>
-                )}
-                {pinned ? (
-                    <IconChevronLeft size={12} />
-                ) : (
-                    <IconChevronRight size={12} />
-                )}
-            </button>
+            <div className={styles.dataSectionHeaderCombo}>
+                <button
+                    type="button"
+                    className={styles.dataSectionHeader}
+                    disabled={items.length === 0}
+                    title={
+                        items.length === 0
+                            ? `${label} — no entries yet`
+                            : allSelected
+                              ? `Remove all ${items.length} ${label} chip${
+                                    items.length === 1 ? '' : 's'
+                                } from rows`
+                              : `Add all ${items.length} ${label} chip${
+                                    items.length === 1 ? '' : 's'
+                                } to rows`
+                    }
+                    aria-label={
+                        allSelected
+                            ? `Remove all ${label} chips from rows`
+                            : `Add all ${label} chips to rows`
+                    }
+                    aria-pressed={allSelected}
+                    onClick={handleToggleSection}
+                >
+                    <span>{label}</span>
+                    {items.length > 0 && (
+                        <span className={styles.dataSectionCount}>
+                            {activeCount}/{items.length}
+                        </span>
+                    )}
+                </button>
+                <button
+                    type="button"
+                    className={styles.dataSectionToggleBtn}
+                    title={pinned ? `Collapse ${label}` : `Expand ${label}`}
+                    aria-label={
+                        pinned ? `Collapse ${label}` : `Expand ${label}`
+                    }
+                    aria-expanded={expanded}
+                    onClick={() => setPinned((prev) => !prev)}
+                >
+                    {pinned ? (
+                        <IconChevronLeft size={12} />
+                    ) : (
+                        <IconChevronRight size={12} />
+                    )}
+                </button>
+            </div>
 
             {items.length === 0 ? (
                 <span className={styles.categoryDataEmpty}>No entries</span>
@@ -214,18 +262,22 @@ function TimelineBottomDock({
     setTimelineFilters,
     tabs,
     categoryData,
-    onAddEvent,
+    onAddItem,
     onAutoDetect,
-    unassignedEvents,
-    selectedEvent,
-    onSelectEvent,
+    unassignedItems = [],
+    selectedDraftId = '',
+    onSelectDraft,
+    onDiscardDraft,
     previewLimit = DEFAULT_PREVIEW_LIMIT,
     selectedItems,
     onToggleItem,
+    onToggleSectionItems,
 }: Props) {
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const dataScrollRef = useRef<HTMLDivElement>(null);
     const trayRef = useRef<HTMLDivElement>(null);
+    const trayChipRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+    const prevTrayIdsRef = useRef<string[] | null>(null);
     const sectionRefs = useRef<Map<string, HTMLDivElement>>(new Map());
     const openTabsPillRef = useRef<HTMLDivElement>(null);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -379,7 +431,7 @@ function TimelineBottomDock({
             const result = await onAutoDetect?.();
             created = typeof result === 'number' ? result : 0;
         } catch (error) {
-            console.error('Failed to detect timeline events:', error);
+            console.error('Failed to detect timeline items:', error);
         }
 
         setDetectedCount(created);
@@ -401,8 +453,38 @@ function TimelineBottomDock({
     }, []);
 
     useEffect(() => {
-        if (unassignedEvents.length === 0) setTrayExpanded(false);
-    }, [unassignedEvents.length]);
+        if (unassignedItems.length === 0) setTrayExpanded(false);
+    }, [unassignedItems.length]);
+
+    // Keep the tray scrolled to a newly added draft.
+    const traySignature = unassignedItems.map((item) => item.id).join('|');
+
+    useEffect(() => {
+        const ids = traySignature ? traySignature.split('|') : [];
+        const previous = prevTrayIdsRef.current;
+        prevTrayIdsRef.current = ids;
+
+        // Skip the initial render so restored drafts don't grab the tray.
+        if (!previous) return;
+
+        const added = ids.filter((id) => !previous.includes(id));
+        if (added.length === 0) return;
+
+        const tray = trayRef.current;
+        const target = trayChipRefs.current.get(added[added.length - 1]);
+        if (!tray || !target) return;
+
+        const trayRect = tray.getBoundingClientRect();
+        const chipRect = target.getBoundingClientRect();
+        const delta =
+            chipRect.left -
+            trayRect.left -
+            (tray.clientWidth - chipRect.width) / 2;
+        tray.scrollTo({
+            left: Math.max(0, tray.scrollLeft + delta),
+            behavior: 'smooth',
+        });
+    }, [traySignature]);
 
     useEffect(() => {
         const el = trayRef.current;
@@ -417,7 +499,7 @@ function TimelineBottomDock({
 
         el.addEventListener('wheel', handleWheel, { passive: false });
         return () => el.removeEventListener('wheel', handleWheel);
-    }, [unassignedEvents.length]);
+    }, [unassignedItems.length]);
 
     const handleScrollBy = (offset: number) => {
         if (scrollContainerRef.current) {
@@ -489,7 +571,7 @@ function TimelineBottomDock({
                 : (categoryData[key] ?? EMPTY_ITEMS),
     }));
 
-    const showDataRow = sections.length > 0 || unassignedEvents.length > 0;
+    const showDataRow = sections.length > 0 || unassignedItems.length > 0;
 
     const detectState =
         detectPhase === 'done' && detectedCount === null
@@ -497,16 +579,16 @@ function TimelineBottomDock({
             : detectPhase;
     const detectLabel =
         detectPhase === 'scanning'
-            ? 'Detecting events…'
+            ? 'Detecting items…'
             : detectPhase === 'done'
               ? detectedCount === null
                   ? 'Detection failed'
                   : detectedCount === 0
-                    ? 'No new events'
-                    : `${detectedCount} new event${
+                    ? 'No new items'
+                    : `${detectedCount} new item${
                           detectedCount === 1 ? '' : 's'
                       }`
-              : 'Detect events';
+              : 'Detect items';
 
     const registerSectionRef = useCallback(
         (key: string, el: HTMLDivElement | null) => {
@@ -605,7 +687,7 @@ function TimelineBottomDock({
         <div className={styles.timelineDock}>
             {showDataRow && (
                 <div className={styles.categoryDataRow}>
-                    {unassignedEvents.length > 0 && (
+                    {unassignedItems.length > 0 && (
                         <div
                             className={`${styles.unassignedTrayWrap} ${
                                 trayExpanded
@@ -617,29 +699,61 @@ function TimelineBottomDock({
                                 className={styles.unassignedTray}
                                 ref={trayRef}
                             >
-                                {unassignedEvents.map((eventNumber) => {
-                                    const value = String(eventNumber);
-                                    const isActive = selectedEvent === value;
+                                {unassignedItems.map((item) => {
+                                    const value = item.id;
+                                    const isActive = selectedDraftId === value;
 
                                     return (
-                                        <button
-                                            key={eventNumber}
-                                            type="button"
+                                        <div
+                                            key={item.id}
+                                            ref={(el) => {
+                                                if (el) {
+                                                    trayChipRefs.current.set(
+                                                        item.id,
+                                                        el
+                                                    );
+                                                } else {
+                                                    trayChipRefs.current.delete(
+                                                        item.id
+                                                    );
+                                                }
+                                            }}
                                             className={`${styles.unassignedEventChip} ${
                                                 isActive
                                                     ? styles.unassignedEventActive
                                                     : ''
                                             }`}
-                                            onClick={() =>
-                                                onSelectEvent(
-                                                    isActive ? '' : value
-                                                )
-                                            }
                                         >
-                                            {isActive
-                                                ? 'Cancel Selection'
-                                                : `Event #${eventNumber}`}
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className={
+                                                    styles.unassignedEventChipLabel
+                                                }
+                                                title={item.label}
+                                                aria-pressed={isActive}
+                                                onClick={() =>
+                                                    onSelectDraft?.(value)
+                                                }
+                                            >
+                                                {item.label}
+                                            </button>
+                                            {onDiscardDraft && !item.id.startsWith('db:') && (
+                                                <button
+                                                    type="button"
+                                                    className={
+                                                        styles.unassignedEventDiscard
+                                                    }
+                                                    aria-label={`Discard ${item.label}`}
+                                                    title="Discard draft"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        onDiscardDraft(value);
+                                                    }}
+                                                >
+                                                    <IconX size={11} />
+                                                </button>
+                                            )}
+                                        </div>
                                     );
                                 })}
                             </div>
@@ -685,6 +799,7 @@ function TimelineBottomDock({
                                     limit={sectionLimit}
                                     selectedItems={selectedItems}
                                     onToggleItem={onToggleItem}
+                                    onToggleSectionItems={onToggleSectionItems}
                                     selectable={checkedKeys.includes(
                                         section.key
                                     )}
@@ -703,10 +818,10 @@ function TimelineBottomDock({
                             <button
                                 type="button"
                                 className={styles.comboMainBtn}
-                                onClick={onAddEvent}
+                                onClick={onAddItem}
                             >
                                 <IconPlus size={14} />
-                                <span>Add Event</span>
+                                <span>Add Beat</span>
                             </button>
                         )}
                         <button

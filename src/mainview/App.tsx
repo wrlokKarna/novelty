@@ -1,70 +1,42 @@
 import {
-    useState,
+    useCallback,
     useEffect,
     useMemo,
     useRef,
-    useCallback,
+    useState,
     type ReactNode,
 } from 'react';
-import type { RichTextEditorHandle } from './components/RichTextEditor';
-import { useRPC } from './contexts/RPCContext';
-
-import { DEFAULT_TEMPLATE_COLUMNS } from './types/index';
-import { type TreeEdge, treeEdgeKey } from './templates/tree';
-import type { ParsedEntry } from './services/entryParser';
-import type { ExtractionSource } from './services/textExtractor';
-
-import { TitleBar } from './ui/window/TitleBar';
 import {
-    buildQuickAccessIndex,
-    type QuickAccessItem,
-} from './ui/window/quickAccessIndex';
-import {
-    WorkshopDialog,
-    ProjectManager,
-    SettingsDialog,
-    UIDialog,
-} from './dialogs';
-
-import OpenFileDialog, { type RecentFile } from './dialogs/OpenFileDialog';
-import BulkExtractDialog, {
-    type BulkExtractResult,
-} from './dialogs/BulkExtractDialog';
-import TemplateFieldMappingDialog, {
-    type MappingResult,
-} from './dialogs/TemplateFieldMappingDialog';
-import RichTextEditor from './components/RichTextEditor';
-import PreviewPane from './components/PreviewPane';
-import FileTabs from './components/FileTabs';
-import ChatPanel from './components/ChatPanel';
-import CompendiumEntryEditor from './components/CompendiumEntryEditor';
-import TimelineDialog from './dialogs/variants/TimelineDialog';
-import PlotArchitectureView from './components/PlotArchitectureView';
-import ChapterOutlineEditor from './components/ChapterOutlineEditor';
-import PlotHolePanel from './components/PlotHolePanel';
-
-import {
-    IconChevronLeft,
-    IconFiles,
+    IconArrowBarToLeft,
+    IconArrowBarToRight,
     IconBook,
-    //IconUsers,
-    //IconMapPin2,
-    //IconBuildings,
-    //IconSwords,
+    IconBuilding,
+    IconChevronLeft,
+    IconDotsVertical,
+    IconEye,
+    IconFiles,
+    IconFileText,
+    IconLayoutColumns,
+    IconLayoutSidebarLeftExpand,
+    IconLayoutSidebarRightExpand,
+    IconLink,
+    IconLinkOff,
+    IconMapPin,
+    IconNotes,
+    IconPlus,
+    IconSwords,
+    IconTrash,
+    IconUser,
+    IconX,
 } from '@tabler/icons-react';
-import { StatusBar } from './ui/statusBar';
-import type { SaveState } from './ui/statusBar';
-import { useSettings } from './contexts/SettingsContext';
-import LeftPanel from './ui/workspaces/editor/LeftPanel';
-import RightPanel from './ui/workspaces/editor/RightPanel';
-import { type ProjectDialogActiveTab } from './constants/layout_tabs';
-
+import WorkspaceWrapper from '@/mainview/ui/layout/WorkspaceWrapper';
+import type { Series } from '@/shared/types/series';
 import type {
     Item,
+    Location,
     Project,
     StoryAct,
     StorySequence,
-    Location,
 } from '../shared/types';
 import type { Chapter, NewChapter } from '../shared/types/project';
 import type {
@@ -74,34 +46,186 @@ import type {
     Organization,
 } from '../shared/types/project/compendium';
 import type {
-    PlotThread,
     ChapterPlotThread,
-    StoryScene,
+    PlotThread,
     StoryBeat,
+    StoryScene,
 } from '../shared/types/project/manuscript';
 import type {
     EntityTemplate,
     FieldDefinition,
     FileTab,
+    PlotArchitectureViewTab,
     TemplateLayout,
 } from '../shared/types/project/templates';
+import styles from './App.module.css';
+import ChapterOutlineEditor from './components/ChapterOutlineEditor';
+import ChatPanel from './components/ChatPanel';
+import CompendiumEntryEditor from './components/CompendiumEntryEditor';
+import PlotArchitectureView from './components/PlotArchitectureView';
+import PlotHolePanel from './components/PlotHolePanel';
+import PreviewPane from './components/PreviewPane';
+import type { RichTextEditorHandle } from './components/RichTextEditor';
+import RichTextEditor from './components/RichTextEditor';
+import { type ProjectDialogActiveTab } from './constants/layout_tabs';
+import { useRPC } from './contexts/RPCContext';
+import { useSettings } from './contexts/SettingsContext';
+import {
+    ProjectManager,
+    SettingsDialog,
+    UIDialog,
+    WorkshopDialog,
+} from './dialogs';
+import BulkExtractDialog, {
+    type BulkExtractResult,
+} from './dialogs/BulkExtractDialog';
+import OpenFileDialog, { type RecentFile } from './dialogs/OpenFileDialog';
+import TemplateFieldMappingDialog, {
+    type MappingResult,
+} from './dialogs/TemplateFieldMappingDialog';
+import TimelineDialog from './dialogs/variants/TimelineDialog';
+import type { ParsedEntry } from './services/entryParser';
+import type { ExtractionSource } from './services/textExtractor';
+import { treeEdgeKey, type TreeEdge } from './templates/tree';
+import { DEFAULT_TEMPLATE_COLUMNS } from './types/index';
+import { StatusBar } from './ui/StatusBar';
+import type { SaveState } from './ui/StatusBar';
+import {
+    buildQuickAccessIndex,
+    type QuickAccessItem,
+} from './ui/window/quickAccessIndex';
+import { TitleBar } from './ui/window/TitleBar';
+import LeftPanel from './ui/workspaces/editor/LeftPanel';
+import RightPanel from './ui/workspaces/editor/RightPanel';
 
-/*
-const categoryConfig: Record<
-  CompendiumCategory,
-  { icon: typeof IconUsers; label: string }
-> = {
-  character: { icon: IconUsers, label: "Character" },
-  location: { icon: IconMapPin2, label: "Location" },
-  organization: { icon: IconBuildings, label: "Organization" },
-  item: { icon: IconSwords, label: "Item" },
-  lore: { icon: IconBook, label: "Lore" },
+const PLOT_ARCH_TAB_IDS: Record<PlotArchitectureViewTab, string> = {
+    acts: 'plot-architecture-acts',
+    threads: 'plot-architecture-threads',
+    beats: 'plot-architecture-beats',
 };
-*/
-//type WorkspaceMode = 'editor' | 'ai';
+
+const PLOT_ARCH_TAB_NAMES: Record<PlotArchitectureViewTab, string> = {
+    acts: 'Acts',
+    threads: 'Plot Threads',
+    beats: 'Story Beats',
+};
+
+function getPlotArchTabId(view: PlotArchitectureViewTab): string {
+    return PLOT_ARCH_TAB_IDS[view];
+}
+
+function getPlotArchView(tab: FileTab): PlotArchitectureViewTab {
+    if (tab.plotView) return tab.plotView;
+    if (tab.id === PLOT_ARCH_TAB_IDS.threads) return 'threads';
+    if (tab.id === PLOT_ARCH_TAB_IDS.beats) return 'beats';
+    return 'acts';
+}
+
+function normalizePlotArchTab(tab: FileTab): FileTab {
+    if (tab.type !== 'plot-architecture') return tab;
+    const view = getPlotArchView(tab);
+    return {
+        ...tab,
+        id: getPlotArchTabId(view),
+        name: PLOT_ARCH_TAB_NAMES[view],
+        plotView: view,
+    };
+}
+
+function EditableChapterPaneTitle({
+    chapterId,
+    title,
+    onCommit,
+}: {
+    chapterId: string;
+    title: string;
+    onCommit: (id: string, title: string) => void;
+}) {
+    const [draft, setDraft] = useState(title);
+
+    useEffect(() => {
+        setDraft(title);
+    }, [title]);
+
+    return (
+        <input
+            className={styles.inlineChapterTitleInput}
+            style={{
+                width: `${Math.min(18, Math.max(5, draft.length + 1))}ch`,
+            }}
+            value={draft}
+            size={Math.max(draft.length, 6)}
+            aria-label="Chapter title"
+            placeholder="Title"
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => {
+                const trimmed = draft.trim();
+                if (!trimmed || trimmed === title) {
+                    setDraft(title);
+                    return;
+                }
+                onCommit(chapterId, trimmed);
+            }}
+            onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    (e.target as HTMLInputElement).blur();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setDraft(title);
+                    (e.target as HTMLInputElement).blur();
+                }
+            }}
+        />
+    );
+}
+
+interface SidebarDragPayload {
+    id: string;
+    name: string;
+    type: 'chapter' | CompendiumCategory;
+    category?: CompendiumCategory;
+}
+
+function findScrollableDescendant(
+    root: HTMLElement | null
+): HTMLElement | null {
+    if (!root) return null;
+    if (root.scrollHeight > root.clientHeight + 2) {
+        const style = window.getComputedStyle(root);
+        if (
+            style.overflowY === 'auto' ||
+            style.overflowY === 'scroll' ||
+            style.overflowY === 'overlay'
+        ) {
+            return root;
+        }
+    }
+    const candidates = root.querySelectorAll<HTMLElement>(
+        '.ProseMirror, .tiptap, .editor-content, .preview-pane-body, [class*="scroll"], [class*="editor"]'
+    );
+    for (const el of candidates) {
+        if (el.scrollHeight > el.clientHeight + 2) {
+            return el;
+        }
+    }
+    const all = root.querySelectorAll<HTMLElement>('*');
+    for (const el of all) {
+        if (el.scrollHeight > el.clientHeight + 2) {
+            const style = window.getComputedStyle(el);
+            if (
+                style.overflowY === 'auto' ||
+                style.overflowY === 'scroll' ||
+                style.overflowY === 'overlay'
+            ) {
+                return el;
+            }
+        }
+    }
+    return root.scrollHeight > root.clientHeight + 2 ? root : null;
+}
 
 function App() {
-    //const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>('editor');
     const [isLeftHovered, setIsLeftHovered] = useState(false);
     const hoverTimerRef = useRef<ReturnType<typeof setTimeout>>();
     const [leftSidebarWidth, setLeftSidebarWidth] = useState(280);
@@ -120,51 +244,64 @@ function App() {
         sc?.leftPanelCollapsed ?? false
     );
     const [isChatCollapsed, setIsChatCollapsed] = useState(
-        sc?.rightPanelCollapsed ?? false
+        sc?.rightPanelCollapsed ?? true
     );
     const [mode, setMode] = useState<'manuscript' | 'compendium'>('manuscript');
     const [isReadingMode, setIsReadingMode] = useState(false);
     const [readerMode, setReaderMode] = useState<'chapter' | 'book'>('chapter');
-    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    const [isScrollLinked, setIsScrollLinked] = useState(false);
+
+    // Scratchpad preview & fullscreen state
+    const [isScratchPreviewOpen, setIsScratchPreviewOpen] = useState(false);
+    const [isScratchFullscreen, setIsScratchFullscreen] = useState(false);
+    const [scratchPreviewSide, setScratchPreviewSide] = useState<
+        'left' | 'right'
+    >('right');
+
+    // Per-chapter preview open state (only chapters turned ON here show Preview)
+    const [chapterPreviewOpenMap, setChapterPreviewOpenMap] = useState<
+        Record<string, boolean>
+    >({});
+    const chapterPreviewOpenMapRef = useRef<Record<string, boolean>>({});
+    chapterPreviewOpenMapRef.current = chapterPreviewOpenMap;
+
+    // Per-chapter preview fullscreen state (independent per chapter and persisted across reload)
+    const [chapterPreviewFullscreenMap, setChapterPreviewFullscreenMap] =
+        useState<Record<string, boolean>>({});
+    const chapterPreviewFullscreenMapRef = useRef<Record<string, boolean>>({});
+    chapterPreviewFullscreenMapRef.current = chapterPreviewFullscreenMap;
+
+    // Per-chapter preview side map so each chapter remembers its own left/right split independently
+    const [chapterPreviewSides, setChapterPreviewSides] = useState<
+        Record<string, 'left' | 'right'>
+    >({});
+    const chapterPreviewSidesRef = useRef<Record<string, 'left' | 'right'>>({});
+    chapterPreviewSidesRef.current = chapterPreviewSides;
+
+    const [previewSide, setPreviewSide] = useState<'left' | 'right'>('right');
     const [previewWidth, setPreviewWidth] = useState(
         settings?.appearance?.previewWidth ?? 420
     );
     const previewWidthRef = useRef(previewWidth);
-    const [chapterTitleEditId, setChapterTitleEditId] = useState<string | null>(
-        null
-    );
-    const [chapterTitleDraft, setChapterTitleDraft] = useState('');
 
-    const handleReaderModeChange = (m: 'chapter' | 'book') => {
-        setReaderMode(m);
-        if (m === 'book' && currentProject) {
-            loadChapters(currentProject.id);
-        }
-    };
+    const [toolbarSplitMenu, setToolbarSplitMenu] = useState<{
+        x: number;
+        y: number;
+    } | null>(null);
 
-    const appliedPanelStateRef = useRef(false);
-
-    useEffect(() => {
-        if (settings?.appearance?.sidebarConstraints) {
-            const c = settings.appearance.sidebarConstraints;
-            setLeftSidebarWidth(c.leftWidth);
-            setRightSidebarWidth(c.rightWidth);
-            if (!appliedPanelStateRef.current) {
-                appliedPanelStateRef.current = true;
-                setIsCollapsed(c.leftPanelCollapsed);
-                setIsChatCollapsed(c.rightPanelCollapsed);
-            }
-            leftWidthRef.current = c.leftWidth;
-            rightWidthRef.current = c.rightWidth;
-        }
-        if (typeof settings?.appearance?.previewWidth === 'number') {
-            previewWidthRef.current = settings.appearance.previewWidth;
-            setPreviewWidth(settings.appearance.previewWidth);
-        }
-    }, [
-        settings?.appearance?.sidebarConstraints,
-        settings?.appearance?.previewWidth,
-    ]);
+    const editorSplitPaneRef = useRef<HTMLDivElement>(null);
+    const [inlineToolbarTarget, setInlineToolbarTarget] =
+        useState<HTMLDivElement | null>(null);
+    const [scratchToolbarTarget, setScratchToolbarTarget] =
+        useState<HTMLDivElement | null>(null);
+    const [leftTileToolbarTarget, setLeftTileToolbarTarget] =
+        useState<HTMLDivElement | null>(null);
+    const [rightTileToolbarTarget, setRightTileToolbarTarget] =
+        useState<HTMLDivElement | null>(null);
+    const previewPaneContainerRef = useRef<HTMLDivElement>(null);
+    const previewBodyScrollRef = useRef<HTMLDivElement>(null);
+    const isSyncingScrollRef = useRef<'editor' | 'preview' | null>(null);
+    const scrollLockTimerRef = useRef<number | null>(null);
 
     const [explorerTab, setExplorerTab] = useState<
         'chapters' | CompendiumCategory
@@ -180,8 +317,49 @@ function App() {
     const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
     const [showProjectSelection, setShowProjectSelection] = useState(false);
     const [currentProject, setCurrentProject] = useState<Project | null>(null);
+    const [currentProjectSeries, setCurrentProjectSeries] =
+        useState<Series | null>(null);
+
+    useEffect(() => {
+        const seriesId = currentProject?.seriesId;
+
+        if (!seriesId) {
+            setCurrentProjectSeries(null);
+            return;
+        }
+
+        let cancelled = false;
+
+        rpc.request['db:get-series'](seriesId)
+            .then((series) => {
+                if (!cancelled) {
+                    setCurrentProjectSeries(series ?? null);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setCurrentProjectSeries(null);
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [currentProject?.seriesId]);
+
     const [openTabs, setOpenTabs] = useState<FileTab[]>([]);
     const [activeTabId, setActiveTabId] = useState<string | null>(null);
+    const tabActivationHistoryRef = useRef<string[]>([]);
+
+    useEffect(() => {
+        if (!activeTabId) return;
+        const hist = tabActivationHistoryRef.current.filter(
+            (id) => id !== activeTabId
+        );
+        hist.push(activeTabId);
+        tabActivationHistoryRef.current = hist;
+    }, [activeTabId]);
+
     const openTabIds = useMemo(
         () => new Set(openTabs.map((tab) => tab.id)),
         [openTabs]
@@ -203,7 +381,7 @@ function App() {
     const [storyBeats, setStoryBeats] = useState<StoryBeat[]>([]);
     const [storyActs, setStoryActs] = useState<StoryAct[]>([]);
     const [storySequences, setStorySequences] = useState<StorySequence[]>([]);
-    const [storyScenes, setStoryScenes] = useState<StoryScene[]>([]);
+    const [storyScenes, setStoryScenes] = useState<StorySequence[] & any>([]);
     const [chapterPlotThreads, setChapterPlotThreads] = useState<
         ChapterPlotThread[]
     >([]);
@@ -251,11 +429,9 @@ function App() {
         lore: null,
     });
 
-    // Bulk extraction state
     const [extractDialogOpen, setExtractDialogOpen] = useState(false);
     const [extractedEntries, setExtractedEntries] = useState<ParsedEntry[]>([]);
 
-    // Single-entry template mapping state (for /create commands)
     const [mappingDialogOpen, setMappingDialogOpen] = useState(false);
     const [pendingCreateEntry, setPendingCreateEntry] = useState<{
         category: CompendiumCategory;
@@ -279,6 +455,1466 @@ function App() {
     const rpc = useRPC();
     const editorRef = useRef<RichTextEditorHandle>(null);
 
+    // =========================================================================
+    // TEMPORARY PREVIEW TAB (GLOBAL SINGLE ITALIC TAB ACROSS ALL CATEGORIES)
+    // =========================================================================
+    const [previewTabId, setPreviewTabId] = useState<string | null>(null);
+    const previewTabIdRef = useRef<string | null>(null);
+    const lastOpenedTimeRef = useRef<Record<string, number>>({});
+    const lastSidebarClickRef = useRef<{ id: string; time: number }>({
+        id: '',
+        time: 0,
+    });
+
+    const previewTabIdSet = useMemo(() => {
+        const s = new Set<string>();
+        if (previewTabId) s.add(previewTabId);
+        return s;
+    }, [previewTabId]);
+
+    const setGlobalPreviewTabId = useCallback((tabId: string | null) => {
+        previewTabIdRef.current = tabId;
+        setPreviewTabId(tabId);
+    }, []);
+
+    const clearAllPreviewTabIds = useCallback(() => {
+        previewTabIdRef.current = null;
+        setPreviewTabId(null);
+    }, []);
+
+    const isTabPreview = useCallback(
+        (tabId: string) => previewTabId === tabId,
+        [previewTabId]
+    );
+
+    const promoteTabToPermanent = useCallback((tabId: string) => {
+        if (previewTabIdRef.current === tabId) {
+            previewTabIdRef.current = null;
+            setPreviewTabId(null);
+        }
+    }, []);
+
+    // =========================================================================
+    // UNIVERSAL TILE LINKING (CHAPTERS, CHARACTERS, LOCATIONS, ETC.) & RESIZE
+    // =========================================================================
+    const [chapterLinks, setChapterLinks] = useState<
+        Record<string, string | null>
+    >({});
+    const [linkingSourceId, setLinkingSourceId] = useState<string | null>(null);
+    const [isCenterHovered, setIsCenterHovered] = useState<boolean>(false);
+    const [focusedTileSide, setFocusedTileSide] = useState<'left' | 'right'>(
+        'left'
+    );
+    const [tileMenuState, setTileMenuState] = useState<{
+        chapterId: string;
+        x: number;
+        y: number;
+    } | null>(null);
+
+    const [tileSplitRatio, setTileSplitRatio] = useState<number>(50);
+    const [isTileResizing, setIsTileResizing] = useState<boolean>(false);
+    const workspaceRef = useRef<HTMLDivElement>(null);
+
+    const leftScrollRef = useRef<HTMLDivElement>(null);
+    const rightScrollRef = useRef<HTMLDivElement>(null);
+
+    const getLinkedPartner = useCallback(
+        (tabId: string) => {
+            const targetId = chapterLinks[tabId];
+            if (targetId) {
+                const sourceTab = openTabs.find((t) => t.id === tabId);
+                const targetTab = openTabs.find((t) => t.id === targetId);
+                if (sourceTab && targetTab) {
+                    return { source: sourceTab, target: targetTab };
+                }
+            }
+            for (const [k, v] of Object.entries(chapterLinks)) {
+                if (v === tabId) {
+                    const sourceTab = openTabs.find((t) => t.id === k);
+                    const targetTab = openTabs.find((t) => t.id === tabId);
+                    if (sourceTab && targetTab) {
+                        return { source: sourceTab, target: targetTab };
+                    }
+                }
+            }
+            return null;
+        },
+        [chapterLinks, openTabs]
+    );
+
+    const setSideForChapter = useCallback(
+        (chapterId: string, side: 'left' | 'right') => {
+            setChapterPreviewSides((prev) => {
+                const next = { ...prev, [chapterId]: side };
+                chapterPreviewSidesRef.current = next;
+                return next;
+            });
+            setPreviewSide(side);
+        },
+        []
+    );
+
+    // Open preview ONLY for `chapterId`; if tiled, left tile puts Preview on right and right tile puts Preview on left
+    const openChapterSplitPreview = useCallback(
+        (chapterId: string, modeOverride: 'chapter' | 'book' = 'chapter') => {
+            promoteTabToPermanent(chapterId);
+            setIsScratchOpen(false);
+            setActiveTabId(chapterId);
+            setReaderMode(modeOverride);
+
+            const paired = getLinkedPartner(chapterId);
+            let targetPreviewSide: 'left' | 'right' =
+                chapterPreviewSidesRef.current[chapterId] ?? 'right';
+
+            if (paired) {
+                targetPreviewSide =
+                    paired.target.id === chapterId ? 'left' : 'right';
+            }
+
+            setChapterPreviewSides((prev) => {
+                const next = { ...prev, [chapterId]: targetPreviewSide };
+                chapterPreviewSidesRef.current = next;
+                return next;
+            });
+
+            setChapterPreviewOpenMap((prev) => {
+                const next = { ...prev, [chapterId]: true };
+                chapterPreviewOpenMapRef.current = next;
+                return next;
+            });
+
+            setPreviewSide(targetPreviewSide);
+            setTileSplitRatio(50);
+            setFocusedTileSide(
+                targetPreviewSide === 'right' ? 'left' : 'right'
+            );
+        },
+        [promoteTabToPermanent, getLinkedPartner]
+    );
+
+    // Close preview ONLY for the specific `chapterId`, and reset side to default ('right') when untiled
+    const closeChapterSplitPreview = useCallback(
+        (chapterId?: string) => {
+            if (!chapterId) return;
+            setChapterPreviewOpenMap((prev) => {
+                const next = { ...prev, [chapterId]: false };
+                chapterPreviewOpenMapRef.current = next;
+                return next;
+            });
+            setChapterPreviewFullscreenMap((prev) => {
+                const next = { ...prev, [chapterId]: false };
+                chapterPreviewFullscreenMapRef.current = next;
+                return next;
+            });
+            if (!getLinkedPartner(chapterId)) {
+                setChapterPreviewSides((prev) => {
+                    const next = { ...prev };
+                    delete next[chapterId];
+                    chapterPreviewSidesRef.current = next;
+                    return next;
+                });
+                setPreviewSide('right');
+            }
+        },
+        [getLinkedPartner]
+    );
+
+    const handleEditorToolbarClickCapture = useCallback(
+        (e: React.MouseEvent<HTMLDivElement>) => {
+            const target = e.target as HTMLElement | null;
+            if (!target) return;
+            const btn = target.closest('button');
+            if (!btn) return;
+
+            const hasDotsIcon =
+                btn.querySelector('.tabler-icon-dots-vertical') ||
+                btn.querySelector('svg.lucide-more-vertical') ||
+                btn
+                    .getAttribute('aria-label')
+                    ?.toLowerCase()
+                    .includes('more') ||
+                btn.title?.toLowerCase().includes('more') ||
+                btn.title?.toLowerCase().includes('options');
+
+            const toolbar = btn.closest(
+                '[class*="toolbar"], [role="toolbar"], .ProseMirror-menubar'
+            );
+            const isLastToolbarBtn =
+                toolbar &&
+                toolbar.lastElementChild &&
+                (toolbar.lastElementChild === btn ||
+                    toolbar.lastElementChild.contains(btn));
+
+            if (hasDotsIcon || isLastToolbarBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                const rect = btn.getBoundingClientRect();
+                setToolbarSplitMenu((prev) =>
+                    prev
+                        ? null
+                        : {
+                              x: Math.min(rect.left, window.innerWidth - 160),
+                              y: rect.bottom + 6,
+                          }
+                );
+            }
+        },
+        []
+    );
+
+    useEffect(() => {
+        if (!toolbarSplitMenu) return;
+        const closeMenu = (e: PointerEvent) => {
+            const target = e.target as HTMLElement | null;
+            if (target?.closest(`.${styles.tileDropdownMenu}`)) return;
+            setToolbarSplitMenu(null);
+        };
+        window.addEventListener('pointerdown', closeMenu, true);
+        return () => window.removeEventListener('pointerdown', closeMenu, true);
+    }, [toolbarSplitMenu]);
+
+    const activeTabForPreview = openTabs.find((t) => t.id === activeTabId);
+    const activeChapterObjForPreview =
+        activeTabForPreview?.type === 'chapter'
+            ? chapters.find((c) => c.id === activeTabForPreview.id)
+            : undefined;
+    const isActiveChapterPreviewOpen = isScratchOpen
+        ? isScratchPreviewOpen
+        : activeTabForPreview?.type === 'chapter' &&
+          activeChapterObjForPreview?.status !== 'outline' &&
+          Boolean(chapterPreviewOpenMap[activeTabForPreview.id]);
+
+    // Synchronized scrolling (only active when isScrollLinked is true AND readerMode === 'chapter')
+    const handleEditorScrollCapture = useCallback(
+        (e: React.UIEvent<HTMLDivElement>) => {
+            if (
+                !isScrollLinked ||
+                !isActiveChapterPreviewOpen ||
+                readerMode !== 'chapter'
+            ) {
+                return;
+            }
+            if (isSyncingScrollRef.current === 'preview') return;
+
+            const target = e.target as HTMLElement;
+            const editorEl =
+                target && target.scrollHeight > target.clientHeight + 2
+                    ? target
+                    : findScrollableDescendant(editorSplitPaneRef.current);
+            const previewEl =
+                previewBodyScrollRef.current &&
+                previewBodyScrollRef.current.scrollHeight >
+                    previewBodyScrollRef.current.clientHeight + 2
+                    ? previewBodyScrollRef.current
+                    : findScrollableDescendant(previewPaneContainerRef.current);
+
+            if (!editorEl || !previewEl) return;
+
+            const maxEditorScroll =
+                editorEl.scrollHeight - editorEl.clientHeight;
+            const maxPreviewScroll =
+                previewEl.scrollHeight - previewEl.clientHeight;
+            if (maxEditorScroll <= 0 || maxPreviewScroll <= 0) return;
+
+            isSyncingScrollRef.current = 'editor';
+            if (scrollLockTimerRef.current) {
+                window.clearTimeout(scrollLockTimerRef.current);
+            }
+            const ratio = Math.min(
+                1,
+                Math.max(0, editorEl.scrollTop / maxEditorScroll)
+            );
+            previewEl.scrollTop = ratio * maxPreviewScroll;
+            scrollLockTimerRef.current = window.setTimeout(() => {
+                isSyncingScrollRef.current = null;
+            }, 40);
+        },
+        [isScrollLinked, isActiveChapterPreviewOpen, readerMode]
+    );
+
+    const handlePreviewScrollCapture = useCallback(
+        (e: React.UIEvent<HTMLDivElement>) => {
+            if (
+                !isScrollLinked ||
+                !isActiveChapterPreviewOpen ||
+                readerMode !== 'chapter'
+            ) {
+                return;
+            }
+            if (isSyncingScrollRef.current === 'editor') return;
+
+            const target = e.target as HTMLElement;
+            const previewEl =
+                target && target.scrollHeight > target.clientHeight + 2
+                    ? target
+                    : previewBodyScrollRef.current &&
+                        previewBodyScrollRef.current.scrollHeight >
+                            previewBodyScrollRef.current.clientHeight + 2
+                      ? previewBodyScrollRef.current
+                      : findScrollableDescendant(
+                            previewPaneContainerRef.current
+                        );
+            const editorEl = findScrollableDescendant(
+                editorSplitPaneRef.current
+            );
+
+            if (!editorEl || !previewEl) return;
+
+            const maxEditorScroll =
+                editorEl.scrollHeight - editorEl.clientHeight;
+            const maxPreviewScroll =
+                previewEl.scrollHeight - previewEl.clientHeight;
+            if (maxEditorScroll <= 0 || maxPreviewScroll <= 0) return;
+
+            isSyncingScrollRef.current = 'preview';
+            if (scrollLockTimerRef.current) {
+                window.clearTimeout(scrollLockTimerRef.current);
+            }
+            const ratio = Math.min(
+                1,
+                Math.max(0, previewEl.scrollTop / maxPreviewScroll)
+            );
+            editorEl.scrollTop = ratio * maxEditorScroll;
+            scrollLockTimerRef.current = window.setTimeout(() => {
+                isSyncingScrollRef.current = null;
+            }, 40);
+        },
+        [isScrollLinked, isActiveChapterPreviewOpen, readerMode]
+    );
+
+    // =========================================================================
+    // TOP TAB AUTO-SCROLL, MOUSE WHEEL SCROLL & DRAG-AND-DROP (TABS + SIDEBAR)
+    // =========================================================================
+    const tabsGroupRef = useRef<HTMLDivElement>(null);
+    const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+    const editorAreaRef = useRef<HTMLDivElement>(null);
+    const leftPanelContainerRef = useRef<HTMLDivElement>(null);
+    const tabDragScrollDirRef = useRef<-1 | 0 | 1>(0);
+
+    const [draggedTabId, setDraggedTabId] = useState<string | null>(null);
+    const [draggedSidebarItem, setDraggedSidebarItem] =
+        useState<SidebarDragPayload | null>(null);
+    const [tabDropTarget, setTabDropTarget] = useState<{
+        tabId: string;
+        mode: 'before' | 'after' | 'merge';
+    } | null>(null);
+    const [editorDropZone, setEditorDropZone] = useState<
+        'left' | 'right' | 'center' | null
+    >(null);
+
+    const activeDragId = draggedTabId || draggedSidebarItem?.id || null;
+
+    useEffect(() => {
+        if (!activeDragId) {
+            tabDragScrollDirRef.current = 0;
+            return;
+        }
+        let animId: number;
+        const step = () => {
+            const dir = tabDragScrollDirRef.current;
+            const container = tabsGroupRef.current;
+            if (dir !== 0 && container) {
+                container.scrollLeft += dir * 9;
+            }
+            animId = requestAnimationFrame(step);
+        };
+        animId = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(animId);
+    }, [activeDragId]);
+
+    useEffect(() => {
+        const container = leftPanelContainerRef.current;
+        if (!container) return;
+
+        const syncSidebarRows = () => {
+            const entries: { id: string; name: string }[] =
+                explorerTab === 'chapters'
+                    ? chapters.map((c) => ({
+                          id: c.id,
+                          name: (c.title || '').trim(),
+                      }))
+                    : (
+                          {
+                              character: characters,
+                              location: locations,
+                              organization: organizations,
+                              item: items,
+                              lore: loreEntries,
+                          }[explorerTab] || []
+                      ).map((e) => ({
+                          id: e.id,
+                          name: (e.name || '').trim(),
+                      }));
+
+            if (entries.length === 0) return;
+
+            const queuesByName = new Map<
+                string,
+                { id: string; name: string }[]
+            >();
+            for (const entry of entries) {
+                if (!entry.name) continue;
+                const q = queuesByName.get(entry.name) || [];
+                q.push(entry);
+                queuesByName.set(entry.name, q);
+            }
+
+            const seenRows = new Set<HTMLElement>();
+            const walker = document.createTreeWalker(
+                container,
+                NodeFilter.SHOW_TEXT
+            );
+            let node: Node | null;
+            while ((node = walker.nextNode())) {
+                const text = node.nodeValue?.trim();
+                if (!text) continue;
+
+                const queue = queuesByName.get(text);
+                if (!queue || queue.length === 0) continue;
+
+                const textParent = node.parentElement;
+                if (!textParent || textParent.closest('input, textarea'))
+                    continue;
+
+                const rowEl =
+                    (textParent.closest(
+                        'li, [role="treeitem"], [role="button"], button, a, [data-item-id]'
+                    ) as HTMLElement | null) || textParent;
+
+                if (seenRows.has(rowEl)) continue;
+                seenRows.add(rowEl);
+
+                const explicitId = rowEl.getAttribute('data-item-id');
+                const matched = explicitId
+                    ? entries.find((e) => e.id === explicitId) || queue.shift()!
+                    : queue.shift()!;
+
+                if (rowEl.getAttribute('draggable') !== 'true') {
+                    rowEl.setAttribute('draggable', 'true');
+                }
+                rowEl.dataset.sidebarBoundId = matched.id;
+                rowEl.dataset.sidebarBoundName = matched.name;
+            }
+        };
+
+        syncSidebarRows();
+        const observer = new MutationObserver(() => syncSidebarRows());
+        observer.observe(container, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+        });
+        return () => observer.disconnect();
+    }, [
+        chapters,
+        characters,
+        locations,
+        organizations,
+        items,
+        loreEntries,
+        explorerTab,
+        isCollapsed,
+        isLeftHovered,
+    ]);
+
+    useEffect(() => {
+        const targetId = activeTabId;
+        if (!targetId) return;
+        const container = leftPanelContainerRef.current;
+        if (!container) return;
+
+        const rafId = requestAnimationFrame(() => {
+            const targetRow = container.querySelector<HTMLElement>(
+                `[data-sidebar-bound-id="${targetId}"], [data-item-id="${targetId}"]`
+            );
+            if (targetRow) {
+                targetRow.scrollIntoView({
+                    block: 'nearest',
+                    inline: 'nearest',
+                });
+            }
+        });
+        return () => cancelAnimationFrame(rafId);
+    }, [
+        chapters.length,
+        characters.length,
+        locations.length,
+        organizations.length,
+        items.length,
+        loreEntries.length,
+        activeTabId,
+    ]);
+
+    useEffect(() => {
+        if (!activeTabId || isScratchOpen) return;
+        const rafId = requestAnimationFrame(() => {
+            const container = tabsGroupRef.current;
+            const activeTabEl = tabRefs.current[activeTabId];
+            if (!container || !activeTabEl) return;
+
+            const containerRect = container.getBoundingClientRect();
+            const tabRect = activeTabEl.getBoundingClientRect();
+
+            if (tabRect.left < containerRect.left) {
+                container.scrollTo({
+                    left:
+                        container.scrollLeft +
+                        (tabRect.left - containerRect.left) -
+                        12,
+                    behavior: 'smooth',
+                });
+            } else if (tabRect.right > containerRect.right) {
+                container.scrollTo({
+                    left:
+                        container.scrollLeft +
+                        (tabRect.right - containerRect.right) +
+                        12,
+                    behavior: 'smooth',
+                });
+            }
+        });
+        return () => cancelAnimationFrame(rafId);
+    }, [activeTabId, isScratchOpen]);
+
+    const handleTabsWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+        const container = tabsGroupRef.current;
+        if (!container) return;
+        const delta =
+            Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        if (delta !== 0) {
+            container.scrollLeft += delta;
+        }
+    };
+
+    const ensureSidebarItemOpenedAsTab = async (
+        item: SidebarDragPayload,
+        insertAt?: { targetTabId: string; mode: 'before' | 'after' }
+    ): Promise<string> => {
+        const existingTab = openTabs.find((t) => t.id === item.id);
+
+        if (item.type === 'chapter') {
+            const c = await rpc.request['db:get-chapter'](item.id);
+            if (c?.content) {
+                setTabContents((prev) => ({
+                    ...prev,
+                    [item.id]: c.content!,
+                }));
+            }
+        } else if (item.category) {
+            let entry: unknown;
+            switch (item.category) {
+                case 'character':
+                    entry = await rpc.request['db:get-character'](item.id);
+                    break;
+                case 'location':
+                    entry = await rpc.request['db:get-location'](item.id);
+                    break;
+                case 'organization':
+                    entry = await rpc.request['db:get-organization'](item.id);
+                    break;
+                case 'item':
+                    entry = await rpc.request['db:get-item'](item.id);
+                    break;
+                case 'lore':
+                    entry = await rpc.request['db:get-lore-entry'](item.id);
+                    break;
+            }
+            if (entry) {
+                setCompendiumEntries((prev) => ({
+                    ...prev,
+                    [item.id]: entry,
+                }));
+            }
+        }
+
+        const newTab: FileTab = existingTab || {
+            id: item.id,
+            name: item.name,
+            type: item.type,
+            filePath: '',
+            isModified: false,
+            ...(item.category ? { category: item.category } : {}),
+        };
+
+        promoteTabToPermanent(item.id);
+
+        setOpenTabs((prev) => {
+            const without = prev.filter((t) => t.id !== item.id);
+            if (insertAt) {
+                const targetIdx = without.findIndex(
+                    (t) => t.id === insertAt.targetTabId
+                );
+                if (targetIdx !== -1) {
+                    const idx =
+                        insertAt.mode === 'after' ? targetIdx + 1 : targetIdx;
+                    const updated = [...without];
+                    updated.splice(idx, 0, newTab);
+                    return updated;
+                }
+            }
+            return existingTab ? prev : [...prev, newTab];
+        });
+
+        return item.id;
+    };
+
+    const handleLeftPanelDragStartCapture = (
+        e: React.DragEvent<HTMLDivElement>
+    ) => {
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+
+        const dataEl = target.closest(
+            '[data-item-id], [data-sidebar-bound-id]'
+        ) as HTMLElement | null;
+        if (dataEl) {
+            const id =
+                dataEl.getAttribute('data-item-id') ||
+                dataEl.getAttribute('data-sidebar-bound-id');
+            const type = (dataEl.getAttribute('data-item-type') ||
+                explorerTab) as 'chapters' | CompendiumCategory;
+            const name =
+                dataEl.getAttribute('data-item-name') ||
+                dataEl.getAttribute('data-sidebar-bound-name') ||
+                dataEl.textContent?.trim() ||
+                'Untitled';
+            if (id) {
+                const payload: SidebarDragPayload =
+                    type === 'chapters'
+                        ? { id, name, type: 'chapter' }
+                        : { id, name, type, category: type };
+                setDraggedSidebarItem(payload);
+                setDraggedTabId(null);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', id);
+                e.dataTransfer.setData(
+                    'application/x-novel-sidebar',
+                    JSON.stringify(payload)
+                );
+                return;
+            }
+        }
+
+        const draggableEl = target.closest(
+            '[draggable="true"]'
+        ) as HTMLElement | null;
+        const labelText = (draggableEl || target).textContent?.trim();
+        if (!labelText) return;
+
+        if (explorerTab === 'chapters') {
+            const ch = chapters.find((c) => c.title.trim() === labelText);
+            if (ch) {
+                const payload: SidebarDragPayload = {
+                    id: ch.id,
+                    name: ch.title,
+                    type: 'chapter',
+                };
+                setDraggedSidebarItem(payload);
+                setDraggedTabId(null);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', ch.id);
+                e.dataTransfer.setData(
+                    'application/x-novel-sidebar',
+                    JSON.stringify(payload)
+                );
+            }
+        } else {
+            const listMap: Record<
+                CompendiumCategory,
+                { id: string; name: string }[]
+            > = {
+                character: characters,
+                location: locations,
+                organization: organizations,
+                item: items,
+                lore: loreEntries,
+            };
+            const found = listMap[explorerTab]?.find(
+                (entry) => entry.name.trim() === labelText
+            );
+            if (found) {
+                const payload: SidebarDragPayload = {
+                    id: found.id,
+                    name: found.name,
+                    type: explorerTab,
+                    category: explorerTab,
+                };
+                setDraggedSidebarItem(payload);
+                setDraggedTabId(null);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', found.id);
+                e.dataTransfer.setData(
+                    'application/x-novel-sidebar',
+                    JSON.stringify(payload)
+                );
+            }
+        }
+    };
+
+    const handleLeftPanelDragEndCapture = () => {
+        tabDragScrollDirRef.current = 0;
+        setDraggedSidebarItem(null);
+        setTabDropTarget(null);
+        setEditorDropZone(null);
+    };
+
+    const handleTabDragStart = (
+        tabId: string,
+        e: React.DragEvent<HTMLElement>
+    ) => {
+        setDraggedTabId(tabId);
+        setDraggedSidebarItem(null);
+        setTileMenuState(null);
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', tabId);
+    };
+
+    const updateTabDragAutoScroll = (clientX: number) => {
+        const container = tabsGroupRef.current;
+        if (!container) {
+            tabDragScrollDirRef.current = 0;
+            return;
+        }
+        const rect = container.getBoundingClientRect();
+        const edgeThreshold = 48;
+        if (clientX - rect.left < edgeThreshold) {
+            tabDragScrollDirRef.current = -1;
+        } else if (rect.right - clientX < edgeThreshold) {
+            tabDragScrollDirRef.current = 1;
+        } else {
+            tabDragScrollDirRef.current = 0;
+        }
+    };
+
+    const handleTabDragOver = (
+        targetTab: FileTab,
+        e: React.DragEvent<HTMLElement>
+    ) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        updateTabDragAutoScroll(e.clientX);
+
+        if (!activeDragId || activeDragId === targetTab.id) {
+            if (tabDropTarget) setTabDropTarget(null);
+            return;
+        }
+
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width;
+
+        const canMerge = Boolean(activeDragId);
+
+        let mode: 'before' | 'after' | 'merge';
+        if (relX < 0.28) {
+            mode = 'before';
+        } else if (relX > 0.72) {
+            mode = 'after';
+        } else {
+            mode = canMerge ? 'merge' : relX < 0.5 ? 'before' : 'after';
+        }
+
+        setTabDropTarget((prev) =>
+            prev?.tabId === targetTab.id && prev?.mode === mode
+                ? prev
+                : { tabId: targetTab.id, mode }
+        );
+    };
+
+    const handleTabDrop = async (
+        targetTab: FileTab,
+        e: React.DragEvent<HTMLElement>
+    ) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        tabDragScrollDirRef.current = 0;
+        const currentMode =
+            tabDropTarget?.tabId === targetTab.id
+                ? tabDropTarget.mode
+                : 'before';
+        const sidebarItem = draggedSidebarItem;
+        const sourceId =
+            sidebarItem?.id ||
+            draggedTabId ||
+            e.dataTransfer.getData('text/plain');
+
+        setTabDropTarget(null);
+        setDraggedTabId(null);
+        setDraggedSidebarItem(null);
+        setEditorDropZone(null);
+
+        if (!sourceId || sourceId === targetTab.id) return;
+
+        if (sidebarItem) {
+            await ensureSidebarItemOpenedAsTab(
+                sidebarItem,
+                currentMode === 'merge'
+                    ? undefined
+                    : { targetTabId: targetTab.id, mode: currentMode }
+            );
+        }
+
+        promoteTabToPermanent(sourceId);
+        promoteTabToPermanent(targetTab.id);
+
+        if (currentMode === 'merge') {
+            const sourceIdx = openTabs.findIndex((t) => t.id === sourceId);
+            const targetIdx = openTabs.findIndex((t) => t.id === targetTab.id);
+            const isSourceRightOfTarget =
+                sourceIdx !== -1 && targetIdx !== -1 && sourceIdx > targetIdx;
+            const leftId = isSourceRightOfTarget ? targetTab.id : sourceId;
+            const rightId = isSourceRightOfTarget ? sourceId : targetTab.id;
+
+            setChapterLinks((prev) => {
+                const cleaned: Record<string, string | null> = {};
+                for (const [k, v] of Object.entries(prev)) {
+                    if (
+                        k !== leftId &&
+                        v !== leftId &&
+                        k !== rightId &&
+                        v !== rightId
+                    ) {
+                        cleaned[k] = v;
+                    }
+                }
+                cleaned[leftId] = rightId;
+                return cleaned;
+            });
+
+            setOpenTabs((prev) => {
+                const leftTab = prev.find((t) => t.id === leftId);
+                const rightTab = prev.find((t) => t.id === rightId);
+                if (!leftTab || !rightTab) return prev;
+                const withoutSource = prev.filter((t) => t.id !== sourceId);
+                const anchorIdx = withoutSource.findIndex(
+                    (t) => t.id === targetTab.id
+                );
+                if (anchorIdx === -1) return prev;
+                const next = [...withoutSource];
+                const sourceTabObj = prev.find((t) => t.id === sourceId)!;
+                if (isSourceRightOfTarget) {
+                    next.splice(anchorIdx + 1, 0, sourceTabObj);
+                } else {
+                    next.splice(anchorIdx, 0, sourceTabObj);
+                }
+                return next;
+            });
+
+            setTileSplitRatio(50);
+            setIsScratchOpen(false);
+            setActiveTabId(sourceId);
+            setFocusedTileSide(sourceId === leftId ? 'left' : 'right');
+            return;
+        }
+
+        if (sidebarItem) {
+            setIsScratchOpen(false);
+            setActiveTabId(sourceId);
+            return;
+        }
+
+        setOpenTabs((prev) => {
+            const sourceIndex = prev.findIndex((t) => t.id === sourceId);
+            if (sourceIndex === -1) return prev;
+            const updated = [...prev];
+            const [moved] = updated.splice(sourceIndex, 1);
+            const newTargetIndex = updated.findIndex(
+                (t) => t.id === targetTab.id
+            );
+            if (newTargetIndex === -1) return prev;
+            const insertIdx =
+                currentMode === 'after' ? newTargetIndex + 1 : newTargetIndex;
+            updated.splice(insertIdx, 0, moved);
+            return updated;
+        });
+    };
+
+    const handleTabsContainerDragOver = (
+        e: React.DragEvent<HTMLDivElement>
+    ) => {
+        if (!activeDragId) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        updateTabDragAutoScroll(e.clientX);
+
+        const lastTab = openTabs[openTabs.length - 1];
+        if (
+            lastTab &&
+            lastTab.id !== activeDragId &&
+            e.target === tabsGroupRef.current
+        ) {
+            setTabDropTarget((prev) =>
+                prev?.tabId === lastTab.id && prev?.mode === 'after'
+                    ? prev
+                    : { tabId: lastTab.id, mode: 'after' }
+            );
+        }
+    };
+
+    const handleTabsContainerDragLeave = (
+        e: React.DragEvent<HTMLDivElement>
+    ) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            tabDragScrollDirRef.current = 0;
+            setTabDropTarget(null);
+        }
+    };
+
+    const handleTabsContainerDrop = async (
+        e: React.DragEvent<HTMLDivElement>
+    ) => {
+        tabDragScrollDirRef.current = 0;
+        const sidebarItem = draggedSidebarItem;
+        const sourceTabId =
+            draggedTabId || e.dataTransfer.getData('text/plain');
+
+        setDraggedSidebarItem(null);
+        setDraggedTabId(null);
+        setTabDropTarget(null);
+        setEditorDropZone(null);
+
+        if (sidebarItem) {
+            e.preventDefault();
+            e.stopPropagation();
+            const openedId = await ensureSidebarItemOpenedAsTab(sidebarItem);
+            setIsScratchOpen(false);
+            setActiveTabId(openedId);
+            return;
+        }
+
+        if (sourceTabId) {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpenTabs((prev) => {
+                const sourceIndex = prev.findIndex((t) => t.id === sourceTabId);
+                if (sourceIndex === -1 || sourceIndex === prev.length - 1) {
+                    return prev;
+                }
+                const updated = [...prev];
+                const [moved] = updated.splice(sourceIndex, 1);
+                updated.push(moved);
+                return updated;
+            });
+        }
+    };
+
+    const handleTabDragEnd = () => {
+        tabDragScrollDirRef.current = 0;
+        setDraggedTabId(null);
+        setDraggedSidebarItem(null);
+        setTabDropTarget(null);
+        setEditorDropZone(null);
+    };
+
+    const handleEditorDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+        if (!activeDragId) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        tabDragScrollDirRef.current = 0;
+
+        const currentTab = getActiveTab();
+        const isCurrentSingleTab =
+            !isScratchOpen &&
+            currentTab &&
+            currentTab.id === activeDragId &&
+            !getLinkedPartner(currentTab.id);
+
+        if (isCurrentSingleTab) {
+            setEditorDropZone('center');
+            return;
+        }
+
+        const container = editorAreaRef.current;
+        if (!container) return;
+        const rect = container.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width;
+        if (relX < 0.3) {
+            setEditorDropZone('left');
+        } else if (relX > 0.7) {
+            setEditorDropZone('right');
+        } else {
+            setEditorDropZone('center');
+        }
+    };
+
+    const handleEditorDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setEditorDropZone(null);
+        }
+    };
+
+    const handleEditorDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+        if (!activeDragId) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        tabDragScrollDirRef.current = 0;
+        const sidebarItem = draggedSidebarItem;
+        const sourceId = activeDragId;
+        const zone = editorDropZone || 'center';
+
+        const currentTab = getActiveTab();
+        const isCurrentSingleTab =
+            !isScratchOpen &&
+            currentTab &&
+            currentTab.id === sourceId &&
+            !getLinkedPartner(currentTab.id);
+
+        setDraggedTabId(null);
+        setDraggedSidebarItem(null);
+        setTabDropTarget(null);
+        setEditorDropZone(null);
+
+        if (sidebarItem) {
+            await ensureSidebarItemOpenedAsTab(sidebarItem);
+        }
+        promoteTabToPermanent(sourceId);
+
+        if (isCurrentSingleTab && zone === 'center') {
+            handleStartLinking(sourceId);
+            return;
+        }
+
+        const existingPair = currentTab
+            ? getLinkedPartner(currentTab.id)
+            : null;
+
+        if (existingPair && (zone === 'left' || zone === 'right')) {
+            const keptId =
+                zone === 'left'
+                    ? existingPair.target.id
+                    : existingPair.source.id;
+
+            if (sourceId === keptId) {
+                setIsScratchOpen(false);
+                setActiveTabId(sourceId);
+                return;
+            }
+
+            const leftId = zone === 'left' ? sourceId : keptId;
+            const rightId = zone === 'left' ? keptId : sourceId;
+
+            setChapterLinks((prev) => {
+                const cleaned: Record<string, string | null> = {};
+                for (const [k, v] of Object.entries(prev)) {
+                    if (
+                        k !== sourceId &&
+                        v !== sourceId &&
+                        k !== keptId &&
+                        v !== keptId &&
+                        k !== existingPair.source.id &&
+                        v !== existingPair.source.id &&
+                        k !== existingPair.target.id &&
+                        v !== existingPair.target.id
+                    ) {
+                        cleaned[k] = v;
+                    }
+                }
+                cleaned[leftId] = rightId;
+                return cleaned;
+            });
+
+            setIsScratchOpen(false);
+            setActiveTabId(sourceId);
+            setFocusedTileSide(zone);
+            return;
+        }
+
+        if (zone === 'center') {
+            handleUnlinkChapter(sourceId);
+            setIsScratchOpen(false);
+            setActiveTabId(sourceId);
+            return;
+        }
+
+        const currentAnchorId =
+            activeTabId && activeTabId !== sourceId
+                ? activeTabId
+                : openTabs.find((t) => t.id !== sourceId)?.id;
+
+        if (!currentAnchorId) {
+            setIsScratchOpen(false);
+            setActiveTabId(sourceId);
+            return;
+        }
+
+        const leftId = zone === 'left' ? sourceId : currentAnchorId;
+        const rightId = zone === 'left' ? currentAnchorId : sourceId;
+
+        setChapterLinks((prev) => {
+            const cleaned: Record<string, string | null> = {};
+            for (const [k, v] of Object.entries(prev)) {
+                if (
+                    k !== leftId &&
+                    v !== leftId &&
+                    k !== rightId &&
+                    v !== rightId
+                ) {
+                    cleaned[k] = v;
+                }
+            }
+            cleaned[leftId] = rightId;
+            return cleaned;
+        });
+
+        setOpenTabs((prev) => {
+            const withoutSource = prev.filter((t) => t.id !== sourceId);
+            const anchorIdx = withoutSource.findIndex(
+                (t) => t.id === currentAnchorId
+            );
+            const sourceTabObj = prev.find((t) => t.id === sourceId);
+            if (anchorIdx === -1 || !sourceTabObj) return prev;
+            const next = [...withoutSource];
+            next.splice(
+                zone === 'left' ? anchorIdx : anchorIdx + 1,
+                0,
+                sourceTabObj
+            );
+            return next;
+        });
+
+        setTileSplitRatio(50);
+        setIsScratchOpen(false);
+        setActiveTabId(sourceId);
+        setFocusedTileSide(zone === 'left' ? 'left' : 'right');
+    };
+
+    const renderTabIcon = (tab: FileTab) => {
+        const isTabInPreview =
+            !isScratchOpen &&
+            tab.type === 'chapter' &&
+            Boolean(chapterPreviewOpenMap[tab.id]);
+
+        if (isTabInPreview) {
+            return <IconEye size={14} className={styles.tabIcon} />;
+        }
+
+        switch (tab.type) {
+            case 'character':
+                return <IconUser size={14} className={styles.tabIcon} />;
+            case 'location':
+                return <IconMapPin size={14} className={styles.tabIcon} />;
+            case 'organization':
+                return <IconBuilding size={14} className={styles.tabIcon} />;
+            case 'item':
+                return <IconSwords size={14} className={styles.tabIcon} />;
+            case 'lore':
+                return <IconBook size={14} className={styles.tabIcon} />;
+            case 'plot-architecture':
+                return (
+                    <IconLayoutColumns size={14} className={styles.tabIcon} />
+                );
+            default:
+                return <IconFileText size={14} className={styles.tabIcon} />;
+        }
+    };
+
+    useEffect(() => {
+        if (!isTileResizing) return;
+
+        const handleMouseMove = (e: MouseEvent) => {
+            const container = workspaceRef.current;
+            if (!container) return;
+            const rect = container.getBoundingClientRect();
+            const rawPercent = ((e.clientX - rect.left) / rect.width) * 100;
+            const clampedPercent = Math.min(60, Math.max(40, rawPercent));
+            setTileSplitRatio(clampedPercent);
+        };
+
+        const handleMouseUp = () => {
+            setIsTileResizing(false);
+            document.body.style.userSelect = '';
+            document.body.style.webkitUserSelect = '';
+            document.body.style.cursor = '';
+        };
+
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp);
+        return () => {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+        };
+    }, [isTileResizing]);
+
+    useEffect(() => {
+        if (!tileMenuState) return;
+        const handlePointerDownOutside = (e: PointerEvent) => {
+            const target = e.target as HTMLElement | null;
+            if (target?.closest(`.${styles.tileDropdownMenu}`)) {
+                return;
+            }
+            setTileMenuState(null);
+        };
+        window.addEventListener('pointerdown', handlePointerDownOutside, true);
+        return () =>
+            window.removeEventListener(
+                'pointerdown',
+                handlePointerDownOutside,
+                true
+            );
+    }, [tileMenuState]);
+
+    useEffect(() => {
+        if (!linkingSourceId) return;
+        const handleGlobalClick = (e: MouseEvent) => {
+            const target = e.target as HTMLElement | null;
+            if (!target) return;
+            if (target.closest('.app-panel-left') || target.closest('aside')) {
+                return;
+            }
+            setLinkingSourceId(null);
+        };
+        const timer = setTimeout(() => {
+            window.addEventListener('click', handleGlobalClick);
+        }, 0);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener('click', handleGlobalClick);
+        };
+    }, [linkingSourceId]);
+
+    const handleStartLinking = (itemId: string, e?: React.MouseEvent) => {
+        if (e) e.stopPropagation();
+        setLinkingSourceId(itemId);
+        setTileMenuState(null);
+    };
+
+    const handleCompleteLink = (targetId: string) => {
+        if (!linkingSourceId || linkingSourceId === targetId) {
+            setLinkingSourceId(null);
+            return;
+        }
+        const sourceId = linkingSourceId;
+
+        setChapterLinks((prev) => {
+            const cleaned: Record<string, string | null> = {};
+            for (const [k, v] of Object.entries(prev)) {
+                if (
+                    k !== sourceId &&
+                    v !== sourceId &&
+                    k !== targetId &&
+                    v !== targetId
+                ) {
+                    cleaned[k] = v;
+                }
+            }
+            cleaned[sourceId] = targetId;
+            return cleaned;
+        });
+
+        setOpenTabs((prev) => {
+            const withoutTarget = prev.filter((t) => t.id !== targetId);
+            const sourceIdx = withoutTarget.findIndex((t) => t.id === sourceId);
+            const targetTabObj = prev.find((t) => t.id === targetId);
+            if (sourceIdx === -1 || !targetTabObj) return prev;
+            const next = [...withoutTarget];
+            next.splice(sourceIdx + 1, 0, targetTabObj);
+            return next;
+        });
+
+        promoteTabToPermanent(sourceId);
+        promoteTabToPermanent(targetId);
+        setTileSplitRatio(50);
+        setIsScratchOpen(false);
+        setActiveTabId(sourceId);
+        setFocusedTileSide('left');
+        setTileMenuState(null);
+        setLinkingSourceId(null);
+    };
+
+    // Unlink tile while keeping the current preview position intact until Preview is closed & reopened
+    const handleUnlinkChapter = (itemId: string) => {
+        setChapterLinks((prev) => {
+            const next = { ...prev };
+            for (const [k, v] of Object.entries(next)) {
+                if (k === itemId || v === itemId) {
+                    delete next[k];
+                }
+            }
+            return next;
+        });
+        setTileMenuState(null);
+    };
+
+    // =========================================================================
+    // CLOSE TAB, CLOSE RIGHT TABS, CLOSE LEFT TABS, CLOSE ALL TABS HANDLERS
+    // =========================================================================
+    const getNextActiveTabIdAfterClosing = useCallback(
+        (
+            currentTabs: FileTab[],
+            closeSet: Set<string>,
+            currentActiveId: string | null
+        ): string | null => {
+            tabActivationHistoryRef.current =
+                tabActivationHistoryRef.current.filter(
+                    (id) => !closeSet.has(id)
+                );
+
+            if (!currentActiveId || !closeSet.has(currentActiveId)) {
+                return currentActiveId;
+            }
+
+            const remainingIds = new Set(
+                currentTabs.filter((t) => !closeSet.has(t.id)).map((t) => t.id)
+            );
+
+            for (
+                let i = tabActivationHistoryRef.current.length - 1;
+                i >= 0;
+                i--
+            ) {
+                const candidateId = tabActivationHistoryRef.current[i];
+                if (remainingIds.has(candidateId)) {
+                    return candidateId;
+                }
+            }
+
+            const closedIdx = currentTabs.findIndex(
+                (t) => t.id === currentActiveId
+            );
+            if (closedIdx > 0) {
+                for (let i = closedIdx - 1; i >= 0; i--) {
+                    if (!closeSet.has(currentTabs[i].id)) {
+                        return currentTabs[i].id;
+                    }
+                }
+            }
+
+            const remaining = currentTabs.filter((t) => !closeSet.has(t.id));
+            return remaining.length > 0 ? remaining[0].id : null;
+        },
+        []
+    );
+
+    const closeMultipleTabs = (idsToClose: string[]) => {
+        if (idsToClose.length === 0) {
+            setTileMenuState(null);
+            return;
+        }
+        const closeSet = new Set(idsToClose);
+
+        setChapterPreviewOpenMap((prev) => {
+            const next = { ...prev };
+            idsToClose.forEach((id) => {
+                delete next[id];
+            });
+            return next;
+        });
+
+        setChapterPreviewFullscreenMap((prev) => {
+            const next = { ...prev };
+            idsToClose.forEach((id) => {
+                delete next[id];
+            });
+            return next;
+        });
+
+        setChapterPreviewSides((prev) => {
+            const next = { ...prev };
+            idsToClose.forEach((id) => {
+                delete next[id];
+            });
+            return next;
+        });
+
+        setChapterLinks((prev) => {
+            const next: Record<string, string | null> = {};
+            for (const [k, v] of Object.entries(prev)) {
+                if (!closeSet.has(k) && (!v || !closeSet.has(v))) {
+                    next[k] = v;
+                }
+            }
+            return next;
+        });
+
+        if (previewTabIdRef.current && closeSet.has(previewTabIdRef.current)) {
+            previewTabIdRef.current = null;
+            setPreviewTabId(null);
+        }
+
+        idsToClose.forEach((id) => {
+            delete tabRefs.current[id];
+        });
+
+        setTabContents((prev) => {
+            const copy = { ...prev };
+            idsToClose.forEach((id) => {
+                delete copy[id];
+            });
+            return copy;
+        });
+
+        setCompendiumEntries((prev) => {
+            const copy = { ...prev };
+            idsToClose.forEach((id) => {
+                delete copy[id];
+            });
+            return copy;
+        });
+
+        setOpenTabs((prevTabs) => {
+            const updatedTabs = prevTabs.filter((t) => !closeSet.has(t.id));
+            setActiveTabId((prevActiveId) =>
+                getNextActiveTabIdAfterClosing(prevTabs, closeSet, prevActiveId)
+            );
+            return updatedTabs.length === prevTabs.length
+                ? prevTabs
+                : updatedTabs;
+        });
+
+        setTileMenuState(null);
+    };
+
+    const handleCloseRightTabs = (targetTabId: string) => {
+        const idx = openTabs.findIndex((t) => t.id === targetTabId);
+        if (idx === -1) return;
+        const rightIds = openTabs.slice(idx + 1).map((t) => t.id);
+        closeMultipleTabs(rightIds);
+    };
+
+    const handleCloseLeftTabs = (targetTabId: string) => {
+        const idx = openTabs.findIndex((t) => t.id === targetTabId);
+        if (idx === -1) return;
+        const leftIds = openTabs.slice(0, idx).map((t) => t.id);
+        closeMultipleTabs(leftIds);
+    };
+
+    const handleCloseAllTabs = () => {
+        const allIds = openTabs.map((t) => t.id);
+        closeMultipleTabs(allIds);
+    };
+
+    const handleReaderModeChange = (m: 'chapter' | 'book') => {
+        setReaderMode(m);
+        if (m === 'book' && currentProject) {
+            loadChapters(currentProject.id);
+        }
+    };
+
+    const appliedPanelStateRef = useRef(false);
+
+    useEffect(() => {
+        if (settings?.appearance?.sidebarConstraints) {
+            const c = settings.appearance.sidebarConstraints;
+            setLeftSidebarWidth(c.leftWidth);
+            setRightSidebarWidth(c.rightWidth);
+            if (!appliedPanelStateRef.current) {
+                appliedPanelStateRef.current = true;
+                setIsCollapsed(c.leftPanelCollapsed);
+                setIsChatCollapsed(c.rightPanelCollapsed);
+            }
+            leftWidthRef.current = c.leftWidth;
+            rightWidthRef.current = c.rightWidth;
+        }
+        if (typeof settings?.appearance?.previewWidth === 'number') {
+            previewWidthRef.current = settings.appearance.previewWidth;
+            setPreviewWidth(settings.appearance.previewWidth);
+        }
+    }, [
+        settings?.appearance?.sidebarConstraints,
+        settings?.appearance?.previewWidth,
+    ]);
+
     const RECENT_FILES_KEY = 'recentlyOpenedFiles';
     const MAX_RECENT_FILES = 6;
 
@@ -290,7 +1926,71 @@ function App() {
         try {
             const stored = localStorage.getItem(getTabsStorageKey(projectId));
             if (stored) {
-                return JSON.parse(stored);
+                const parsed = JSON.parse(stored);
+                if (Array.isArray(parsed?.tabs)) {
+                    const idRemap = new Map<string, string>();
+                    parsed.tabs = parsed.tabs.map((tab: FileTab) => {
+                        const normalized = normalizePlotArchTab(tab);
+                        if (normalized.id !== tab.id) {
+                            idRemap.set(tab.id, normalized.id);
+                        }
+                        return normalized;
+                    });
+                    const remapId = (id: string) => idRemap.get(id) ?? id;
+                    if (parsed.activeTabId) {
+                        parsed.activeTabId = remapId(parsed.activeTabId);
+                    }
+                    if (parsed.chapterLinks) {
+                        const links: Record<string, string | null> = {};
+                        for (const [key, value] of Object.entries(
+                            parsed.chapterLinks as Record<string, string | null>
+                        )) {
+                            links[remapId(key)] = value
+                                ? remapId(value)
+                                : value;
+                        }
+                        parsed.chapterLinks = links;
+                    }
+                    if (parsed.chapterPreviewSides) {
+                        const sides: Record<string, 'left' | 'right'> = {};
+                        for (const [key, value] of Object.entries(
+                            parsed.chapterPreviewSides as Record<
+                                string,
+                                'left' | 'right'
+                            >
+                        )) {
+                            if (value === 'left' || value === 'right') {
+                                sides[remapId(key)] = value;
+                            }
+                        }
+                        parsed.chapterPreviewSides = sides;
+                    }
+                    if (parsed.chapterPreviewOpenMap) {
+                        const openMap: Record<string, boolean> = {};
+                        for (const [key, value] of Object.entries(
+                            parsed.chapterPreviewOpenMap as Record<
+                                string,
+                                boolean
+                            >
+                        )) {
+                            openMap[remapId(key)] = Boolean(value);
+                        }
+                        parsed.chapterPreviewOpenMap = openMap;
+                    }
+                    if (parsed.chapterPreviewFullscreenMap) {
+                        const fsMap: Record<string, boolean> = {};
+                        for (const [key, value] of Object.entries(
+                            parsed.chapterPreviewFullscreenMap as Record<
+                                string,
+                                boolean
+                            >
+                        )) {
+                            fsMap[remapId(key)] = Boolean(value);
+                        }
+                        parsed.chapterPreviewFullscreenMap = fsMap;
+                    }
+                }
+                return parsed;
             }
         } catch (e) {
             console.error('Failed to load project tabs:', e);
@@ -301,12 +2001,33 @@ function App() {
     function saveProjectTabs(
         projectId: string,
         tabs: FileTab[],
-        activeTabId: string | null
+        activeTabId: string | null,
+        links: Record<string, string | null> = {},
+        splitRatio: number = 50,
+        previewState: {
+            chapterPreviewOpenMap: Record<string, boolean>;
+            chapterPreviewFullscreenMap: Record<string, boolean>;
+            readerMode: 'chapter' | 'book';
+            chapterPreviewSides: Record<string, 'left' | 'right'>;
+            isScrollLinked: boolean;
+        } = {
+            chapterPreviewOpenMap: {},
+            chapterPreviewFullscreenMap: {},
+            readerMode: 'chapter',
+            chapterPreviewSides: {},
+            isScrollLinked: false,
+        }
     ) {
         try {
             localStorage.setItem(
                 getTabsStorageKey(projectId),
-                JSON.stringify({ tabs, activeTabId })
+                JSON.stringify({
+                    tabs,
+                    activeTabId,
+                    chapterLinks: links,
+                    tileSplitRatio: splitRatio,
+                    ...previewState,
+                })
             );
         } catch (e) {
             console.error('Failed to save project tabs:', e);
@@ -404,9 +2125,33 @@ function App() {
 
     useEffect(() => {
         if (currentProject) {
-            saveProjectTabs(currentProject.id, openTabs, activeTabId);
+            saveProjectTabs(
+                currentProject.id,
+                openTabs,
+                activeTabId,
+                chapterLinks,
+                tileSplitRatio,
+                {
+                    chapterPreviewOpenMap,
+                    chapterPreviewFullscreenMap,
+                    readerMode,
+                    chapterPreviewSides,
+                    isScrollLinked,
+                }
+            );
         }
-    }, [currentProject?.id, openTabs, activeTabId]);
+    }, [
+        currentProject?.id,
+        openTabs,
+        activeTabId,
+        chapterLinks,
+        tileSplitRatio,
+        chapterPreviewOpenMap,
+        chapterPreviewFullscreenMap,
+        readerMode,
+        chapterPreviewSides,
+        isScrollLinked,
+    ]);
 
     useEffect(() => {
         if (currentProject && explorerTab !== 'chapters') {
@@ -429,9 +2174,35 @@ function App() {
 
                 const savedState = loadProjectTabs(project.id);
                 if (savedState) {
-                    setOpenTabs(savedState.tabs);
-                    setActiveTabId(savedState.activeTabId);
-                    await restoreTabContents(savedState.tabs);
+                    const restoredTabs: FileTab[] = savedState.tabs || [];
+                    const restoredActiveId: string | null =
+                        savedState.activeTabId || null;
+                    const restoredSides: Record<string, 'left' | 'right'> =
+                        savedState.chapterPreviewSides || {};
+                    const restoredOpenMap: Record<string, boolean> =
+                        savedState.chapterPreviewOpenMap || {};
+                    const restoredFsMap: Record<string, boolean> =
+                        savedState.chapterPreviewFullscreenMap || {};
+
+                    setOpenTabs(restoredTabs);
+                    setActiveTabId(restoredActiveId);
+                    setChapterLinks(savedState.chapterLinks || {});
+                    setChapterPreviewSides(restoredSides);
+                    chapterPreviewSidesRef.current = restoredSides;
+                    setChapterPreviewOpenMap(restoredOpenMap);
+                    chapterPreviewOpenMapRef.current = restoredOpenMap;
+                    setChapterPreviewFullscreenMap(restoredFsMap);
+                    chapterPreviewFullscreenMapRef.current = restoredFsMap;
+                    setTileSplitRatio(savedState.tileSplitRatio ?? 50);
+                    setReaderMode(
+                        savedState.readerMode === 'book' ? 'book' : 'chapter'
+                    );
+                    if (restoredActiveId && restoredSides[restoredActiveId]) {
+                        setPreviewSide(restoredSides[restoredActiveId]);
+                    }
+                    setIsScrollLinked(Boolean(savedState.isScrollLinked));
+
+                    await restoreTabContents(restoredTabs);
                 }
             } else {
                 setShowProjectSelection(true);
@@ -446,18 +2217,44 @@ function App() {
         const project = await rpc.request['project:set-current'](projectId);
         if (project) {
             const savedState = loadProjectTabs(project.id);
+            const restoredTabs: FileTab[] = savedState?.tabs || [];
+            const restoredActiveId: string | null =
+                savedState?.activeTabId || null;
+            const restoredSides: Record<string, 'left' | 'right'> =
+                savedState?.chapterPreviewSides || {};
+            const restoredOpenMap: Record<string, boolean> =
+                savedState?.chapterPreviewOpenMap || {};
+            const restoredFsMap: Record<string, boolean> =
+                savedState?.chapterPreviewFullscreenMap || {};
 
+            tabActivationHistoryRef.current = [];
             setCurrentProject(project);
-            setOpenTabs(savedState?.tabs || []);
-            setActiveTabId(savedState?.activeTabId || null);
+            setOpenTabs(restoredTabs);
+            setActiveTabId(restoredActiveId);
+            setChapterLinks(savedState?.chapterLinks || {});
+            setChapterPreviewSides(restoredSides);
+            chapterPreviewSidesRef.current = restoredSides;
+            setChapterPreviewOpenMap(restoredOpenMap);
+            chapterPreviewOpenMapRef.current = restoredOpenMap;
+            setChapterPreviewFullscreenMap(restoredFsMap);
+            chapterPreviewFullscreenMapRef.current = restoredFsMap;
+            setTileSplitRatio(savedState?.tileSplitRatio ?? 50);
+            clearAllPreviewTabIds();
             setTabContents({});
             setCompendiumEntries({});
             setIsScratchOpen(false);
             setScratchContent('');
             setIsReadingMode(false);
-            setReaderMode('chapter');
-            setIsPreviewOpen(false);
+            setIsScratchPreviewOpen(false);
+            setIsScratchFullscreen(false);
             setShowProjectSelection(false);
+            setReaderMode(
+                savedState?.readerMode === 'book' ? 'book' : 'chapter'
+            );
+            setPreviewSide(
+                (restoredActiveId && restoredSides[restoredActiveId]) || 'right'
+            );
+            setIsScrollLinked(Boolean(savedState?.isScrollLinked));
 
             loadChapters(project.id);
             loadCompendium(project.id);
@@ -527,7 +2324,7 @@ function App() {
     async function handlePlotDataChange() {
         if (!currentProject) return;
         await loadPlotArchitecture(currentProject.id);
-        loadChapters(currentProject.id);
+        //loadChapters(currentProject.id);
     }
 
     async function loadCompendium(projectId: string) {
@@ -640,6 +2437,8 @@ function App() {
                 clearTimeout(scratchSaveTimeoutRef.current);
             if (justSavedTimerRef.current)
                 clearTimeout(justSavedTimerRef.current);
+            if (scrollLockTimerRef.current)
+                window.clearTimeout(scrollLockTimerRef.current);
         };
     }, []);
 
@@ -665,18 +2464,40 @@ function App() {
         setCharCount(text.length);
     }
 
+    // Newly created chapters open permanently (non-italic); once closed and reopened, single-click opens in italics
     async function handleNewChapter() {
         if (!currentProject) return;
         const chapterList = await rpc.request['db:get-chapters'](
             currentProject.id
         );
+
+        let maxChapterNum = 0;
+        let maxOrderIndex = -1;
+        for (const ch of chapterList) {
+            if (
+                typeof ch.orderIndex === 'number' &&
+                ch.orderIndex > maxOrderIndex
+            ) {
+                maxOrderIndex = ch.orderIndex;
+            }
+            const match = ch.title?.trim().match(/^Chapter\s+(\d+)$/i);
+            if (match) {
+                const num = parseInt(match[1], 10);
+                if (!isNaN(num) && num > maxChapterNum) {
+                    maxChapterNum = num;
+                }
+            }
+        }
+        const nextChapterNum = Math.max(maxChapterNum, chapterList.length) + 1;
+        const nextOrderIndex = Math.max(maxOrderIndex + 1, chapterList.length);
+
         const newChapter: NewChapter = {
             id: crypto.randomUUID(),
             projectId: currentProject.id,
-            title: `Chapter ${chapterList.length + 1}`,
+            title: `Chapter ${nextChapterNum}`,
             content: null,
             filePath: null,
-            orderIndex: chapterList.length,
+            orderIndex: nextOrderIndex,
             status: 'outline',
             outline: null,
             povCharacterId: null,
@@ -698,16 +2519,16 @@ function App() {
                 currentProject.id
             );
             setChapters(result);
-        } else {
-            console.log('Failed to load chapter');
         }
         setOpenTabs((prev) => [...prev, tab]);
+        setIsScratchOpen(false);
         setActiveTabId(newChapter.id);
     }
 
     async function renameChapter(id: string, title: string) {
         const trimmed = title.trim();
         if (!trimmed) return;
+        promoteTabToPermanent(id);
         await rpc.request['db:update-chapter']({
             id,
             data: { title: trimmed },
@@ -719,8 +2540,6 @@ function App() {
         setOpenTabs((prev) =>
             prev.map((t) => (t.id === id ? { ...t, name: trimmed } : t))
         );
-        setChapterTitleEditId((prev) => (prev === id ? null : prev));
-        setChapterTitleDraft('');
     }
 
     async function renameExplorerEntry(
@@ -732,26 +2551,21 @@ function App() {
             await renameChapter(id, title);
             return;
         }
-        await handleUpdateCompendiumEntry(id, category, 'name', title);
+        await handleUpdateCompendiumEntry(id, category, 'name', title, true);
     }
 
-    async function handleChapterTitleDraftCommit() {
-        const id = chapterTitleEditId;
-        if (!id) {
-            setChapterTitleDraft('');
-            return;
-        }
-        const chapter = chapters.find((c) => c.id === id);
-        const trimmed = chapterTitleDraft.trim();
-        if (!trimmed || (chapter && trimmed === chapter.title)) {
-            setChapterTitleEditId(null);
-            setChapterTitleDraft('');
-            return;
-        }
-        await renameChapter(id, chapterTitleDraft);
-    }
+    async function openChapterTab(
+        chapter: Chapter,
+        options?: { permanent?: boolean }
+    ) {
+        const now = Date.now();
+        const isRapidDoubleClick =
+            options?.permanent === true ||
+            (lastSidebarClickRef.current.id === chapter.id &&
+                now - lastSidebarClickRef.current.time < 420);
+        lastSidebarClickRef.current = { id: chapter.id, time: now };
+        lastOpenedTimeRef.current[chapter.id] = now;
 
-    async function openChapterTab(chapter: Chapter) {
         const c = await rpc.request['db:get-chapter'](chapter.id);
         if (c?.content) {
             setTabContents((prev) => ({
@@ -759,52 +2573,134 @@ function App() {
                 [chapter.id]: c.content!,
             }));
         }
+
+        if (currentProject) {
+            await loadPlotArchitecture(currentProject.id);
+        }
+        try {
+            const savedThreads = await rpc.request[
+                'db:get-chapter-plot-threads'
+            ](chapter.id);
+            if (savedThreads) {
+                setChapterPlotThreads((prev) => [
+                    ...prev.filter((t) => t.chapterId !== chapter.id),
+                    ...savedThreads,
+                ]);
+            }
+        } catch (e) {
+            console.error('Failed to load chapter plot threads:', e);
+        }
+
         const existingTab = openTabs.find((t) => t.id === chapter.id);
-        if (!existingTab) {
-            const newTab = {
+        if (existingTab) {
+            if (isRapidDoubleClick) {
+                promoteTabToPermanent(chapter.id);
+            }
+        } else {
+            const newTab: FileTab = {
                 id: chapter.id,
                 name: chapter.title,
                 type: 'chapter' as const,
                 filePath: chapter.filePath || '',
                 isModified: false,
             };
-            setOpenTabs((prev) => [...prev, newTab]);
+
+            if (isRapidDoubleClick || linkingSourceId) {
+                setOpenTabs((prev) => [...prev, newTab]);
+                if (previewTabIdRef.current === chapter.id) {
+                    setGlobalPreviewTabId(null);
+                }
+            } else {
+                const replacedPreviewId = previewTabIdRef.current;
+                setOpenTabs((prev) => {
+                    if (replacedPreviewId) {
+                        const previewIdx = prev.findIndex(
+                            (t) => t.id === replacedPreviewId
+                        );
+                        if (previewIdx !== -1) {
+                            const updated = [...prev];
+                            updated[previewIdx] = newTab;
+                            return updated;
+                        }
+                    }
+                    return [...prev, newTab];
+                });
+                if (replacedPreviewId) {
+                    tabActivationHistoryRef.current =
+                        tabActivationHistoryRef.current.filter(
+                            (id) => id !== replacedPreviewId
+                        );
+                }
+                setGlobalPreviewTabId(chapter.id);
+            }
         }
+
+        if (linkingSourceId) {
+            handleCompleteLink(chapter.id);
+            return;
+        }
+
+        setIsScratchOpen(false);
         setActiveTabId(chapter.id);
     }
 
-    function openPlotArchitectureTab() {
-        const existing = openTabs.find((t) => t.type === 'plot-architecture');
+    function openPlotArchitectureTab(view: PlotArchitectureViewTab = 'acts') {
+        const id = getPlotArchTabId(view);
+        const existing = openTabs.find((t) => t.id === id);
         if (existing) {
+            setIsScratchOpen(false);
             setActiveTabId(existing.id);
             return;
         }
         const tab: FileTab = {
-            id: 'plot-architecture',
-            name: 'Plot Architecture',
+            id,
+            name: PLOT_ARCH_TAB_NAMES[view],
             type: 'plot-architecture',
             filePath: '',
             isModified: false,
+            plotView: view,
         };
         setOpenTabs((prev) => [...prev, tab]);
+        setIsScratchOpen(false);
         setActiveTabId(tab.id);
     }
 
-    function togglePlotArchitectureTab() {
-        const existing = openTabs.find((t) => t.type === 'plot-architecture');
+    function togglePlotArchitectureTab(view: PlotArchitectureViewTab) {
+        const id = getPlotArchTabId(view);
+        const existing = openTabs.find((t) => t.id === id);
         if (!existing) {
-            openPlotArchitectureTab();
+            openPlotArchitectureTab(view);
             return;
         }
-        if (activeTabId === existing.id) {
-            const newTabs = openTabs.filter((t) => t.id !== existing.id);
-            setOpenTabs(newTabs);
-            setActiveTabId(newTabs.length > 0 ? newTabs[0].id : null);
-        } else {
-            setActiveTabId(existing.id);
+        if (activeTabId === id) {
+            handleCloseTab(id);
+            return;
         }
+        setIsScratchOpen(false);
+        setActiveTabId(id);
     }
 
+    useEffect(() => {
+        if (!currentProject || !activeTabId) return;
+        const activeTab = openTabs.find((t) => t.id === activeTabId);
+        if (activeTab?.type === 'chapter') {
+            loadPlotArchitecture(currentProject.id);
+            rpc.request['db:get-chapter-plot-threads'](activeTab.id)
+                .then((savedThreads) => {
+                    if (savedThreads) {
+                        setChapterPlotThreads((prev) => [
+                            ...prev.filter((t) => t.chapterId !== activeTab.id),
+                            ...savedThreads,
+                        ]);
+                    }
+                })
+                .catch((e) =>
+                    console.error('Failed to load chapter plot threads:', e)
+                );
+        }
+    }, [activeTabId, currentProject?.id, openTabs.length]);
+
+    // Newly created compendium entries open permanently (non-italic); once closed and reopened, single-click opens in italics
     async function handleNewCompendiumEntry(category: CompendiumCategory) {
         if (!currentProject) return;
 
@@ -863,6 +2759,7 @@ function App() {
         }
 
         if (newEntry && (newEntry as { id: string }).id) {
+            lastOpenedTimeRef.current[id] = Date.now();
             setCompendiumEntries((prev) => ({ ...prev, [id]: newEntry }));
 
             switch (category) {
@@ -895,14 +2792,23 @@ function App() {
                 category,
             };
             setOpenTabs((prev) => [...prev, newTab]);
+            setIsScratchOpen(false);
             setActiveTabId(id);
         }
     }
 
     async function handleOpenCompendiumEntry(
         entryId: string,
-        category: CompendiumCategory
+        category: CompendiumCategory,
+        options?: { permanent?: boolean }
     ) {
+        const now = Date.now();
+        const isRapidDoubleClick =
+            options?.permanent === true ||
+            (lastSidebarClickRef.current.id === entryId &&
+                now - lastSidebarClickRef.current.time < 420);
+        lastSidebarClickRef.current = { id: entryId, time: now };
+
         try {
             let entry: unknown;
             switch (category) {
@@ -924,9 +2830,14 @@ function App() {
             }
 
             if (entry && (entry as { id: string }).id) {
+                lastOpenedTimeRef.current[entryId] = Date.now();
                 setCompendiumEntries((prev) => ({ ...prev, [entryId]: entry }));
                 const existingTab = openTabs.find((t) => t.id === entryId);
-                if (!existingTab) {
+                if (existingTab) {
+                    if (isRapidDoubleClick) {
+                        promoteTabToPermanent(entryId);
+                    }
+                } else {
                     const label =
                         category.charAt(0).toUpperCase() + category.slice(1);
                     const newTab: FileTab = {
@@ -938,8 +2849,43 @@ function App() {
                         isModified: false,
                         category,
                     };
-                    setOpenTabs((prev) => [...prev, newTab]);
+
+                    if (isRapidDoubleClick || linkingSourceId) {
+                        setOpenTabs((prev) => [...prev, newTab]);
+                        if (previewTabIdRef.current === entryId) {
+                            setGlobalPreviewTabId(null);
+                        }
+                    } else {
+                        const replacedPreviewId = previewTabIdRef.current;
+                        setOpenTabs((prev) => {
+                            if (replacedPreviewId) {
+                                const previewIdx = prev.findIndex(
+                                    (t) => t.id === replacedPreviewId
+                                );
+                                if (previewIdx !== -1) {
+                                    const updated = [...prev];
+                                    updated[previewIdx] = newTab;
+                                    return updated;
+                                }
+                            }
+                            return [...prev, newTab];
+                        });
+                        if (replacedPreviewId) {
+                            tabActivationHistoryRef.current =
+                                tabActivationHistoryRef.current.filter(
+                                    (id) => id !== replacedPreviewId
+                                );
+                        }
+                        setGlobalPreviewTabId(entryId);
+                    }
                 }
+
+                if (linkingSourceId) {
+                    handleCompleteLink(entryId);
+                    return;
+                }
+
+                setIsScratchOpen(false);
                 setActiveTabId(entryId);
             }
         } catch (e) {
@@ -1000,20 +2946,28 @@ function App() {
             }
             case 'act':
             case 'sequence':
-            case 'scene':
+            case 'scene': {
+                const chapter = item.chapterId
+                    ? chapters.find((c) => c.id === item.chapterId)
+                    : undefined;
+                if (chapter) await openChapterTab(chapter);
+                else openPlotArchitectureTab('acts');
+                break;
+            }
             case 'beat': {
                 const chapter = item.chapterId
                     ? chapters.find((c) => c.id === item.chapterId)
                     : undefined;
                 if (chapter) await openChapterTab(chapter);
-                else openPlotArchitectureTab();
+                else openPlotArchitectureTab('beats');
                 break;
             }
             case 'thread': {
-                openPlotArchitectureTab();
+                openPlotArchitectureTab('threads');
                 break;
             }
             case 'tab': {
+                setIsScratchOpen(false);
                 setActiveTabId(item.id);
                 break;
             }
@@ -1028,8 +2982,22 @@ function App() {
         entryId: string,
         category: CompendiumCategory,
         field: string,
-        value: unknown
+        value: unknown,
+        forcePin = false
     ) {
+        const openedAt = lastOpenedTimeRef.current[entryId] ?? 0;
+        const currentEntry = compendiumEntries[entryId] as
+            Record<string, unknown> | undefined;
+        const prevSerialized = JSON.stringify(currentEntry?.[field] ?? null);
+        const nextSerialized = JSON.stringify(value ?? null);
+
+        // Only promote to permanent when the user genuinely edits data (ignore initial mount syncs within 500ms)
+        if (
+            forcePin ||
+            (Date.now() - openedAt > 500 && prevSerialized !== nextSerialized)
+        ) {
+            promoteTabToPermanent(entryId);
+        }
         try {
             let updated: unknown;
             switch (category) {
@@ -1436,7 +3404,6 @@ function App() {
             let templateUpdates: FieldDefinition[] = [];
 
             if (unmatchedKeys.length > 0 && currentProject) {
-                // Show mapping dialog via promise
                 const mappingResult = await new Promise<MappingResult | null>(
                     (resolve) => {
                         setPendingCreateEntry({
@@ -1450,12 +3417,11 @@ function App() {
                     }
                 );
 
-                if (!mappingResult) return null; // User cancelled
+                if (!mappingResult) return null;
 
                 finalTemplateData = mappingResult.mergedTemplateData;
                 templateUpdates = mappingResult.newFieldsToAdd;
 
-                // Persist new template fields
                 if (templateUpdates.length > 0) {
                     const existingTemplate = await rpc.request[
                         'db:get-template'
@@ -1478,7 +3444,6 @@ function App() {
                         baseType: category,
                         customFields: updatedFields,
                     });
-                    // Refresh resolved fields
                     const newResolved = await rpc.request[
                         'db:get-resolved-template'
                     ]({
@@ -1623,6 +3588,7 @@ function App() {
                 category,
             };
             setOpenTabs((prev) => [...prev, newTab]);
+            setIsScratchOpen(false);
             setActiveTabId(id);
             return id;
         } catch (e) {
@@ -1723,6 +3689,7 @@ function App() {
                 category,
             };
             setOpenTabs((prev) => [...prev, newTab]);
+            setIsScratchOpen(false);
             setActiveTabId(id);
             return id;
         } catch (e) {
@@ -1745,7 +3712,6 @@ function App() {
 
         for (const entry of result.entries) {
             if (entry.existingId) {
-                // Update existing entry
                 const data = {
                     name: entry.name,
                     templateData: entry.templateData,
@@ -1791,10 +3757,8 @@ function App() {
             }
         }
 
-        // Refresh compendium lists
         if (currentProject) loadCompendium(currentProject.id);
 
-        // Apply template updates
         for (const update of result.templateUpdates) {
             const existing = await rpc.request['db:get-template']({
                 projectId: currentProject.id,
@@ -1833,7 +3797,6 @@ function App() {
         _entries: ParsedEntry[],
         _source: ExtractionSource
     ) {
-        // For now, treat same as extract (will refine later)
         handleExtractEntities(_entries, _source);
     }
 
@@ -1841,9 +3804,43 @@ function App() {
         tabId: string,
         _category: CompendiumCategory
     ) {
-        setOpenTabs((prev) => prev.filter((t) => t.id !== tabId));
-        setActiveTabId((prev) => (prev === tabId ? null : prev));
+        const closeSet = new Set([tabId]);
+        setOpenTabs((prevTabs) => {
+            const updatedTabs = prevTabs.filter((t) => t.id !== tabId);
+            if (updatedTabs.length === prevTabs.length) return prevTabs;
+            setActiveTabId((prevActiveId) =>
+                getNextActiveTabIdAfterClosing(prevTabs, closeSet, prevActiveId)
+            );
+            return updatedTabs;
+        });
     }
+
+    const handleCloseTab = (id: string, e?: React.MouseEvent) => {
+        if (e) e.stopPropagation();
+        setTileMenuState(null);
+        promoteTabToPermanent(id);
+        setLinkingSourceId((prev) => (prev === id ? null : prev));
+        closeChapterSplitPreview(id);
+        handleUnlinkChapter(id);
+        delete tabRefs.current[id];
+
+        const closeSet = new Set([id]);
+        setTabContents((prev) => {
+            if (!(id in prev)) return prev;
+            const copy = { ...prev };
+            delete copy[id];
+            return copy;
+        });
+
+        setOpenTabs((prevTabs) => {
+            const updatedTabs = prevTabs.filter((t) => !closeSet.has(t.id));
+            if (updatedTabs.length === prevTabs.length) return prevTabs;
+            setActiveTabId((prevActiveId) =>
+                getNextActiveTabIdAfterClosing(prevTabs, closeSet, prevActiveId)
+            );
+            return updatedTabs;
+        });
+    };
 
     async function handleDeleteCompendiumEntry(
         entryId: string,
@@ -1887,10 +3884,8 @@ function App() {
                 return copy;
             });
 
-            const wasActive = activeTabId === entryId;
-            setOpenTabs((prev) => prev.filter((t) => t.id !== entryId));
-            if (wasActive) {
-                setActiveTabId(null);
+            if (openTabIds.has(entryId)) {
+                handleCloseTab(entryId);
             }
         } catch (e) {
             console.error('Failed to delete entry:', e);
@@ -1955,121 +3950,24 @@ function App() {
         return 'Compendium Entry';
     }
 
-    const previewActive =
-        isPreviewOpen &&
-        !isScratchOpen &&
-        getActiveTab()?.type === 'chapter' &&
-        isTextFileTab();
-
-    function renderEditor() {
-        const activeTab = getActiveTab();
+    function renderSingleTabWorkspace(
+        tab: FileTab,
+        toolbarPortalTarget?: HTMLDivElement | null
+    ) {
         const showTextFormatting = isTextFileTab();
 
-        const widthCapEnabled =
-            settings?.appearance?.editorWidthMode === 'fixed';
-        const editorMaxWidth = settings?.appearance?.editorMaxWidth ?? 800;
-        const wrapWidth = (el: ReactNode) =>
-            widthCapEnabled ? (
-                <div
-                    className="editor-width-cap"
-                    style={{ maxWidth: editorMaxWidth }}
-                >
-                    {el}
-                </div>
-            ) : (
-                el
-            );
-
-        const previewPosition =
-            settings?.appearance?.previewPosition ?? 'right';
-
-        const previewHandle = previewActive ? (
-            <div
-                className={`drag-handle preview-drag-handle ${isPreviewDragging ? 'active' : ''}`}
-                onMouseDown={(e) => {
-                    e.preventDefault();
-                    setIsPreviewDragging(true);
-                    previewDragStartXRef.current = e.clientX;
-                    previewDragStartWidthRef.current = previewWidthRef.current;
-                    document.body.style.userSelect = 'none';
-                    document.body.style.webkitUserSelect = 'none';
-                }}
-            />
-        ) : null;
-
-        const previewPane = previewActive ? (
-            <PreviewPane
-                chapters={chapters}
-                tabContents={tabContents}
-                activeChapterId={
-                    activeTab?.type === 'chapter' ? activeTab.id : null
-                }
-                readerMode={readerMode}
-                onReaderModeChange={handleReaderModeChange}
-                onClose={() => setIsPreviewOpen(false)}
-                width={previewWidth}
-            />
-        ) : null;
-
-        const editorSplit = (content: ReactNode) => {
-            if (!previewPane) {
-                return <div className="editor-split-main">{content}</div>;
+        if (tab.type === 'plot-architecture') {
+            if (!currentProject) {
+                return (
+                    <div className="empty-editor">
+                        <IconFiles size={48} stroke={1.5} />
+                        <p>Loading project...</p>
+                    </div>
+                );
             }
             return (
-                <>
-                    {previewPosition === 'left' ? (
-                        <>
-                            {previewPane}
-                            {previewHandle}
-                        </>
-                    ) : (
-                        <>
-                            {previewHandle}
-                            {previewPane}
-                        </>
-                    )}
-                    <div className="editor-split-main">{content}</div>
-                </>
-            );
-        };
-
-        if (isScratchOpen) {
-            return wrapWidth(
-                <RichTextEditor
-                    ref={editorRef}
-                    tabId="scratch"
-                    initialContent={scratchContent}
-                    onChange={(content) => {
-                        setScratchContent(content);
-                        computeMetrics(content);
-                        setSaveState('saving');
-                        debouncedScratchSave(content);
-                    }}
-                    onCursorPosition={(line, col) => {
-                        setCursorLine(line);
-                        setCursorCol(col);
-                    }}
-                    showToolbar={showTextFormatting}
-                    showBubbleMenu={showTextFormatting}
-                    editable={!isReadingMode}
-                    onToggleEditable={() => setIsReadingMode((v) => !v)}
-                    showPreview={false}
-                />
-            );
-        }
-
-        if (!activeTab) {
-            return (
-                <div className="empty-editor">
-                    <IconFiles size={48} stroke={1.5} />
-                    <p>Open a file from the explorer or create a new one</p>
-                </div>
-            );
-        }
-
-        if (activeTab.type === 'plot-architecture' && currentProject) {
-            return (
                 <PlotArchitectureView
+                    view={getPlotArchView(tab)}
                     projectId={currentProject.id}
                     chapters={chapters}
                     characters={characters}
@@ -2082,17 +3980,22 @@ function App() {
             );
         }
 
-        if (activeTab.type === 'chapter' || activeTab.type === 'file') {
-            const chapter = chapters.find((c) => c.id === activeTab.id);
+        if (tab.type === 'chapter') {
+            const chapterId = tab.id;
+            const chapter = chapters.find((c) => c.id === chapterId);
 
             if (
                 chapter &&
                 currentProject &&
-                (chapter.status === 'outline' || skeletonMode) &&
-                !isTextFileTab()
+                (chapter.status === 'outline' || skeletonMode)
             ) {
                 return (
                     <ChapterOutlineEditor
+                        key={`${chapter.id}-${plotThreads.length}-${
+                            chapterPlotThreads.filter(
+                                (t) => t.chapterId === chapter.id
+                            ).length
+                        }`}
                         projectId={currentProject.id}
                         chapter={chapter}
                         characters={characters}
@@ -2102,12 +4005,20 @@ function App() {
                         )}
                         acts={storyActs}
                         scenes={storyScenes.filter(
-                            (s) => s.chapterId === chapter.id
+                            (s: any) => s.chapterId === chapter.id
                         )}
                         sequences={storySequences.filter(
                             (s) => s.chapterId === chapter.id
                         )}
                         onUpdate={async (field, value) => {
+                            if (
+                                Date.now() -
+                                    (lastOpenedTimeRef.current[chapter.id] ??
+                                        0) >
+                                500
+                            ) {
+                                promoteTabToPermanent(chapter.id);
+                            }
                             if (field === 'plotThreads') {
                                 const threads = value as {
                                     chapterId: string;
@@ -2120,13 +4031,16 @@ function App() {
                                     chapterId: chapter.id,
                                     threads,
                                 });
-                                setChapterPlotThreads(
-                                    threads.map((t) => ({
+                                setChapterPlotThreads((prev) => [
+                                    ...prev.filter(
+                                        (t) => t.chapterId !== chapter.id
+                                    ),
+                                    ...threads.map((t) => ({
                                         chapterId: t.chapterId,
                                         plotThreadId: t.plotThreadId,
                                         intensity: t.intensity,
-                                    }))
-                                );
+                                    })),
+                                ]);
                                 return;
                             }
                             await rpc.request['db:update-chapter']({
@@ -2154,6 +4068,7 @@ function App() {
                             }
                         }}
                         onMoveToDraft={async () => {
+                            promoteTabToPermanent(chapter.id);
                             await rpc.request['db:update-chapter']({
                                 id: chapter.id,
                                 data: { status: 'draft' } as any,
@@ -2177,13 +4092,14 @@ function App() {
                             }
                         }}
                         onSceneCreate={async (sequenceId) => {
+                            promoteTabToPermanent(chapter.id);
                             const seq = sequenceId
                                 ? storySequences.find(
                                       (s) => s.id === sequenceId
                                   )
                                 : undefined;
                             const chapterDirectScenes = storyScenes.filter(
-                                (s) =>
+                                (s: any) =>
                                     s.chapterId === chapter.id && !s.sequenceId
                             );
                             const chapterSequences = storySequences.filter(
@@ -2192,7 +4108,7 @@ function App() {
                             const maxDisplayOrder = Math.max(
                                 0,
                                 ...chapterDirectScenes.map(
-                                    (s) => s.displayOrder
+                                    (s: any) => s.displayOrder
                                 ),
                                 ...chapterSequences.map((s) => s.displayOrder)
                             );
@@ -2207,21 +4123,22 @@ function App() {
                                 title: 'New Scene',
                                 orderIndex: seq
                                     ? storyScenes.filter(
-                                          (s) => s.sequenceId === seq.id
+                                          (s: any) => s.sequenceId === seq.id
                                       ).length
                                     : chapterDirectScenes.length,
                                 displayOrder: seq ? 0 : maxDisplayOrder + 1,
                             } as any);
                             if (scene)
-                                setStoryScenes((prev) => [...prev, scene]);
+                                setStoryScenes((prev: any) => [...prev, scene]);
                         }}
                         onSceneDelete={async (id) => {
                             await rpc.request['db:delete-story-scene'](id);
-                            setStoryScenes((prev) =>
-                                prev.filter((s) => s.id !== id)
+                            setStoryScenes((prev: any) =>
+                                prev.filter((s: any) => s.id !== id)
                             );
                         }}
                         onSceneUpdate={async (id, field, value) => {
+                            promoteTabToPermanent(chapter.id);
                             await rpc.request['db:update-story-scene']({
                                 id,
                                 data: { [field]: value } as any,
@@ -2229,8 +4146,10 @@ function App() {
                             const updated =
                                 await rpc.request['db:get-story-scene'](id);
                             if (updated)
-                                setStoryScenes((prev) =>
-                                    prev.map((s) => (s.id === id ? updated : s))
+                                setStoryScenes((prev: any) =>
+                                    prev.map((s: any) =>
+                                        s.id === id ? updated : s
+                                    )
                                 );
                         }}
                         onSceneReorder={async (
@@ -2258,8 +4177,8 @@ function App() {
                                     orderIndex,
                                 }))
                             );
-                            setStoryScenes((prev) =>
-                                prev.map((s) => {
+                            setStoryScenes((prev: any) =>
+                                prev.map((s: any) => {
                                     const idx = orderedIds.indexOf(s.id);
                                     if (idx >= 0) {
                                         const updated = {
@@ -2280,17 +4199,20 @@ function App() {
                             );
                         }}
                         onSequenceCreate={async () => {
+                            promoteTabToPermanent(chapter.id);
                             const chapterSeqs = storySequences.filter(
                                 (s) => s.chapterId === chapter.id
                             );
                             const chapterScenesList = storyScenes.filter(
-                                (s) =>
+                                (s: any) =>
                                     s.chapterId === chapter.id && !s.sequenceId
                             );
                             const maxDisplayOrder = Math.max(
                                 0,
                                 ...chapterSeqs.map((s) => s.displayOrder),
-                                ...chapterScenesList.map((s) => s.displayOrder)
+                                ...chapterScenesList.map(
+                                    (s: any) => s.displayOrder
+                                )
                             );
                             const seq = await rpc.request[
                                 'db:create-story-sequence'
@@ -2313,11 +4235,12 @@ function App() {
                             setStorySequences((prev) =>
                                 prev.filter((s) => s.id !== id)
                             );
-                            setStoryScenes((prev) =>
-                                prev.filter((s) => s.sequenceId !== id)
+                            setStoryScenes((prev: any) =>
+                                prev.filter((s: any) => s.sequenceId !== id)
                             );
                         }}
                         onSequenceUpdate={async (id, field, value) => {
+                            promoteTabToPermanent(chapter.id);
                             await rpc.request['db:update-story-sequence']({
                                 id,
                                 data: { [field]: value } as any,
@@ -2364,8 +4287,8 @@ function App() {
                                 }
                             }
 
-                            setStoryScenes((prev) =>
-                                prev.map((s) => {
+                            setStoryScenes((prev: any) =>
+                                prev.map((s: any) => {
                                     const item = chapterScenes.find(
                                         (ci) => ci.id === s.id
                                     );
@@ -2402,93 +4325,110 @@ function App() {
                 );
             }
 
-            const isChapterTab = activeTab.type === 'chapter';
-            const editingTitle = chapterTitleEditId === activeTab.id;
-            const titleValue = isChapterTab
-                ? editingTitle
-                    ? chapterTitleDraft
-                    : (chapter?.title ?? '')
-                : '';
+            const isChapterInPreview = Boolean(
+                chapterPreviewOpenMap[chapterId]
+            );
+            const resolvedPortalTarget =
+                toolbarPortalTarget !== undefined
+                    ? toolbarPortalTarget
+                    : activeTabId === chapterId
+                      ? inlineToolbarTarget
+                      : null;
 
-            return editorSplit(
-                wrapWidth(
-                    <>
-                        {isChapterTab && (
-                            <div className="chapter-title-row">
-                                <input
-                                    className="chapter-title-input"
-                                    value={titleValue}
-                                    placeholder="Chapter title"
-                                    onChange={(e) => {
-                                        setChapterTitleEditId(activeTab.id);
-                                        setChapterTitleDraft(e.target.value);
-                                    }}
-                                    onFocus={() => {
-                                        if (!editingTitle) {
-                                            setChapterTitleEditId(activeTab.id);
-                                            setChapterTitleDraft(
-                                                chapter?.title ?? ''
-                                            );
-                                        }
-                                    }}
-                                    onBlur={() =>
-                                        handleChapterTitleDraftCommit()
-                                    }
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                            e.preventDefault();
-                                            (
-                                                e.target as HTMLInputElement
-                                            ).blur();
-                                        } else if (e.key === 'Escape') {
-                                            setChapterTitleEditId(null);
-                                            setChapterTitleDraft('');
-                                        }
-                                    }}
-                                />
-                            </div>
-                        )}
-                        <RichTextEditor
-                            ref={editorRef}
-                            tabId={activeTab.id}
-                            initialContent={tabContents[activeTab.id] || ''}
-                            onChange={(content) => {
-                                setTabContents((prev) => ({
-                                    ...prev,
-                                    [activeTab.id]: content,
-                                }));
-                                setOpenTabs((prev) =>
-                                    prev.map((t) =>
-                                        t.id === activeTab.id
-                                            ? { ...t, isModified: true }
-                                            : t
-                                    )
-                                );
-                                computeMetrics(content);
-                                modifiedTabIdsRef.current.add(activeTab.id);
-                                setSaveState('saving');
-                                debouncedSave(activeTab.id, content);
-                            }}
-                            onCursorPosition={(line, col) => {
-                                setCursorLine(line);
-                                setCursorCol(col);
-                            }}
-                            showToolbar={showTextFormatting}
-                            showBubbleMenu={showTextFormatting}
-                            editable={!isReadingMode}
-                            onToggleEditable={() => setIsReadingMode((v) => !v)}
-                            isPreviewOpen={isPreviewOpen}
-                            onTogglePreview={() => setIsPreviewOpen((v) => !v)}
-                            showPreview={activeTab.type === 'chapter'}
-                        />
-                    </>
-                )
+            return (
+                <div onClickCapture={handleEditorToolbarClickCapture}>
+                    <RichTextEditor
+                        ref={editorRef}
+                        tabId={chapterId}
+                        initialContent={tabContents[chapterId] || ''}
+                        onChange={(content) => {
+                            if (
+                                Date.now() -
+                                    (lastOpenedTimeRef.current[chapterId] ??
+                                        0) >
+                                500
+                            ) {
+                                promoteTabToPermanent(chapterId);
+                            }
+                            setTabContents((prev) => ({
+                                ...prev,
+                                [chapterId]: content,
+                            }));
+                            setOpenTabs((prev) =>
+                                prev.map((t) =>
+                                    t.id === chapterId
+                                        ? { ...t, isModified: true }
+                                        : t
+                                )
+                            );
+                            computeMetrics(content);
+                            modifiedTabIdsRef.current.add(chapterId);
+                            setSaveState('saving');
+                            debouncedSave(chapterId, content);
+                        }}
+                        onCursorPosition={(line, col) => {
+                            setCursorLine(line);
+                            setCursorCol(col);
+                        }}
+                        showToolbar={showTextFormatting}
+                        showBubbleMenu={showTextFormatting}
+                        editable={!isReadingMode}
+                        onToggleEditable={() => setIsReadingMode((v) => !v)}
+                        isPreviewOpen={isChapterInPreview}
+                        onTogglePreview={() => {
+                            if (isChapterInPreview) {
+                                closeChapterSplitPreview(chapterId);
+                            } else {
+                                openChapterSplitPreview(chapterId);
+                            }
+                        }}
+                        showPreview={true}
+                        toolbarPortalTarget={resolvedPortalTarget}
+                    />
+                </div>
             );
         }
 
-        const entry = compendiumEntries[activeTab.id];
+        if (tab.type === 'file') {
+            return (
+                <RichTextEditor
+                    ref={editorRef}
+                    tabId={tab.id}
+                    initialContent={tabContents[tab.id] || ''}
+                    onChange={(content) => {
+                        promoteTabToPermanent(tab.id);
+                        setTabContents((prev) => ({
+                            ...prev,
+                            [tab.id]: content,
+                        }));
+                        setOpenTabs((prev) =>
+                            prev.map((t) =>
+                                t.id === tab.id ? { ...t, isModified: true } : t
+                            )
+                        );
+                        computeMetrics(content);
+                        modifiedTabIdsRef.current.add(tab.id);
+                        setSaveState('saving');
+                        debouncedSave(tab.id, content);
+                    }}
+                    onCursorPosition={(line, col) => {
+                        setCursorLine(line);
+                        setCursorCol(col);
+                    }}
+                    showToolbar={showTextFormatting}
+                    showBubbleMenu={showTextFormatting}
+                    editable={!isReadingMode}
+                    onToggleEditable={() => setIsReadingMode((v) => !v)}
+                    isPreviewOpen={false}
+                    onTogglePreview={() => {}}
+                    showPreview={false}
+                />
+            );
+        }
+
+        const entry = compendiumEntries[tab.id];
         if (entry) {
-            const category = activeTab.type as CompendiumCategory;
+            const category = tab.type as CompendiumCategory;
             const resolvedFields = resolvedTemplateFields[category];
             const effectiveTemplate =
                 resolvedFields.length > 0
@@ -2498,31 +4438,57 @@ function App() {
                       } as EntityTemplate)
                     : templates[category];
             return (
-                <CompendiumEntryEditor
-                    entry={
-                        entry as Parameters<
-                            typeof CompendiumEntryEditor
-                        >[0]['entry']
+                <WorkspaceWrapper
+                    tabType={tab.type}
+                    tabName={tab.name}
+                    tabNameEditable={false}
+                    headerCenter={
+                        <div>
+                            <button type="button" onClick={() => {}}>
+                                C1
+                            </button>
+                            <button type="button" onClick={() => {}}>
+                                C2
+                            </button>
+                            <button type="button" onClick={() => {}}>
+                                C3
+                            </button>
+                        </div>
                     }
-                    category={category}
-                    template={effectiveTemplate}
-                    columns={resolvedTemplateColumns[category]}
-                    layout={templateLayouts[category]}
-                    characters={characters}
-                    locations={locations}
-                    organizations={organizations}
-                    items={items}
-                    loreEntries={loreEntries}
-                    onUpdate={(field, value) =>
-                        handleUpdateCompendiumEntry(
-                            activeTab.id,
-                            activeTab.type as CompendiumCategory,
-                            field,
-                            value
-                        )
+                    headerRight={
+                        <div>
+                            <button>R1</button>
+                            <button>R2</button>
+                            <button>R3</button>
+                        </div>
                     }
-                    onEditTemplate={() => handleEditTemplate(category)}
-                />
+                >
+                    <CompendiumEntryEditor
+                        entry={
+                            entry as Parameters<
+                                typeof CompendiumEntryEditor
+                            >[0]['entry']
+                        }
+                        category={category}
+                        template={effectiveTemplate}
+                        columns={resolvedTemplateColumns[category]}
+                        layout={templateLayouts[category]}
+                        characters={characters}
+                        locations={locations}
+                        organizations={organizations}
+                        items={items}
+                        loreEntries={loreEntries}
+                        onUpdate={(field, value) =>
+                            handleUpdateCompendiumEntry(
+                                tab.id,
+                                category,
+                                field,
+                                value
+                            )
+                        }
+                        onEditTemplate={() => handleEditTemplate(category)}
+                    />
+                </WorkspaceWrapper>
             );
         }
 
@@ -2532,6 +4498,800 @@ function App() {
                 <p>Loading...</p>
             </div>
         );
+    }
+
+    // Shared Pinned Unified Top Bar for Chapter Editor — hides Preview (Eye) and Book icons when status === 'outline'
+    function renderUnifiedChapterHeaderBar(
+        currentTab: FileTab,
+        options: {
+            showLinkScroll: boolean;
+            portalSetter?: (el: HTMLDivElement | null) => void;
+        }
+    ) {
+        const currentChapterId = currentTab.id;
+        const chapter = chapters.find((c) => c.id === currentChapterId);
+        const isOutlineStatus = chapter?.status === 'outline';
+        const showSkeletonBtn = !isOutlineStatus;
+        const setPortalSlot = options.portalSetter ?? setInlineToolbarTarget;
+        const isThisChapterInPreview = Boolean(
+            chapterPreviewOpenMap[currentChapterId]
+        );
+
+        return (
+            <div className={styles.unifiedSplitHeaderRow}>
+                <div className={styles.inlineChapterTitleWrapper}>
+                    <span className={styles.chapterPrefixLabel}>Chapter :</span>
+                    <EditableChapterPaneTitle
+                        chapterId={currentChapterId}
+                        title={chapter?.title ?? currentTab.name}
+                        onCommit={renameChapter}
+                    />
+                </div>
+
+                {/* Centered Formatting Controls Portaled Directly from FormattingToolbar */}
+                <div ref={setPortalSlot} className={styles.inlineToolbarSlot} />
+
+                {/* Right Controls: Hide Preview (Eye) and Book icons when status is Outline */}
+                <div className={styles.splitRightActionCluster}>
+                    {!isOutlineStatus &&
+                        options.showLinkScroll &&
+                        readerMode === 'chapter' && (
+                            <button
+                                type="button"
+                                className={`${styles.headerIconToggleBtn} ${
+                                    isScrollLinked
+                                        ? styles.headerIconToggleBtnActive
+                                        : ''
+                                }`}
+                                onClick={() => setIsScrollLinked((v) => !v)}
+                                title={
+                                    isScrollLinked
+                                        ? 'Unlink Scroll'
+                                        : 'Link Scroll'
+                                }
+                            >
+                                <IconLink size={16} stroke={2.1} />
+                            </button>
+                        )}
+
+                    {!isOutlineStatus && (
+                        <>
+                            <button
+                                type="button"
+                                className={`${styles.headerIconToggleBtn} ${
+                                    isThisChapterInPreview
+                                        ? styles.headerIconToggleBtnActive
+                                        : ''
+                                }`}
+                                onClick={() => {
+                                    if (isThisChapterInPreview) {
+                                        closeChapterSplitPreview(
+                                            currentChapterId
+                                        );
+                                    } else {
+                                        openChapterSplitPreview(
+                                            currentChapterId
+                                        );
+                                    }
+                                }}
+                                title={
+                                    isThisChapterInPreview
+                                        ? 'Close Preview'
+                                        : `Open Preview (${chapter?.title ?? currentTab.name})`
+                                }
+                            >
+                                <IconEye size={16} stroke={2} />
+                            </button>
+
+                            <button
+                                type="button"
+                                className={`${styles.headerIconToggleBtn} ${
+                                    isReadingMode
+                                        ? styles.headerIconToggleBtnActive
+                                        : ''
+                                }`}
+                                onClick={() => setIsReadingMode((v) => !v)}
+                                title={
+                                    isReadingMode
+                                        ? 'Exit Reading Mode'
+                                        : 'Reading Mode'
+                                }
+                            >
+                                <IconBook size={16} stroke={2} />
+                            </button>
+                        </>
+                    )}
+
+                    {showSkeletonBtn && (
+                        <button
+                            type="button"
+                            className={`tb-btn ${skeletonMode ? 'active' : ''} ${styles.paneHeaderActionBtn}`}
+                            onClick={() => setSkeletonMode((v) => !v)}
+                            title={
+                                skeletonMode
+                                    ? 'Disable Skeleton Mode'
+                                    : 'Enable Skeleton Mode'
+                            }
+                        >
+                            Skeleton
+                        </button>
+                    )}
+                </div>
+            </div>
+        );
+    }
+
+    function renderEditor() {
+        const activeTab = getActiveTab();
+        const showTextFormatting = isTextFileTab();
+
+        const widthCapEnabled =
+            settings?.appearance?.editorWidthMode === 'fixed';
+        const editorMaxWidth = settings?.appearance?.editorMaxWidth ?? 800;
+        const wrapWidth = (el: ReactNode) =>
+            widthCapEnabled ? (
+                <div
+                    className="editor-width-cap"
+                    style={{ maxWidth: editorMaxWidth }}
+                >
+                    {el}
+                </div>
+            ) : (
+                el
+            );
+
+        const renderSkeletonToggle = (tab: FileTab) => {
+            if (tab.type !== 'chapter') return null;
+            const chapter = chapters.find((c) => c.id === tab.id);
+            if (chapter?.status === 'outline') return null;
+            return (
+                <button
+                    type="button"
+                    className={`tb-btn ${skeletonMode ? 'active' : ''} ${styles.paneHeaderActionBtn}`}
+                    onClick={() => setSkeletonMode((v) => !v)}
+                    title={
+                        skeletonMode
+                            ? 'Disable Skeleton Mode'
+                            : 'Enable Skeleton Mode'
+                    }
+                >
+                    Skeleton
+                </button>
+            );
+        };
+
+        const renderPaneTitle = (tab: FileTab) => {
+            if (tab.type === 'chapter') {
+                const chapter = chapters.find((c) => c.id === tab.id);
+                return (
+                    <EditableChapterPaneTitle
+                        chapterId={tab.id}
+                        title={chapter?.title ?? tab.name}
+                        onCommit={renameChapter}
+                    />
+                );
+            }
+            return <span className={styles.paneTitleBadge}>{tab.name}</span>;
+        };
+
+        if (isScratchOpen) {
+            const scratchHeaderBar = (
+                <div className={styles.unifiedSplitHeaderRow}>
+                    <div className={styles.inlineChapterTitleWrapper}>
+                        <span className={styles.chapterPrefixLabel}>
+                            Scratchpad
+                        </span>
+                    </div>
+
+                    <div
+                        ref={setScratchToolbarTarget}
+                        className={styles.inlineToolbarSlot}
+                    />
+
+                    <div className={styles.splitRightActionCluster}>
+                        {isScratchPreviewOpen && readerMode === 'chapter' && (
+                            <button
+                                type="button"
+                                className={`${styles.headerIconToggleBtn} ${
+                                    isScrollLinked
+                                        ? styles.headerIconToggleBtnActive
+                                        : ''
+                                }`}
+                                onClick={() => setIsScrollLinked((v) => !v)}
+                                title={
+                                    isScrollLinked
+                                        ? 'Unlink Scroll'
+                                        : 'Link Scroll'
+                                }
+                            >
+                                <IconLink size={16} stroke={2.1} />
+                            </button>
+                        )}
+
+                        <button
+                            type="button"
+                            className={`${styles.headerIconToggleBtn} ${
+                                isScratchPreviewOpen
+                                    ? styles.headerIconToggleBtnActive
+                                    : ''
+                            }`}
+                            onClick={() => {
+                                setIsScratchPreviewOpen((prev) => {
+                                    const next = !prev;
+                                    if (!next) {
+                                        setIsScratchFullscreen(false);
+                                        setScratchPreviewSide('right');
+                                    }
+                                    return next;
+                                });
+                            }}
+                            title={
+                                isScratchPreviewOpen
+                                    ? 'Close Preview'
+                                    : 'Open Preview (Scratchpad)'
+                            }
+                        >
+                            <IconEye size={16} stroke={2} />
+                        </button>
+
+                        <button
+                            type="button"
+                            className={`${styles.headerIconToggleBtn} ${
+                                isReadingMode
+                                    ? styles.headerIconToggleBtnActive
+                                    : ''
+                            }`}
+                            onClick={() => setIsReadingMode((v) => !v)}
+                            title={
+                                isReadingMode
+                                    ? 'Exit Reading Mode'
+                                    : 'Reading Mode'
+                            }
+                        >
+                            <IconBook size={16} stroke={2} />
+                        </button>
+                    </div>
+                </div>
+            );
+
+            const scratchEditorInstance = (
+                <RichTextEditor
+                    ref={editorRef}
+                    tabId="scratch"
+                    initialContent={scratchContent}
+                    onChange={(content) => {
+                        setScratchContent(content);
+                        computeMetrics(content);
+                        setSaveState('saving');
+                        debouncedScratchSave(content);
+                    }}
+                    onCursorPosition={(line, col) => {
+                        setCursorLine(line);
+                        setCursorCol(col);
+                    }}
+                    showToolbar={showTextFormatting}
+                    showBubbleMenu={showTextFormatting}
+                    editable={!isReadingMode}
+                    onToggleEditable={() => setIsReadingMode((v) => !v)}
+                    showPreview={false}
+                    toolbarPortalTarget={scratchToolbarTarget}
+                />
+            );
+
+            if (isScratchPreviewOpen) {
+                const scratchEditorPaneEl = (
+                    <div
+                        className={`${styles.splitEditorCompact} ${styles.splitEditorPaneShell} ${
+                            scratchPreviewSide === 'right'
+                                ? styles.leftPane
+                                : styles.rightPane
+                        }`}
+                        style={
+                            scratchPreviewSide === 'right'
+                                ? {
+                                      flex: `0 0 ${tileSplitRatio}%`,
+                                      width: `${tileSplitRatio}%`,
+                                  }
+                                : undefined
+                        }
+                    >
+                        {scratchHeaderBar}
+                        <div
+                            ref={editorSplitPaneRef}
+                            onScrollCapture={handleEditorScrollCapture}
+                            className={styles.splitEditorScrollBody}
+                        >
+                            {wrapWidth(scratchEditorInstance)}
+                        </div>
+                    </div>
+                );
+
+                const scratchPreviewPaneEl = (
+                    <div
+                        ref={previewPaneContainerRef}
+                        onScrollCapture={handlePreviewScrollCapture}
+                        className={`${
+                            isScratchFullscreen
+                                ? `${styles.rightPane} ${styles.previewPaneFullscreen}`
+                                : scratchPreviewSide === 'right'
+                                  ? styles.rightPane
+                                  : styles.leftPane
+                        } ${styles.previewPaneShell}`}
+                        style={
+                            !isScratchFullscreen &&
+                            scratchPreviewSide === 'left'
+                                ? {
+                                      flex: `0 0 ${tileSplitRatio}%`,
+                                      width: `${tileSplitRatio}%`,
+                                  }
+                                : undefined
+                        }
+                    >
+                        <PreviewPane
+                            chapters={chapters}
+                            tabContents={tabContents}
+                            activeChapterId={null}
+                            customTitle="Scratchpad"
+                            customContent={scratchContent}
+                            readerMode={readerMode}
+                            onReaderModeChange={handleReaderModeChange}
+                            onClose={() => {
+                                setIsScratchPreviewOpen(false);
+                                setIsScratchFullscreen(false);
+                                setScratchPreviewSide('right');
+                            }}
+                            previewPosition={scratchPreviewSide}
+                            onTogglePosition={() =>
+                                setScratchPreviewSide((prev) =>
+                                    prev === 'right' ? 'left' : 'right'
+                                )
+                            }
+                            isFullscreen={isScratchFullscreen}
+                            onToggleFullscreen={() =>
+                                setIsScratchFullscreen((v) => !v)
+                            }
+                            bodyScrollRef={previewBodyScrollRef}
+                            width="100%"
+                        />
+                    </div>
+                );
+
+                const scratchResizerEl = (
+                    <div
+                        className={`${styles.tileResizeDivider} ${isTileResizing ? styles.tileResizeDividerActive : ''}`}
+                        onMouseDown={(e) => {
+                            e.preventDefault();
+                            setIsTileResizing(true);
+                            document.body.style.userSelect = 'none';
+                            document.body.style.webkitUserSelect = 'none';
+                            document.body.style.cursor = 'col-resize';
+                        }}
+                        title="Drag to resize panes (40% - 60%)"
+                    />
+                );
+
+                return (
+                    <div className={styles.tabContentContainer}>
+                        <div ref={workspaceRef} className={styles.workspace}>
+                            {isScratchFullscreen ? (
+                                scratchPreviewPaneEl
+                            ) : scratchPreviewSide === 'left' ? (
+                                <>
+                                    {scratchPreviewPaneEl}
+                                    {scratchResizerEl}
+                                    {scratchEditorPaneEl}
+                                </>
+                            ) : (
+                                <>
+                                    {scratchEditorPaneEl}
+                                    {scratchResizerEl}
+                                    {scratchPreviewPaneEl}
+                                </>
+                            )}
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className={styles.tabContentContainer}>
+                    <div className={styles.workspace}>
+                        <div
+                            className={`${styles.splitEditorCompact} ${styles.singleChapterPaneShell}`}
+                        >
+                            {scratchHeaderBar}
+                            <div
+                                ref={editorSplitPaneRef}
+                                className={styles.splitEditorScrollBody}
+                            >
+                                {wrapWidth(scratchEditorInstance)}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        if (!activeTab) {
+            return (
+                <div className="empty-editor">
+                    <IconFiles size={48} stroke={1.5} />
+                    <p>Open a file from the explorer or create a new one</p>
+                </div>
+            );
+        }
+
+        const linkedPair = getLinkedPartner(activeTab.id);
+
+        // Full-width split Preview mode:
+        // Active either for a standalone chapter OR for whichever chapter in a linked tile pair has Preview turned ON
+        const activeChapterRecord =
+            activeTab.type === 'chapter'
+                ? chapters.find((c) => c.id === activeTab.id)
+                : undefined;
+
+        const tiledChapterWithPreviewOn =
+            linkedPair &&
+            activeTab.type === 'chapter' &&
+            activeChapterRecord?.status !== 'outline' &&
+            Boolean(chapterPreviewOpenMap[activeTab.id])
+                ? activeTab
+                : null;
+
+        const standaloneChapterWithPreviewOn =
+            !linkedPair &&
+            activeTab.type === 'chapter' &&
+            activeChapterRecord?.status !== 'outline' &&
+            Boolean(chapterPreviewOpenMap[activeTab.id])
+                ? activeTab
+                : null;
+
+        const previewChapterTab =
+            tiledChapterWithPreviewOn || standaloneChapterWithPreviewOn;
+
+        if (previewChapterTab) {
+            const targetId = previewChapterTab.id;
+            const isTargetFullscreen = Boolean(
+                chapterPreviewFullscreenMap[targetId]
+            );
+            // When tiled: left tile opens with Preview on right; right tile opens with Preview on left
+            const currentChapterSide: 'left' | 'right' = linkedPair
+                ? (chapterPreviewSides[targetId] ??
+                  (linkedPair.target.id === targetId ? 'left' : 'right'))
+                : (chapterPreviewSides[targetId] ?? 'right');
+
+            const editorPaneEl = (
+                <div
+                    className={`${styles.splitEditorCompact} ${styles.splitEditorPaneShell} ${
+                        currentChapterSide === 'right'
+                            ? styles.leftPane
+                            : styles.rightPane
+                    }`}
+                    style={
+                        currentChapterSide === 'right'
+                            ? {
+                                  flex: `0 0 ${tileSplitRatio}%`,
+                                  width: `${tileSplitRatio}%`,
+                              }
+                            : undefined
+                    }
+                    onMouseDownCapture={() => {
+                        setFocusedTileSide(
+                            currentChapterSide === 'right' ? 'left' : 'right'
+                        );
+                    }}
+                >
+                    {renderUnifiedChapterHeaderBar(previewChapterTab, {
+                        showLinkScroll: true,
+                    })}
+
+                    <div
+                        ref={editorSplitPaneRef}
+                        onScrollCapture={handleEditorScrollCapture}
+                        className={styles.splitEditorScrollBody}
+                    >
+                        {wrapWidth(renderSingleTabWorkspace(previewChapterTab))}
+                    </div>
+                </div>
+            );
+
+            const previewPaneEl = (
+                <div
+                    ref={previewPaneContainerRef}
+                    onScrollCapture={handlePreviewScrollCapture}
+                    className={`${
+                        isTargetFullscreen
+                            ? `${styles.rightPane} ${styles.previewPaneFullscreen}`
+                            : currentChapterSide === 'right'
+                              ? styles.rightPane
+                              : styles.leftPane
+                    } ${styles.previewPaneShell}`}
+                    style={
+                        !isTargetFullscreen && currentChapterSide === 'left'
+                            ? {
+                                  flex: `0 0 ${tileSplitRatio}%`,
+                                  width: `${tileSplitRatio}%`,
+                              }
+                            : undefined
+                    }
+                    onMouseDownCapture={() => {
+                        setFocusedTileSide(currentChapterSide);
+                    }}
+                >
+                    <PreviewPane
+                        chapters={chapters}
+                        tabContents={tabContents}
+                        activeChapterId={targetId}
+                        readerMode={readerMode}
+                        onReaderModeChange={handleReaderModeChange}
+                        onClose={() => closeChapterSplitPreview(targetId)}
+                        previewPosition={currentChapterSide}
+                        onTogglePosition={() => {
+                            const nextSide =
+                                currentChapterSide === 'right'
+                                    ? 'left'
+                                    : 'right';
+                            setSideForChapter(targetId, nextSide);
+                        }}
+                        isFullscreen={isTargetFullscreen}
+                        onToggleFullscreen={() => {
+                            setChapterPreviewFullscreenMap((prev) => {
+                                const next = {
+                                    ...prev,
+                                    [targetId]: !prev[targetId],
+                                };
+                                chapterPreviewFullscreenMapRef.current = next;
+                                return next;
+                            });
+                        }}
+                        bodyScrollRef={previewBodyScrollRef}
+                        width="100%"
+                        chapterLinks={chapterLinks}
+                        onUnlink={handleUnlinkChapter}
+                        onStartLinking={handleStartLinking}
+                        linkingSourceId={linkingSourceId}
+                        onTextChange={(id, text) => {
+                            setTabContents((prev) => ({
+                                ...prev,
+                                [id]: text,
+                            }));
+                            setOpenTabs((prev) =>
+                                prev.map((t) =>
+                                    t.id === id ? { ...t, isModified: true } : t
+                                )
+                            );
+                            modifiedTabIdsRef.current.add(id);
+                            setSaveState('saving');
+                            debouncedSave(id, text);
+                        }}
+                    />
+                </div>
+            );
+
+            const resizerEl = (
+                <div
+                    className={`${styles.tileResizeDivider} ${isTileResizing ? styles.tileResizeDividerActive : ''}`}
+                    onMouseDown={(e) => {
+                        e.preventDefault();
+                        setIsTileResizing(true);
+                        document.body.style.userSelect = 'none';
+                        document.body.style.webkitUserSelect = 'none';
+                        document.body.style.cursor = 'col-resize';
+                    }}
+                    title="Drag to resize panes (40% - 60%)"
+                />
+            );
+
+            return (
+                <div className={styles.tabContentContainer}>
+                    <div ref={workspaceRef} className={styles.workspace}>
+                        {isTargetFullscreen ? (
+                            previewPaneEl
+                        ) : currentChapterSide === 'left' ? (
+                            <>
+                                {previewPaneEl}
+                                {resizerEl}
+                                {editorPaneEl}
+                            </>
+                        ) : (
+                            <>
+                                {editorPaneEl}
+                                {resizerEl}
+                                {previewPaneEl}
+                            </>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        if (linkedPair) {
+            const leftIsChapter = linkedPair.source.type === 'chapter';
+            const rightIsChapter = linkedPair.target.type === 'chapter';
+
+            return (
+                <div className={styles.tabContentContainer}>
+                    <div ref={workspaceRef} className={styles.workspace}>
+                        <div
+                            ref={leftScrollRef}
+                            className={`${styles.leftPane} ${
+                                leftIsChapter ? styles.splitEditorPaneShell : ''
+                            }`}
+                            style={{
+                                flex: `0 0 ${tileSplitRatio}%`,
+                                width: `${tileSplitRatio}%`,
+                            }}
+                            onMouseDownCapture={() => {
+                                setFocusedTileSide('left');
+                                if (activeTabId !== linkedPair.source.id) {
+                                    setActiveTabId(linkedPair.source.id);
+                                }
+                            }}
+                        >
+                            {leftIsChapter ? (
+                                renderUnifiedChapterHeaderBar(
+                                    linkedPair.source,
+                                    {
+                                        showLinkScroll: false,
+                                        portalSetter: setLeftTileToolbarTarget,
+                                    }
+                                )
+                            ) : (
+                                <div className={styles.paneHeaderRow}>
+                                    {renderPaneTitle(linkedPair.source)}
+                                    <div className={styles.paneHeaderActions}>
+                                        {renderSkeletonToggle(
+                                            linkedPair.source
+                                        )}
+                                        {focusedTileSide === 'left' && (
+                                            <button
+                                                className={
+                                                    styles.paneUnlinkSmallBtn
+                                                }
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleUnlinkChapter(
+                                                        linkedPair.source.id
+                                                    );
+                                                }}
+                                            >
+                                                Unlink Tile
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className={styles.splitEditorScrollBody}>
+                                {renderSingleTabWorkspace(
+                                    linkedPair.source,
+                                    leftIsChapter ? leftTileToolbarTarget : null
+                                )}
+                            </div>
+                        </div>
+
+                        <div
+                            className={`${styles.tileResizeDivider} ${isTileResizing ? styles.tileResizeDividerActive : ''}`}
+                            onMouseDown={(e) => {
+                                e.preventDefault();
+                                setIsTileResizing(true);
+                                document.body.style.userSelect = 'none';
+                                document.body.style.webkitUserSelect = 'none';
+                                document.body.style.cursor = 'col-resize';
+                            }}
+                            onMouseEnter={() => setIsCenterHovered(true)}
+                            onMouseLeave={() => setIsCenterHovered(false)}
+                            title="Drag to resize panes (40% - 60%)"
+                        >
+                            {isCenterHovered && !isTileResizing && (
+                                <button
+                                    className={styles.hoverUnlinkBtn}
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                    onClick={() =>
+                                        handleUnlinkChapter(
+                                            linkedPair.source.id
+                                        )
+                                    }
+                                >
+                                    Unlink
+                                </button>
+                            )}
+                        </div>
+
+                        <div
+                            ref={rightScrollRef}
+                            className={`${styles.rightPane} ${
+                                rightIsChapter
+                                    ? styles.splitEditorPaneShell
+                                    : ''
+                            }`}
+                            onMouseDownCapture={() => {
+                                setFocusedTileSide('right');
+                                if (activeTabId !== linkedPair.target.id) {
+                                    setActiveTabId(linkedPair.target.id);
+                                }
+                            }}
+                        >
+                            {rightIsChapter ? (
+                                renderUnifiedChapterHeaderBar(
+                                    linkedPair.target,
+                                    {
+                                        showLinkScroll: false,
+                                        portalSetter: setRightTileToolbarTarget,
+                                    }
+                                )
+                            ) : (
+                                <div className={styles.paneHeaderRow}>
+                                    {renderPaneTitle(linkedPair.target)}
+                                    <div className={styles.paneHeaderActions}>
+                                        {renderSkeletonToggle(
+                                            linkedPair.target
+                                        )}
+                                        {focusedTileSide === 'right' && (
+                                            <button
+                                                className={
+                                                    styles.paneUnlinkSmallBtn
+                                                }
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleUnlinkChapter(
+                                                        linkedPair.target.id
+                                                    );
+                                                }}
+                                            >
+                                                Unlink Tile
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className={styles.splitEditorScrollBody}>
+                                {renderSingleTabWorkspace(
+                                    linkedPair.target,
+                                    rightIsChapter
+                                        ? rightTileToolbarTarget
+                                        : null
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        if (activeTab.type === 'chapter') {
+            return (
+                <div className={styles.tabContentContainer}>
+                    <div className={styles.workspace}>
+                        <div
+                            className={`${styles.splitEditorCompact} ${styles.singleChapterPaneShell}`}
+                        >
+                            {renderUnifiedChapterHeaderBar(activeTab, {
+                                showLinkScroll: false,
+                            })}
+
+                            <div
+                                ref={editorSplitPaneRef}
+                                className={styles.splitEditorScrollBody}
+                            >
+                                {wrapWidth(renderSingleTabWorkspace(activeTab))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        if (activeTab.type === 'file') {
+            return (
+                <div className="editor-split-main">
+                    {wrapWidth(renderSingleTabWorkspace(activeTab))}
+                </div>
+            );
+        }
+
+        return renderSingleTabWorkspace(activeTab);
     }
 
     const handleDragStart = useCallback(
@@ -2605,9 +5365,6 @@ function App() {
     useEffect(() => {
         if (!isPreviewDragging) return;
 
-        const previewPosition =
-            settings?.appearance?.previewPosition ?? 'right';
-
         const handleMouseMove = (e: MouseEvent) => {
             const delta = e.clientX - previewDragStartXRef.current;
             const start = previewDragStartWidthRef.current;
@@ -2615,7 +5372,7 @@ function App() {
                 720,
                 Math.max(
                     280,
-                    previewPosition === 'left' ? start + delta : start - delta
+                    previewSide === 'left' ? start + delta : start - delta
                 )
             );
             previewWidthRef.current = w;
@@ -2635,7 +5392,7 @@ function App() {
             document.removeEventListener('mousemove', handleMouseMove);
             document.removeEventListener('mouseup', handleMouseUp);
         };
-    }, [isPreviewDragging, settings, updateAppearance]);
+    }, [isPreviewDragging, previewSide, updateAppearance]);
 
     const setLeftCollapsed = useCallback(
         (next: boolean) => {
@@ -2653,6 +5410,66 @@ function App() {
         },
         [settings, updateAppearance]
     );
+
+    const handleOpenTileMenu = (tabId: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        setTileMenuState((prev) =>
+            prev?.chapterId === tabId
+                ? null
+                : {
+                      chapterId: tabId,
+                      x: Math.min(rect.left, window.innerWidth - 190),
+                      y: rect.bottom + 6,
+                  }
+        );
+    };
+
+    const handleTabContextMenu = (
+        tab: FileTab,
+        e: React.MouseEvent<HTMLButtonElement>
+    ) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setTileMenuState({
+            chapterId: tab.id,
+            x: Math.min(e.clientX, window.innerWidth - 190),
+            y: e.clientY + 4,
+        });
+    };
+
+    const renderedTabIds = new Set<string>();
+    const activeTabObj = getActiveTab();
+
+    const menuTabObj = tileMenuState
+        ? openTabs.find((t) => t.id === tileMenuState.chapterId)
+        : null;
+    const menuTabIndex = tileMenuState
+        ? openTabs.findIndex((t) => t.id === tileMenuState.chapterId)
+        : -1;
+    const hasLeftTabs = menuTabIndex > 0;
+    const hasRightTabs =
+        menuTabIndex !== -1 && menuTabIndex < openTabs.length - 1;
+    const canTileMenuTab = Boolean(menuTabObj);
+    const isMenuTabChapter = menuTabObj?.type === 'chapter';
+    const isMenuTabInPreview =
+        isMenuTabChapter &&
+        Boolean(
+            tileMenuState && chapterPreviewOpenMap[tileMenuState.chapterId]
+        );
+
+    const getLinkingSourceName = (id: string) => {
+        return (
+            openTabs.find((t) => t.id === id)?.name ||
+            chapters.find((c) => c.id === id)?.title ||
+            characters.find((c) => c.id === id)?.name ||
+            locations.find((l) => l.id === id)?.name ||
+            organizations.find((o) => o.id === id)?.name ||
+            items.find((i) => i.id === id)?.name ||
+            loreEntries.find((l) => l.id === id)?.name ||
+            'Selected Tab'
+        );
+    };
 
     return (
         <>
@@ -2679,18 +5496,31 @@ function App() {
                     currentProject && (
                         <>
                             <button
-                                className={`tb-btn ${openTabs.some((t) => t.type === 'plot-architecture') ? 'active' : ''}`}
-                                onClick={togglePlotArchitectureTab}
-                                title="Plot Architecture"
+                                className={`tb-btn ${activeTabId === getPlotArchTabId('acts') ? 'active' : ''}`}
+                                onClick={() =>
+                                    togglePlotArchitectureTab('acts')
+                                }
+                                title="Plot Architecture — Acts"
                             >
-                                Plot
+                                Acts
                             </button>
                             <button
-                                className={`tb-btn ${skeletonMode ? 'active' : ''}`}
-                                onClick={() => setSkeletonMode(!skeletonMode)}
-                                title="Skeleton Mode"
+                                className={`tb-btn ${activeTabId === getPlotArchTabId('threads') ? 'active' : ''}`}
+                                onClick={() =>
+                                    togglePlotArchitectureTab('threads')
+                                }
+                                title="Plot Architecture — Plot Threads"
                             >
-                                Skeleton
+                                Threads
+                            </button>
+                            <button
+                                className={`tb-btn ${activeTabId === getPlotArchTabId('beats') ? 'active' : ''}`}
+                                onClick={() =>
+                                    togglePlotArchitectureTab('beats')
+                                }
+                                title="Plot Architecture — Story Beats"
+                            >
+                                Beats
                             </button>
                             <button
                                 className={`tb-btn ${showAnalysis ? 'active' : ''}`}
@@ -2705,168 +5535,689 @@ function App() {
             />
 
             <main className="editor-workspace flex-container">
-                <LeftPanel
-                    // Layout Props
-                    width={leftSidebarWidth}
-                    openTabIds={openTabIds}
-                    legacyBluePanel={
-                        settings?.appearance?.legacyBluePanel ?? false
-                    }
-                    isCollapsed={isCollapsed}
-                    isLeftHovered={isLeftHovered}
-                    enableAutoExpandLeft={
-                        settings?.appearance?.sidebarConstraints
-                            ?.enableAutoExpandLeft
-                    }
-                    onCollapseToggle={() => setLeftCollapsed(!isCollapsed)}
-                    onAutoExpandToggle={() => {
-                        const constraints =
-                            settings?.appearance?.sidebarConstraints;
-                        if (!constraints) return;
-                        updateAppearance('sidebarConstraints', {
-                            ...constraints,
-                            enableAutoExpandLeft:
-                                !constraints.enableAutoExpandLeft,
-                        });
-                    }}
-
-                    activeTabId={activeTabId}
-
-                    // Mode & Navigation Props
-                    mode={mode}
-                    explorerTab={explorerTab}
-                    onModeChange={(newMode) => {
-                        setMode(newMode);
-                        // Reset to chapters if switching to manuscript
-                        if (newMode === 'manuscript')
-                            setExplorerTab('chapters');
-                        else setExplorerTab('character');
-                    }}
-                    onSubTabChange={(tab) => setExplorerTab(tab)}
-
-                    // Data Props
-                    chapters={chapters}
-                    characters={characters}
-                    locations={locations}
-                    organizations={organizations}
-                    items={items}
-                    loreEntries={loreEntries}
-                    chaptersLoading={chaptersLoading}
-
-                    handleNewChapter={handleNewChapter}
-                    handleNewCompendiumEntry={handleNewCompendiumEntry}
-                    handleEditTemplate={() => handleEditTemplate()}
-                    openChapter={(c) => openChapterTab(c)}
-                    openCompendiumEntry={(id, cat) =>
-                        handleOpenCompendiumEntry(id, cat)
-                    }
-                    deleteChapter={(c) => {
-                        rpc.request['db:delete-chapter'](c.id).then(() => {
-                            loadChapters(currentProject!.id);
-                            if (activeTabId === c.id) {
-                                setActiveTabId(null);
-                                setOpenTabs((prev) =>
-                                    prev.filter((t) => t.id !== c.id)
-                                );
-                            }
-                        });
-                    }}
-                    renameEntry={renameExplorerEntry}
-                    deleteCompendiumEntry={handleDeleteCompendiumEntry}
-                    isDragging={isDragging}
-                    onDragStart={(dir, x) => handleDragStart(dir, x)}
-                    onMouseEnter={() => {
-                        if (
+                <div
+                    ref={leftPanelContainerRef}
+                    className={styles.leftSidebarNoScrollbar}
+                    onDragStartCapture={handleLeftPanelDragStartCapture}
+                    onDragEndCapture={handleLeftPanelDragEndCapture}
+                >
+                    <LeftPanel
+                        width={leftSidebarWidth}
+                        openTabIds={openTabIds}
+                        previewTabIds={previewTabIdSet}
+                        legacyBluePanel={
+                            settings?.appearance?.legacyBluePanel ?? false
+                        }
+                        isCollapsed={isCollapsed}
+                        isLeftHovered={isLeftHovered}
+                        enableAutoExpandLeft={
                             settings?.appearance?.sidebarConstraints
                                 ?.enableAutoExpandLeft
-                        ) {
-                            if (hoverTimerRef.current)
-                                clearTimeout(hoverTimerRef.current);
-                            hoverTimerRef.current = setTimeout(
-                                () => setIsLeftHovered(true),
-                                200
-                            );
                         }
-                    }}
-                    onMouseLeave={() => {
-                        if (hoverTimerRef.current)
-                            clearTimeout(hoverTimerRef.current);
-                        if (
-                            settings?.appearance?.sidebarConstraints
-                                ?.enableAutoExpandLeft
-                        ) {
-                            hoverTimerRef.current = setTimeout(
-                                () => setIsLeftHovered(false),
-                                200
-                            );
-                        }
-                    }}
-                />
-                <div className="app-editor">
-                    <FileTabs
-                        tabs={openTabs}
+                        onCollapseToggle={() => setLeftCollapsed(!isCollapsed)}
+                        onAutoExpandToggle={() => {
+                            const constraints =
+                                settings?.appearance?.sidebarConstraints;
+                            if (!constraints) return;
+                            updateAppearance('sidebarConstraints', {
+                                ...constraints,
+                                enableAutoExpandLeft:
+                                    !constraints.enableAutoExpandLeft,
+                            });
+                        }}
                         activeTabId={activeTabId}
-                        isScratchOpen={isScratchOpen}
-                        onTabClick={(id) => setActiveTabId(id)}
-                        onTabClose={(id) => {
-                            const tab = openTabs.find((t) => t.id === id);
-                            if (
-                                tab &&
-                                tab.type !== 'chapter' &&
-                                tab.type !== 'file' &&
-                                tab.type !== 'plot-architecture'
-                            ) {
-                                handleCloseCompendiumTab(
-                                    id,
-                                    tab.type as CompendiumCategory
-                                );
-                            } else {
-                                const wasActive = activeTabId === id;
-                                const newTabs = openTabs.filter(
-                                    (t) => t.id !== id
-                                );
-                                setOpenTabs(newTabs);
-                                setTabContents((prev) => {
-                                    const copy = { ...prev };
-                                    delete copy[id];
-                                    return copy;
-                                });
-                                if (wasActive) {
-                                    setActiveTabId(
-                                        newTabs.length > 0
-                                            ? newTabs[0].id
-                                            : null
-                                    );
+                        mode={mode}
+                        explorerTab={explorerTab}
+                        onModeChange={(newMode) => {
+                            setMode(newMode);
+                            if (newMode === 'manuscript')
+                                setExplorerTab('chapters');
+                            else setExplorerTab('character');
+                        }}
+                        onSubTabChange={(tab) => {
+                            setExplorerTab(tab);
+                        }}
+                        chapters={chapters}
+                        characters={characters}
+                        locations={locations}
+                        organizations={organizations}
+                        items={items}
+                        loreEntries={loreEntries}
+                        chaptersLoading={chaptersLoading}
+                        handleNewChapter={handleNewChapter}
+                        handleNewCompendiumEntry={handleNewCompendiumEntry}
+                        handleEditTemplate={() => handleEditTemplate()}
+                        openChapter={(c, opts) => openChapterTab(c, opts)}
+                        openCompendiumEntry={(id, cat, opts) =>
+                            handleOpenCompendiumEntry(id, cat, opts)
+                        }
+                        deleteChapter={(c) => {
+                            rpc.request['db:delete-chapter'](c.id).then(() => {
+                                loadChapters(currentProject!.id);
+                                if (openTabIds.has(c.id)) {
+                                    handleCloseTab(c.id);
                                 }
+                            });
+                        }}
+                        renameEntry={renameExplorerEntry}
+                        deleteCompendiumEntry={handleDeleteCompendiumEntry}
+                        isDragging={isDragging}
+                        onDragStart={(dir, x) => handleDragStart(dir, x)}
+                        onMouseEnter={() => {
+                            if (
+                                settings?.appearance?.sidebarConstraints
+                                    ?.enableAutoExpandLeft
+                            ) {
+                                if (hoverTimerRef.current)
+                                    clearTimeout(hoverTimerRef.current);
+                                hoverTimerRef.current = setTimeout(
+                                    () => setIsLeftHovered(true),
+                                    200
+                                );
                             }
                         }}
-                        onScratchClick={() => setIsScratchOpen(!isScratchOpen)}
-                        onNewTabClick={() => setActiveDialog('openFileDialog')}
+                        onMouseLeave={() => {
+                            if (hoverTimerRef.current)
+                                clearTimeout(hoverTimerRef.current);
+                            if (
+                                settings?.appearance?.sidebarConstraints
+                                    ?.enableAutoExpandLeft
+                            ) {
+                                hoverTimerRef.current = setTimeout(
+                                    () => setIsLeftHovered(false),
+                                    200
+                                );
+                            }
+                        }}
                     />
-                    {skeletonMode && (
-                        <div className="skeleton-banner">
-                            <span>Skeleton Mode</span>
+                </div>
+
+                <div className="app-editor">
+                    {/* Top Tabs Bar */}
+                    <div
+                        className={styles.topContainer}
+                        onClick={() => setTileMenuState(null)}
+                        onDragOver={handleTabsContainerDragOver}
+                        onDragLeave={handleTabsContainerDragLeave}
+                        onDrop={handleTabsContainerDrop}
+                    >
+                        <button
+                            className={`${styles.topTab} ${styles.scratchTabBtn} ${isScratchOpen ? styles.topTabActive : ''}`}
+                            onClick={() => {
+                                setTileMenuState(null);
+                                setIsScratchOpen(!isScratchOpen);
+                            }}
+                            title="Scratchpad"
+                        >
+                            <IconNotes size={15} />
+                        </button>
+
+                        <div className={styles.topBarDivider} />
+
+                        <div
+                            ref={tabsGroupRef}
+                            onWheel={handleTabsWheel}
+                            className={styles.tabsGroupDiv}
+                        >
+                            {openTabs.map((tab) => {
+                                if (renderedTabIds.has(tab.id)) return null;
+
+                                const partner = getLinkedPartner(tab.id);
+
+                                if (partner) {
+                                    renderedTabIds.add(partner.source.id);
+                                    renderedTabIds.add(partner.target.id);
+                                    const isSourceActive =
+                                        !isScratchOpen &&
+                                        activeTabId === partner.source.id;
+                                    const isTargetActive =
+                                        !isScratchOpen &&
+                                        activeTabId === partner.target.id;
+
+                                    const sourceDropMode =
+                                        tabDropTarget?.tabId ===
+                                        partner.source.id
+                                            ? tabDropTarget.mode
+                                            : null;
+                                    const targetDropMode =
+                                        tabDropTarget?.tabId ===
+                                        partner.target.id
+                                            ? tabDropTarget.mode
+                                            : null;
+
+                                    return (
+                                        <div
+                                            key={`pair-${partner.source.id}-${partner.target.id}`}
+                                            className={styles.tabPairWrapper}
+                                        >
+                                            <button
+                                                ref={(el) => {
+                                                    tabRefs.current[
+                                                        partner.source.id
+                                                    ] = el;
+                                                }}
+                                                draggable
+                                                onDragStart={(e) =>
+                                                    handleTabDragStart(
+                                                        partner.source.id,
+                                                        e
+                                                    )
+                                                }
+                                                onDragOver={(e) =>
+                                                    handleTabDragOver(
+                                                        partner.source,
+                                                        e
+                                                    )
+                                                }
+                                                onDrop={(e) =>
+                                                    handleTabDrop(
+                                                        partner.source,
+                                                        e
+                                                    )
+                                                }
+                                                onDragEnd={handleTabDragEnd}
+                                                onDoubleClick={() => {
+                                                    promoteTabToPermanent(
+                                                        partner.source.id
+                                                    );
+                                                    if (
+                                                        partner.source.type ===
+                                                        'chapter'
+                                                    ) {
+                                                        openChapterSplitPreview(
+                                                            partner.source.id
+                                                        );
+                                                    }
+                                                }}
+                                                className={`${styles.topTab} ${isSourceActive ? styles.topTabPairedActive : ''} ${
+                                                    sourceDropMode === 'before'
+                                                        ? styles.topTabInsertBefore
+                                                        : sourceDropMode ===
+                                                            'after'
+                                                          ? styles.topTabInsertAfter
+                                                          : sourceDropMode ===
+                                                              'merge'
+                                                            ? styles.topTabMergeHighlight
+                                                            : ''
+                                                }`}
+                                                onContextMenu={(e) =>
+                                                    handleTabContextMenu(
+                                                        partner.source,
+                                                        e
+                                                    )
+                                                }
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setTileMenuState(null);
+                                                    setIsScratchOpen(false);
+                                                    setFocusedTileSide('left');
+                                                    if (linkingSourceId) {
+                                                        handleCompleteLink(
+                                                            partner.source.id
+                                                        );
+                                                    } else {
+                                                        setActiveTabId(
+                                                            partner.source.id
+                                                        );
+                                                    }
+                                                }}
+                                            >
+                                                {renderTabIcon(partner.source)}
+                                                <span>
+                                                    {partner.source.name}
+                                                </span>
+                                                <span
+                                                    className={
+                                                        styles.tabCloseIcon
+                                                    }
+                                                    onClick={(e) =>
+                                                        handleCloseTab(
+                                                            partner.source.id,
+                                                            e
+                                                        )
+                                                    }
+                                                >
+                                                    <IconX size={12} />
+                                                </span>
+                                            </button>
+
+                                            <div
+                                                className={
+                                                    styles.pairIconContainer
+                                                }
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setTileMenuState(null);
+                                                    handleUnlinkChapter(
+                                                        partner.source.id
+                                                    );
+                                                }}
+                                                title="Unlink Tile"
+                                            >
+                                                <IconLinkOff size={14} />
+                                            </div>
+
+                                            <button
+                                                ref={(el) => {
+                                                    tabRefs.current[
+                                                        partner.target.id
+                                                    ] = el;
+                                                }}
+                                                draggable
+                                                onDragStart={(e) =>
+                                                    handleTabDragStart(
+                                                        partner.target.id,
+                                                        e
+                                                    )
+                                                }
+                                                onDragOver={(e) =>
+                                                    handleTabDragOver(
+                                                        partner.target,
+                                                        e
+                                                    )
+                                                }
+                                                onDrop={(e) =>
+                                                    handleTabDrop(
+                                                        partner.target,
+                                                        e
+                                                    )
+                                                }
+                                                onDragEnd={handleTabDragEnd}
+                                                onDoubleClick={() => {
+                                                    promoteTabToPermanent(
+                                                        partner.target.id
+                                                    );
+                                                    if (
+                                                        partner.target.type ===
+                                                        'chapter'
+                                                    ) {
+                                                        openChapterSplitPreview(
+                                                            partner.target.id
+                                                        );
+                                                    }
+                                                }}
+                                                className={`${styles.topTab} ${isTargetActive ? styles.topTabPairedActive : ''} ${
+                                                    targetDropMode === 'before'
+                                                        ? styles.topTabInsertBefore
+                                                        : targetDropMode ===
+                                                            'after'
+                                                          ? styles.topTabInsertAfter
+                                                          : targetDropMode ===
+                                                              'merge'
+                                                            ? styles.topTabMergeHighlight
+                                                            : ''
+                                                }`}
+                                                onContextMenu={(e) =>
+                                                    handleTabContextMenu(
+                                                        partner.target,
+                                                        e
+                                                    )
+                                                }
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setTileMenuState(null);
+                                                    setIsScratchOpen(false);
+                                                    setFocusedTileSide('right');
+                                                    if (linkingSourceId) {
+                                                        handleCompleteLink(
+                                                            partner.target.id
+                                                        );
+                                                    } else {
+                                                        setActiveTabId(
+                                                            partner.target.id
+                                                        );
+                                                    }
+                                                }}
+                                            >
+                                                {renderTabIcon(partner.target)}
+                                                <span>
+                                                    {partner.target.name}
+                                                </span>
+                                                <span
+                                                    className={
+                                                        styles.tabCloseIcon
+                                                    }
+                                                    onClick={(e) =>
+                                                        handleCloseTab(
+                                                            partner.target.id,
+                                                            e
+                                                        )
+                                                    }
+                                                >
+                                                    <IconX size={12} />
+                                                </span>
+                                            </button>
+                                        </div>
+                                    );
+                                } else {
+                                    renderedTabIds.add(tab.id);
+                                    const isActive =
+                                        !isScratchOpen &&
+                                        activeTabId === tab.id;
+                                    const isLinkingSource =
+                                        linkingSourceId === tab.id;
+                                    const isPreview = isTabPreview(tab.id);
+                                    const dropMode =
+                                        tabDropTarget?.tabId === tab.id
+                                            ? tabDropTarget.mode
+                                            : null;
+
+                                    return (
+                                        <button
+                                            key={tab.id}
+                                            ref={(el) => {
+                                                tabRefs.current[tab.id] = el;
+                                            }}
+                                            draggable
+                                            onDragStart={(e) =>
+                                                handleTabDragStart(tab.id, e)
+                                            }
+                                            onDragOver={(e) =>
+                                                handleTabDragOver(tab, e)
+                                            }
+                                            onDrop={(e) =>
+                                                handleTabDrop(tab, e)
+                                            }
+                                            onDragEnd={handleTabDragEnd}
+                                            onDoubleClick={() => {
+                                                promoteTabToPermanent(tab.id);
+                                                if (tab.type === 'chapter') {
+                                                    openChapterSplitPreview(
+                                                        tab.id
+                                                    );
+                                                }
+                                            }}
+                                            className={`${styles.topTab} ${isActive ? styles.topTabActive : ''} ${isLinkingSource ? styles.topTabLinkingSource : ''} ${isPreview ? styles.topTabPreview : ''} ${
+                                                dropMode === 'before'
+                                                    ? styles.topTabInsertBefore
+                                                    : dropMode === 'after'
+                                                      ? styles.topTabInsertAfter
+                                                      : dropMode === 'merge'
+                                                        ? styles.topTabMergeHighlight
+                                                        : ''
+                                            }`}
+                                            onContextMenu={(e) =>
+                                                handleTabContextMenu(tab, e)
+                                            }
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setTileMenuState(null);
+                                                setIsScratchOpen(false);
+                                                if (linkingSourceId) {
+                                                    handleCompleteLink(tab.id);
+                                                } else {
+                                                    setActiveTabId(tab.id);
+                                                }
+                                            }}
+                                            title={
+                                                tab.type === 'chapter'
+                                                    ? `${tab.name} (Double-click to open Preview)`
+                                                    : isPreview
+                                                      ? 'Preview tab (Double-click to keep open)'
+                                                      : tab.name
+                                            }
+                                        >
+                                            {renderTabIcon(tab)}
+                                            <span
+                                                style={{
+                                                    fontStyle: isPreview
+                                                        ? 'italic'
+                                                        : 'normal',
+                                                }}
+                                            >
+                                                {tab.name}
+                                            </span>
+                                            <span
+                                                className={styles.tabCloseIcon}
+                                                onClick={(e) =>
+                                                    handleCloseTab(tab.id, e)
+                                                }
+                                            >
+                                                <IconX size={12} />
+                                            </span>
+                                        </button>
+                                    );
+                                }
+                            })}
+                        </div>
+
+                        <div className={styles.rightActionsGroup}>
                             <button
-                                className="skeleton-banner-close"
-                                onClick={() => setSkeletonMode(false)}
-                                title="Disable Skeleton Mode"
+                                className={styles.addBtn}
+                                onClick={() => {
+                                    setTileMenuState(null);
+                                    setActiveDialog('openFileDialog');
+                                }}
+                                title="Open File or Add Tab"
                             >
-                                &times;
+                                <IconPlus size={16} />
+                            </button>
+                            {activeTabObj && (
+                                <button
+                                    className={styles.addBtn}
+                                    onClick={(e) =>
+                                        handleOpenTileMenu(activeTabObj.id, e)
+                                    }
+                                    title="Tab Options"
+                                >
+                                    <IconDotsVertical size={16} />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Three-Dots Toolbar Menu */}
+                    {toolbarSplitMenu && (
+                        <div
+                            className={styles.tileDropdownMenu}
+                            style={{
+                                top: toolbarSplitMenu.y,
+                                left: toolbarSplitMenu.x,
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <button
+                                type="button"
+                                className={styles.tileDropdownItem}
+                                onClick={() => {
+                                    const targetId =
+                                        activeTabObj?.type === 'chapter'
+                                            ? activeTabObj.id
+                                            : null;
+                                    if (targetId) {
+                                        const currentSide =
+                                            chapterPreviewSidesRef.current[
+                                                targetId
+                                            ] ?? previewSide;
+                                        const nextSide =
+                                            currentSide === 'right'
+                                                ? 'left'
+                                                : 'right';
+                                        setSideForChapter(targetId, nextSide);
+                                        setChapterPreviewOpenMap((prev) => ({
+                                            ...prev,
+                                            [targetId]: true,
+                                        }));
+                                    }
+                                    setToolbarSplitMenu(null);
+                                }}
+                            >
+                                {previewSide === 'right' ? (
+                                    <IconLayoutSidebarLeftExpand size={15} />
+                                ) : (
+                                    <IconLayoutSidebarRightExpand size={15} />
+                                )}
+                                <span>
+                                    {previewSide === 'right'
+                                        ? 'Left Split'
+                                        : 'Right Split'}
+                                </span>
                             </button>
                         </div>
                     )}
+
+                    {/* Right-Click Context Menu */}
+                    {tileMenuState && (
+                        <div
+                            className={styles.tileDropdownMenu}
+                            style={{
+                                top: tileMenuState.y,
+                                left: tileMenuState.x,
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            {isMenuTabChapter && (
+                                <button
+                                    className={styles.tileDropdownItem}
+                                    onClick={() => {
+                                        const targetId =
+                                            tileMenuState.chapterId;
+                                        setTileMenuState(null);
+                                        if (isMenuTabInPreview) {
+                                            closeChapterSplitPreview(targetId);
+                                        } else {
+                                            openChapterSplitPreview(targetId);
+                                        }
+                                    }}
+                                >
+                                    <IconEye size={15} />
+                                    <span>
+                                        {isMenuTabInPreview
+                                            ? 'Close Preview'
+                                            : 'Add Preview'}
+                                    </span>
+                                </button>
+                            )}
+
+                            {canTileMenuTab && (
+                                <>
+                                    <button
+                                        className={styles.tileDropdownItem}
+                                        onClick={(e) =>
+                                            handleStartLinking(
+                                                tileMenuState.chapterId,
+                                                e
+                                            )
+                                        }
+                                    >
+                                        <IconLayoutColumns size={15} />
+                                        <span>Add Tile</span>
+                                    </button>
+                                    {getLinkedPartner(
+                                        tileMenuState.chapterId
+                                    ) && (
+                                        <button
+                                            className={styles.tileDropdownItem}
+                                            onClick={() =>
+                                                handleUnlinkChapter(
+                                                    tileMenuState.chapterId
+                                                )
+                                            }
+                                        >
+                                            <IconLinkOff size={15} />
+                                            <span>Unlink Tile</span>
+                                        </button>
+                                    )}
+                                    <div
+                                        className={styles.tileDropdownDivider}
+                                    />
+                                </>
+                            )}
+
+                            <button
+                                className={styles.tileDropdownItem}
+                                onClick={() =>
+                                    handleCloseTab(tileMenuState.chapterId)
+                                }
+                            >
+                                <IconX size={15} />
+                                <span>Close</span>
+                            </button>
+
+                            <button
+                                className={`${styles.tileDropdownItem} ${!hasRightTabs ? styles.tileDropdownItemDisabled : ''}`}
+                                disabled={!hasRightTabs}
+                                onClick={() =>
+                                    handleCloseRightTabs(
+                                        tileMenuState.chapterId
+                                    )
+                                }
+                            >
+                                <IconArrowBarToRight size={15} />
+                                <span>Close Right Tabs</span>
+                            </button>
+
+                            <button
+                                className={`${styles.tileDropdownItem} ${!hasLeftTabs ? styles.tileDropdownItemDisabled : ''}`}
+                                disabled={!hasLeftTabs}
+                                onClick={() =>
+                                    handleCloseLeftTabs(tileMenuState.chapterId)
+                                }
+                            >
+                                <IconArrowBarToLeft size={15} />
+                                <span>Close Left Tabs</span>
+                            </button>
+
+                            <div className={styles.tileDropdownDivider} />
+
+                            <button
+                                className={styles.tileDropdownItem}
+                                onClick={handleCloseAllTabs}
+                            >
+                                <IconTrash size={15} />
+                                <span>Close All Tabs</span>
+                            </button>
+                        </div>
+                    )}
+
                     <div
-                        className={`editor-container ${previewActive ? 'with-preview' : ''} ${
-                            previewActive &&
-                            (settings?.appearance?.previewPosition ??
-                                'right') === 'left'
-                                ? 'preview-left'
-                                : ''
-                        }`}
+                        ref={editorAreaRef}
+                        onDragOver={handleEditorDragOver}
+                        onDragLeave={handleEditorDragLeave}
+                        onDrop={handleEditorDrop}
+                        className={`editor-container ${styles.editorContainerRelative}`}
                     >
                         {renderEditor()}
+
+                        {activeDragId && editorDropZone && (
+                            <div
+                                className={`${styles.editorDropOverlay} ${
+                                    editorDropZone === 'left'
+                                        ? styles.editorDropLeft
+                                        : editorDropZone === 'right'
+                                          ? styles.editorDropRight
+                                          : styles.editorDropCenter
+                                }`}
+                            />
+                        )}
                     </div>
+
+                    {linkingSourceId && (
+                        <div
+                            className={styles.bottomLinkingToast}
+                            onClick={() => setLinkingSourceId(null)}
+                        >
+                            <span>
+                                Tile linking active: Click another tab (or any
+                                chapter/character/location in the left sidebar)
+                                to pair with{' '}
+                                <span className={styles.toastHighlight}>
+                                    {getLinkingSourceName(linkingSourceId)}
+                                </span>
+                            </span>
+                            <button
+                                className={styles.cancelLinkBtn}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setLinkingSourceId(null);
+                                }}
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    )}
                 </div>
+
                 <RightPanel>
                     <aside
                         className={`app-panel app-panel-right ${isChatCollapsed ? 'collapsed' : ''}`}
@@ -2939,12 +6290,11 @@ function App() {
                                                 : null;
                                         if (!chapter) return;
 
-                                        // Delete removed items (merge/replace modes)
                                         if (removedIds.length > 0) {
                                             for (const id of removedIds) {
                                                 const isScene =
                                                     storyScenes.some(
-                                                        (s) => s.id === id
+                                                        (s: any) => s.id === id
                                                     );
                                                 if (isScene) {
                                                     await rpc.request[
@@ -2956,9 +6306,9 @@ function App() {
                                                     ](id);
                                                 }
                                             }
-                                            setStoryScenes((prev) =>
+                                            setStoryScenes((prev: any) =>
                                                 prev.filter(
-                                                    (s) =>
+                                                    (s: any) =>
                                                         !removedIds.includes(
                                                             s.id
                                                         )
@@ -2974,15 +6324,14 @@ function App() {
                                             );
                                         }
 
-                                        // For replace mode: also delete ALL remaining chapter structure
                                         if (mode === 'replace') {
                                             const chapterSceneIds = storyScenes
                                                 .filter(
-                                                    (s) =>
+                                                    (s: any) =>
                                                         s.chapterId ===
                                                         chapter.id
                                                 )
-                                                .map((s) => s.id);
+                                                .map((s: any) => s.id);
                                             const chapterSeqIds = storySequences
                                                 .filter(
                                                     (s) =>
@@ -3000,9 +6349,9 @@ function App() {
                                                     'db:delete-story-sequence'
                                                 ](id);
                                             }
-                                            setStoryScenes((prev) =>
+                                            setStoryScenes((prev: any) =>
                                                 prev.filter(
-                                                    (s) =>
+                                                    (s: any) =>
                                                         !chapterSceneIds.includes(
                                                             s.id
                                                         )
@@ -3021,7 +6370,7 @@ function App() {
                                         const existingDisplayOrders = [
                                             ...storyScenes
                                                 .filter(
-                                                    (s) =>
+                                                    (s: any) =>
                                                         s.chapterId ===
                                                             chapter.id &&
                                                         !s.sequenceId &&
@@ -3029,7 +6378,9 @@ function App() {
                                                             s.id
                                                         )
                                                 )
-                                                .map((s) => s.displayOrder),
+                                                .map(
+                                                    (s: any) => s.displayOrder
+                                                ),
                                             ...storySequences
                                                 .filter(
                                                     (s) =>
@@ -3066,7 +6417,6 @@ function App() {
                                                   )
                                                 : sceneData.keyEvents || null;
 
-                                            // Merge mode: update existing if id provided
                                             if (
                                                 mode === 'merge' &&
                                                 sceneData.id
@@ -3097,7 +6447,7 @@ function App() {
                                                 });
                                                 const existing =
                                                     storyScenes.find(
-                                                        (s) =>
+                                                        (s: any) =>
                                                             s.id ===
                                                             sceneData.id
                                                     );
@@ -3164,7 +6514,6 @@ function App() {
                                         const createdSequences: StorySequence[] =
                                             [];
                                         for (const seqData of newSequences) {
-                                            // Merge mode: update existing if id provided
                                             if (
                                                 mode === 'merge' &&
                                                 seqData.id
@@ -3259,12 +6608,11 @@ function App() {
                                             }
                                         }
 
-                                        // Update state: for replace, replace entirely; otherwise append
                                         if (mode === 'replace') {
                                             setStoryScenes(createdScenes);
                                             setStorySequences(createdSequences);
                                         } else {
-                                            setStoryScenes((prev) => [
+                                            setStoryScenes((prev: any) => [
                                                 ...prev,
                                                 ...createdScenes,
                                             ]);
@@ -3288,10 +6636,7 @@ function App() {
                 wordCount={wordCount}
                 charCount={charCount}
                 fileType={getFileType()}
-                projectType={currentProject?.workType ?? null}
-                contentRating={currentProject?.contentRating ?? null}
-                primaryGenre={currentProject?.primaryGenre ?? null}
-                primaryTheme={currentProject?.primaryTheme ?? null}
+                projectSeries={currentProjectSeries}
             />
 
             {showProjectSelection && (
@@ -3350,6 +6695,7 @@ function App() {
                             isModified: false,
                         };
                         setOpenTabs((prev) => [...prev, newTab]);
+                        setIsScratchOpen(false);
                         setActiveTabId(newTab.id);
                         const content =
                             await rpc.request['file:read-content'](
@@ -3364,7 +6710,6 @@ function App() {
                     }}
                 />
             )}
-            {/* Bulk extraction dialog */}
             {extractDialogOpen && (
                 <BulkExtractDialog
                     open={extractDialogOpen}
@@ -3375,7 +6720,6 @@ function App() {
                 />
             )}
 
-            {/* Timeline dialog */}
             {showTimeline && currentProject && (
                 <TimelineDialog
                     open={showTimeline}
@@ -3384,6 +6728,12 @@ function App() {
                     tabs={openTabs}
                     onOpenEntity={(id, type) => {
                         handleOpenCompendiumEntry(id, type);
+                    }}
+                    onOpenChapter={(chapterId) => {
+                        const chapter = chapters.find(
+                            (c) => c.id === chapterId
+                        );
+                        if (chapter) void openChapterTab(chapter);
                     }}
                     manuscriptData={{
                         chapters: chapters,
@@ -3401,7 +6751,6 @@ function App() {
                 />
             )}
 
-            {/* Story Analysis panel */}
             {showAnalysis && currentProject && (
                 <div className="analysis-overlay">
                     <div className="analysis-panel">
@@ -3417,14 +6766,18 @@ function App() {
                         <PlotHolePanel
                             context={{
                                 chapters,
-                                timelineEvents: [],
+                                timelineItems: storyBeats,
                                 characters,
                                 locations,
                                 loreEntries,
                                 acts: storyActs,
                                 sequences: storySequences,
                                 plotThreads,
-                                storyBeats,
+                                storyBeats: storyBeats.filter(
+                                    (b) =>
+                                        b.eventType === 'story_beat' ||
+                                        !!b.beatType
+                                ),
                             }}
                             onNavigateChapter={(chapterId) => {
                                 const ch = chapters.find(
@@ -3437,7 +6790,6 @@ function App() {
                 </div>
             )}
 
-            {/* Single-entry template mapping dialog (for /create commands) */}
             {mappingDialogOpen && pendingCreateEntry && (
                 <TemplateFieldMappingDialog
                     open={mappingDialogOpen}
@@ -3457,4 +6809,5 @@ function App() {
         </>
     );
 }
+
 export default App;

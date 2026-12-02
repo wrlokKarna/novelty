@@ -48,7 +48,6 @@
     align-items: center;
     margin-top: 12px;
     padding: 0px 40px;
-    background-color: #222;
     background-color: #222324;
     color: #fff;
 }
@@ -79,4 +78,861 @@
 
 .flexSpaceBetween {
     justify-content: space-between;
+}
+
+/* SIDEBAR & TOOLBAR GLOBAL OVERRIDES */
+.leftSidebarNoScrollbar {
+    display: contents;
+}
+
+.leftSidebarNoScrollbar :global(*) {
+    scrollbar-width: thin;
+    -ms-overflow-style: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.leftSidebarNoScrollbar :global(input),
+.leftSidebarNoScrollbar :global(textarea),
+.leftSidebarNoScrollbar :global([contenteditable='true']) {
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.leftSidebarNoScrollbar :global(*::-webkit-scrollbar) {
+    display: none;
+    width: 0;
+    height: 0;
+    background: transparent;
+}
+
+:global(.sidebar-item-preview-italic),
+:global(.sidebar-item-preview-italic *) {
+    font-style: italic;
+}
+
+/* Hide the three-dots button on the RichTextEditor toolbar */
+:global(.app-editor) button:has(:global(.tabler-icon-dots-vertical)) {
+    display: none;
+}
+
+/* TAB BAR & TILE LINKING STYLES */
+.topContainer {
+    width: auto;
+    margin: 0 14px;
+    height: 36px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: transparent;
+    border-bottom: 1px solid #222225;
+    padding: 4px 0;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 20;
+    overflow: hidden;
+}
+
+.scratchTabBtn {
+    padding: 5px 8px;
+    flex-shrink: 0;
+}
+
+.topBarDivider {
+    width: 1px;
+    height: 16px;
+    background-color: #26262a;
+    margin: 0 4px 0 6px;
+    flex-shrink: 0;
+}
+
+.tabsGroupDiv {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-left: 6px;
+    padding-right: 14px;
+    scrollbar-width: none;
+}
+
+.tabsGroupDiv::-webkit-scrollbar {
+    display: none;
+}
+
+.rightActionsGroup {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    flex-shrink: 0;
+    background-color: transparent;
+    position: relative;
+}
+
+.tabPairWrapper {
+    display: flex;
+    align-items: center;
+    background: #161b22;
+    border: 1px solid #2b7de9;
+    border-radius: 7px;
+    padding: 2px 4px;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.pairIconContainer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    color: #2b7de9;
+    cursor: pointer;
+}
+
+.topTab {
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+    background: transparent;
+    color: #8e8e93;
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+    flex-shrink: 0;
+    user-select: none;
+}
+
+.topTab:hover {
+    background-color: #1c1c1f;
+    color: #e5e5e7;
+}
+
+.topTabActive {
+    background-color: #252528;
+    color: #ffffff;
+}
+
+.topTabPreview {
+    font-style: italic;
+}
+
+.topTabInsertBefore::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    top: 2px;
+    bottom: 2px;
+    width: 3px;
+    background-color: #2b7de9;
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(43, 125, 233, 0.95);
+    z-index: 30;
+    pointer-events: none;
+}
+
+.topTabInsertAfter::after {
+    content: '';
+    position: absolute;
+    right: -5px;
+    top: 2px;
+    bottom: 2px;
+    width: 3px;
+    background-color: #2b7de9;
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(43, 125, 233, 0.95);
+    z-index: 30;
+    pointer-events: none;
+}
+
+.topTabMergeHighlight {
+    background-color: rgba(43, 125, 233, 0.22);
+    border: 1px solid #2b7de9;
+    color: #ffffff;
+    box-shadow: 0 0 8px rgba(43, 125, 233, 0.45);
+}
+
+.topTabPairedActive {
+    background-color: rgba(43, 125, 233, 0.14);
+    border: 1px solid #2b7de9;
+    color: #5294ff;
+}
+
+.topTabPairedActive .tabIcon {
+    color: #5294ff;
+    opacity: 1;
+}
+
+.topTabLinkingSource {
+    border: 1px dashed #2b7de9;
+    background-color: rgba(43, 125, 233, 0.12);
+    color: #ffffff;
+}
+
+.tabIcon {
+    margin-right: 6px;
+    opacity: 0.75;
+    flex-shrink: 0;
+}
+
+.tabCloseIcon {
+    margin-left: 6px;
+    opacity: 0;
+    pointer-events: none;
+    border-radius: 4px;
+    padding: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        opacity 0.12s ease,
+        background-color 0.12s ease;
+}
+
+.topTab:hover .tabCloseIcon,
+.topTabActive .tabCloseIcon,
+.topTabPairedActive .tabCloseIcon,
+.topTabPreview .tabCloseIcon {
+    opacity: 0.75;
+    pointer-events: auto;
+}
+
+.tabCloseIcon:hover {
+    opacity: 1;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.addBtn {
+    border: none;
+    border-radius: 6px;
+    padding: 6px;
+    cursor: pointer;
+    background: transparent;
+    color: #8e8e93;
+    outline: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+
+.addBtn:hover {
+    background: #252528;
+    color: #ffffff;
+}
+
+/* Custom Context Dropdown Menu */
+.tileDropdownMenu {
+    position: fixed;
+    background: #1a1a1e;
+    border: 1px solid #2e2e34;
+    border-radius: 8px;
+    padding: 4px;
+    min-width: 175px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tileDropdownItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #e5e5e7;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s ease;
+}
+
+.tileDropdownItem:hover:not(:disabled) {
+    background: #2b7de9;
+    color: #ffffff;
+}
+
+.tileDropdownItemDisabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.tileDropdownDivider {
+    height: 1px;
+    background: #2a2a30;
+    margin: 3px 0;
+}
+
+/* Drag-to-Editor Split / Full-Screen Drop Zone Overlay */
+.editorContainerRelative {
+    position: relative;
+}
+
+.editorDropOverlay {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    background: rgba(43, 125, 233, 0.14);
+    border: 2px dashed #2b7de9;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 50;
+    transition: all 0.12s ease;
+}
+
+.editorDropLeft {
+    left: 14px;
+    width: calc(50% - 18px);
+}
+
+.editorDropRight {
+    right: 14px;
+    width: calc(50% - 18px);
+}
+
+.editorDropCenter {
+    left: 14px;
+    right: 14px;
+}
+
+.editorDropLabel {
+    background: #131d2b;
+    border: 1px solid #2b7de9;
+    color: #ffffff;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+/* Bottom Floating Notification Toast */
+.bottomLinkingToast {
+    position: fixed;
+    bottom: 36px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #131d2b;
+    border: 1px solid #2b7de9;
+    padding: 10px 18px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 13px;
+    color: #8bb8f8;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.75);
+    z-index: 2500;
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.toastHighlight {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.cancelLinkBtn {
+    background: #1e1e22;
+    border: 1px solid #3a3a40;
+    color: #e5e5e7;
+    padding: 4px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: background 0.15s ease;
+}
+
+.cancelLinkBtn:hover {
+    background: #2c2c32;
+    color: #ffffff;
+}
+
+/* Side-by-Side Tile Workspace */
+.tabContentContainer {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    background-color: transparent;
+}
+
+.standardEditorScroll {
+    flex: 1;
+    overflow-y: auto;
+    width: 100%;
+    height: 100%;
+}
+
+.workspace {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    gap: 0px;
+    height: 100%;
+    padding: 10px 14px;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Draggable Resizer Divider */
+.tileResizeDivider {
+    width: 8px;
+    height: 100%;
+    cursor: col-resize;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    z-index: 15;
+    flex-shrink: 0;
+    background: transparent;
+    transition: background 0.15s ease;
+}
+
+.tileResizeDivider::after {
+    content: '';
+    width: 2px;
+    height: 100%;
+    background: #26262a;
+    transition: background 0.15s ease;
+}
+
+.tileResizeDivider:hover::after,
+.tileResizeDividerActive::after {
+    background: #2b7de9;
+    width: 3px;
+}
+
+.hoverUnlinkBtn {
+    display: none;
+    position: absolute;
+    background: #1e1e22;
+    border: 1px solid #2b7de9;
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: 16px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+    z-index: 20;
+}
+
+.leftPane {
+    min-width: 40%;
+    max-width: 60%;
+    background: #141416;
+    border: 1px solid #26262a;
+    border-right: none;
+    border-top-right-radius: 0px;
+    border-bottom-right-radius: 0px;
+    border-top-left-radius: 8px;
+    border-bottom-left-radius: 8px;
+    padding: 0 18px 14px 18px;
+    color: #e5e5e7;
+    box-sizing: border-box;
+    height: 100%;
+    overflow-y: auto;
+}
+
+.rightPane {
+    min-width: 40%;
+    max-width: 60%;
+    flex: 1;
+    background: #121214;
+    border: 1px solid #26262a;
+    border-left: none;
+    border-top-left-radius: 0px;
+    border-bottom-left-radius: 0px;
+    border-top-right-radius: 8px;
+    border-bottom-right-radius: 8px;
+    padding: 0 18px 14px 18px;
+    color: #e5e5e7;
+    box-sizing: border-box;
+    height: 100%;
+    overflow-y: auto;
+}
+
+/* Full-width Single Chapter Pane Shell (when Preview is closed) */
+.singleChapterPaneShell {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    background: #141416;
+    border: 1px solid #26262a;
+    border-radius: 8px;
+    padding: 0 18px 14px 18px;
+    color: #e5e5e7;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Split Editor Flex Column Shell so Top Bar is Permanently Pinned */
+.splitEditorPaneShell {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    background: #141416;
+}
+
+.splitEditorScrollBody {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-top: 8px;
+}
+
+.paneHeaderRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-top: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #26262a;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background-color: #141416;
+}
+
+.paneHeaderActions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.paneHeaderActionBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.paneTitleBadge {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #2b7de9;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.paneTitleBadgeInput {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    color: #e5e5e7;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 1px 2px;
+    outline: none;
+    box-shadow: none;
+}
+
+.paneUnlinkSmallBtn {
+    display: none;
+    background: #1e1e22;
+    border: 1px solid #323238;
+    color: #98989f;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.paneUnlinkSmallBtn:hover {
+    color: #ffffff;
+    border-color: #2b7de9;
+}
+
+/* PINNED UNIFIED SPLIT EDITOR & PREVIEW HEADER BARS (BORDER LINE MERGED WITH UNDERLINE) */
+.unifiedSplitHeaderRow {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 36px;
+    padding: 12px 2px 0 2px;
+    margin-bottom: 0;
+    border-bottom: 1px solid #26262a;
+    background-color: #141416;
+    flex-shrink: 0;
+    z-index: 25;
+}
+
+.chapterPrefixLabel {
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 600;
+    color: #2b7de9;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+}
+
+.inlineChapterTitleWrapper {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    flex-shrink: 0;
+    padding-bottom: 8px;
+}
+
+.inlineChapterTitleInput {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    color: #e5e5e7;
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 600;
+    padding: 2px 2px 1px 2px;
+    margin: 0;
+    vertical-align: middle;
+    max-width: 140px;
+    outline: none;
+    box-shadow: none;
+    transition:
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.inlineChapterTitleInput:hover {
+    border-bottom-color: #3a3a42;
+    color: #ffffff;
+}
+
+.inlineChapterTitleInput:focus {
+    border-bottom-color: #2b7de9;
+    color: #ffffff;
+}
+
+/* Centered Formatting Buttons Slot (Stays in the middle on wide panes; wraps cleanly on narrow panes) */
+.inlineToolbarSlot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-bottom: 8px;
+}
+
+.hoistedFormatCluster {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+.splitRightActionCluster {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    padding-bottom: 6px;
+}
+
+/* Icon-only active color (blue icon, NO blue box/border) */
+.headerIconToggleBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    box-shadow: none;
+    color: #8e8e93;
+    cursor: pointer;
+    transition: color 0.14s ease;
+}
+
+.headerIconToggleBtn:hover {
+    color: #e5e5e7;
+    background: transparent;
+}
+
+.headerIconToggleBtnActive {
+    color: #2b7de9;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+/* Larger Preview Header Icons matching the Skeleton/Editor Icon Size */
+.previewHeaderIconBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    box-shadow: none;
+    color: #98989f;
+    cursor: pointer;
+    transition:
+        color 0.14s ease,
+        background-color 0.14s ease;
+}
+
+.previewHeaderIconBtn:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Hide lower plate formatting toolbar in single, preview-split, AND linked-tile chapter panes */
+.splitEditorCompact :global(.plate-formatting-toolbar),
+.splitEditorCompact :global(.editor-toolbar),
+.splitEditorCompact :global(.rich-text-toolbar),
+.splitEditorCompact :global(.ProseMirror-menubar),
+.splitEditorCompact :global([role='toolbar']),
+.leftPane :global(.plate-formatting-toolbar),
+.leftPane :global(.editor-toolbar),
+.leftPane :global(.rich-text-toolbar),
+.leftPane :global(.ProseMirror-menubar),
+.leftPane :global([role='toolbar']),
+.rightPane :global(.plate-formatting-toolbar),
+.rightPane :global(.editor-toolbar),
+.rightPane :global(.rich-text-toolbar),
+.rightPane :global(.ProseMirror-menubar),
+.rightPane :global([role='toolbar']) {
+    display: none;
+}
+
+/* PREVIEW PANE SHELL & UNDERLINE MERGED DIRECTLY INTO HEADER BORDER LINE */
+.previewPaneShell {
+    background-color: #141416;
+    border-color: #26262a;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.previewPaneFullscreen {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 8px;
+    border-left: 1px solid #26262a;
+}
+
+.previewRoot {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: none;
+    border-left: none;
+    box-shadow: none;
+    background-color: #141416;
+    color: #e5e5e7;
+    box-sizing: border-box;
+}
+
+.previewCenterTabsGroup {
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 18px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.previewUnderlineTab {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    outline: none;
+    border-bottom: 2px solid transparent;
+    padding: 4px 2px 8px 2px;
+    margin-bottom: -1px;
+    font-size: 12.5px;
+    line-height: 1.2;
+    font-weight: 600;
+    color: #8e8e93;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 240px;
+    transition:
+        color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.previewUnderlineTab:hover {
+    color: #e5e5e7;
+}
+
+.previewUnderlineTabActive {
+    color: #ffffff;
+    border-bottom: 2px solid #2b7de9;
+}
+
+.previewReadingSurface,
+.previewReadingSurface :global(.book-reader),
+.previewReadingSurface :global(.book-reader-chapter),
+.previewReadingSurface :global(.empty-editor) {
+    flex: 1;
+    overflow-y: auto;
+    background-color: #141416;
+    color: #e5e5e7;
+    border-radius: 0 0 6px 6px;
 }

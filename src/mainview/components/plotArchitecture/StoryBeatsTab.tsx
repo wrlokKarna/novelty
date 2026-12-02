@@ -1,0 +1,331 @@
+﻿import { useState } from 'react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
+import AddAccordion from '@/mainview/ui/primitives/AddAccordion';
+import CustomSelect from '@/mainview/ui/primitives/CustomSelect';
+import ThreadsAddAccordion from '@/mainview/ui/wrappers/ThreadsAddAccordion';
+import styles from '../PlotArchitectureView.module.css';
+import BeatDescriptionMentionInput from './BeatDescriptionMentionInput';
+import { BEAT_TYPES } from './constants';
+import { usePlotArchitectureContext } from './usePlotArchitecture';
+
+const EVENT_TYPES = [
+    'story_beat',
+    'milestone',
+    'chapter',
+    'character',
+    'location',
+    'organization',
+    'item',
+    'lore',
+];
+
+function dateOrderFromInput(date: string): number | null {
+    if (!date) return null;
+    const d = new Date(`${date}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return null;
+    const base = new Date('2000-01-01T00:00:00Z');
+    return Math.floor((d.getTime() - base.getTime()) / 86400000);
+}
+
+function SingleSelectAccordion({
+    value,
+    options,
+    onChange,
+    addLabel,
+    title,
+}: {
+    value: string;
+    options: readonly string[];
+    onChange: (value: string) => void;
+    addLabel: string;
+    title?: string;
+}) {
+    const [open, setOpen] = useState(false);
+    const current = options.includes(value) ? value : value || options[0] || '';
+
+    return (
+        <div title={title}>
+            <AddAccordion
+                open={open}
+                onOpenChange={setOpen}
+                addLabel={addLabel}
+                showAddBtn={options.length > 0}
+                header={
+                    <button
+                        type="button"
+                        className={`${styles['beat-select-pill']} ${styles['beat-select-pill-active']}`}
+                        onClick={() => setOpen((prev) => !prev)}
+                    >
+                        {current.replace(/-/g, ' ') || 'Select'}
+                    </button>
+                }
+                body={
+                    <div className={styles['beat-select-options']}>
+                        {options.map((opt) => (
+                            <button
+                                key={opt}
+                                type="button"
+                                className={`${styles['beat-select-pill']} ${
+                                    opt === current
+                                        ? styles['beat-select-pill-active']
+                                        : ''
+                                }`}
+                                onClick={() => {
+                                    onChange(opt);
+                                    setOpen(false);
+                                }}
+                            >
+                                {opt.replace(/-/g, ' ')}
+                            </button>
+                        ))}
+                    </div>
+                }
+            />
+        </div>
+    );
+}
+
+export function StoryBeatsTab() {
+    const {
+        storyBeats,
+        plotThreads,
+        chapters,
+        effectiveCharacters,
+        effectiveLocations,
+        effectiveOrganizations,
+        effectiveItems,
+        effectiveLore,
+        pendingEntities,
+        knownCategoryMap,
+        handleRegisterPending,
+        handleRegisterKnownCategory,
+        handleRemovePending,
+        handleCreateAndOpenEntity,
+        handleUpdateBeat,
+        handlePatchBeat,
+        handleDeleteBeat,
+        handleAddStoryBeat,
+        onNavigateChapter,
+        onSelectCharacter,
+        onSelectLocation,
+        onSelectCategory,
+        onSelectSidebarChapter,
+        onSelectSidebarEntity,
+    } = usePlotArchitectureContext();
+
+    const beatTypeOptions = BEAT_TYPES.map((bt) => ({
+        value: bt,
+        label: bt.replace(/-/g, ' '),
+    }));
+
+    return (
+        <div className={styles['beats-list']}>
+            {storyBeats.length === 0 && (
+                <div className={styles['empty-state']}>
+                    No story beats defined. Add structural beats like "Inciting
+                    Incident" or "Midpoint".
+                </div>
+            )}
+            {storyBeats.map((beat) => (
+                <div
+                    key={beat.id}
+                    className={styles['beat-card']}
+                    style={{ overflow: 'visible' }}
+                >
+                    <div className={styles['beat-header']}>
+                        <CustomSelect
+                            value={beat.beatType}
+                            options={beatTypeOptions}
+                            onChange={(val) =>
+                                handleUpdateBeat(beat.id, 'beatType', val)
+                            }
+                            triggerClassName={styles['beat-type-select']}
+                            title="Beat type"
+                        />
+
+                        <input
+                            className={styles['beat-title-input']}
+                            value={beat.title}
+                            onChange={(e) =>
+                                handleUpdateBeat(
+                                    beat.id,
+                                    'title',
+                                    e.target.value
+                                )
+                            }
+                        />
+
+                        <label className={styles['beat-multiuse-label']}>
+                            <input
+                                type="checkbox"
+                                checked={!!beat.isMultiUse}
+                                onChange={(e) =>
+                                    handlePatchBeat(beat.id, {
+                                        isMultiUse: e.target.checked,
+                                    })
+                                }
+                            />
+                            Multi-use
+                        </label>
+
+                        <button
+                            className={`${styles['icon-btn']} ${styles['icon-btn-sm']} ${styles['delete-beat-btn']}`}
+                            onClick={() => handleDeleteBeat(beat.id)}
+                        >
+                            <IconTrash size={14} />
+                        </button>
+                    </div>
+
+                    <div className={styles['beat-meta-row']}>
+                        <input
+                            type="date"
+                            className={styles['beat-date-input']}
+                            value={beat.inStoryDate || ''}
+                            onChange={(e) => {
+                                const inStoryDate = e.target.value || null;
+                                const dateOrder = dateOrderFromInput(
+                                    e.target.value
+                                );
+                                const patch: Partial<{
+                                    inStoryDate: string | null;
+                                    dateOrder: number;
+                                    endInStoryDate: string | null;
+                                    endDateOrder: number | null;
+                                }> = { inStoryDate };
+                                if (dateOrder !== null)
+                                    patch.dateOrder = dateOrder;
+                                if (
+                                    beat.endDateOrder != null &&
+                                    dateOrder !== null &&
+                                    beat.endDateOrder < dateOrder
+                                ) {
+                                    patch.endDateOrder = dateOrder;
+                                    patch.endInStoryDate = inStoryDate;
+                                }
+                                handlePatchBeat(beat.id, patch);
+                            }}
+                            title="Start date"
+                        />
+                        <input
+                            type="number"
+                            className={styles['beat-order-input']}
+                            value={beat.dateOrder ?? 0}
+                            onChange={(e) =>
+                                handleUpdateBeat(
+                                    beat.id,
+                                    'dateOrder',
+                                    Number(e.target.value) || 0
+                                )
+                            }
+                            title="Start order"
+                        />
+                        <input
+                            type="date"
+                            className={styles['beat-date-input']}
+                            value={beat.endInStoryDate || ''}
+                            onChange={(e) => {
+                                const endInStoryDate = e.target.value || null;
+                                const endDateOrder = dateOrderFromInput(
+                                    e.target.value
+                                );
+                                const patch: Partial<{
+                                    inStoryDate: string | null;
+                                    dateOrder: number;
+                                    endInStoryDate: string | null;
+                                    endDateOrder: number | null;
+                                }> = {
+                                    endInStoryDate,
+                                    endDateOrder,
+                                };
+                                if (
+                                    endDateOrder != null &&
+                                    endDateOrder < (beat.dateOrder ?? 0)
+                                ) {
+                                    patch.dateOrder = endDateOrder;
+                                    patch.inStoryDate = endInStoryDate;
+                                }
+                                handlePatchBeat(beat.id, patch);
+                            }}
+                            title="End date"
+                        />
+                        <input
+                            type="number"
+                            className={styles['beat-order-input']}
+                            value={beat.endDateOrder ?? ''}
+                            onChange={(e) =>
+                                handleUpdateBeat(
+                                    beat.id,
+                                    'endDateOrder',
+                                    e.target.value === ''
+                                        ? null
+                                        : Number(e.target.value) || 0
+                                )
+                            }
+                            title="End order"
+                        />
+                        <SingleSelectAccordion
+                            value={beat.eventType || 'story_beat'}
+                            options={EVENT_TYPES}
+                            onChange={(val) =>
+                                handleUpdateBeat(beat.id, 'eventType', val)
+                            }
+                            addLabel="event"
+                            title="Event type"
+                        />
+                    </div>
+
+                    <BeatDescriptionMentionInput
+                        value={beat.description || ''}
+                        onChange={(newVal) =>
+                            handleUpdateBeat(beat.id, 'description', newVal)
+                        }
+                        characters={effectiveCharacters}
+                        locations={effectiveLocations}
+                        organizations={effectiveOrganizations}
+                        items={effectiveItems}
+                        lore={effectiveLore}
+                        pendingEntities={pendingEntities}
+                        knownCategoryMap={knownCategoryMap}
+                        onRegisterPending={handleRegisterPending}
+                        onRegisterKnownCategory={handleRegisterKnownCategory}
+                        onRemovePending={handleRemovePending}
+                        onCreateAndOpenEntity={handleCreateAndOpenEntity}
+                        onNavigateChapter={onNavigateChapter}
+                        onSelectCharacter={onSelectCharacter}
+                        onSelectLocation={onSelectLocation}
+                        onSelectCategory={onSelectCategory}
+                        onSelectSidebarChapter={onSelectSidebarChapter}
+                        onSelectSidebarEntity={onSelectSidebarEntity}
+                        placeholder="Description... (Type @ to mention)"
+                    />
+
+                    <div className={styles['beat-threads-row']}>
+                        <ThreadsAddAccordion
+                            beatId={beat.id}
+                            threads={plotThreads}
+                        />
+                    </div>
+                    <div className={styles['beat-chapter']}>
+                        {beat.chapterId ? (
+                            <span>
+                                Assigned to:{' '}
+                                {chapters.find((c) => c.id === beat.chapterId)
+                                    ?.title || 'Unknown'}
+                            </span>
+                        ) : (
+                            <span className={styles['unassigned']}>
+                                Not assigned to a chapter
+                            </span>
+                        )}
+                    </div>
+                </div>
+            ))}
+            <button
+                className={styles['add-beat-btn']}
+                onClick={handleAddStoryBeat}
+            >
+                <IconPlus size={16} /> Add Story Beat
+            </button>
+        </div>
+    );
+}

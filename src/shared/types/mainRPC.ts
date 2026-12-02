@@ -1,19 +1,18 @@
-import type { ProcessAiPromptParams } from '../../bun/temp/mainMCP';
-
 import type {
-    Project,
-    NewProject,
-    StoryAct,
-    NewStoryAct,
-    StorySequence,
-    NewStorySequence,
     Asset,
-    NewAsset,
     Item,
-    NewItem,
     Location,
+    NewAsset,
+    NewItem,
     NewLocation,
+    NewProject,
+    NewStoryAct,
+    NewStorySequence,
+    Project,
+    StoryAct,
+    StorySequence,
 } from '.';
+import type { ProcessAiPromptParams } from '../../bun/temp/mainMCP';
 import type {
     Agent,
     AgentRun,
@@ -44,13 +43,13 @@ import type {
     Organization,
 } from './project/compendium';
 import type {
-    PlotThread,
-    NewPlotThread,
     ChapterPlotThread,
-    NewStoryScene,
-    StoryScene,
+    NewPlotThread,
     NewStoryBeat,
+    NewStoryScene,
+    PlotThread,
     StoryBeat,
+    StoryScene,
 } from './project/manuscript';
 import type { ContextSource, Settings } from './project/settings';
 import type {
@@ -59,10 +58,10 @@ import type {
     ResolvedTemplateInfo,
     TemplateLayout,
 } from './project/templates';
-import type { NewTimelineEvent, TimelineEvent } from './project/timeline';
+import type { } from './project/timeline';
 import type {
-    Series,
     NewSeries,
+    Series,
     SeriesTemplate,
     SeriesTemplateInput,
 } from './series';
@@ -76,6 +75,17 @@ export type SelectorSchema = {
             'window-state-changed': boolean;
         };
         requests: {
+            'get-os': {
+                params: void;
+                response:
+                | 'aix'
+                | 'darwin'
+                | 'freebsd'
+                | 'linux'
+                | 'openbsd'
+                | 'sunos'
+                | 'win32';
+            };
             'window:is-maximized': { params: void; response: boolean };
             'select-project': { params: string; response: void };
             'open-projects': { params: void; response: void };
@@ -170,6 +180,10 @@ export type SelectorSchema = {
             'db:create-message': {
                 params: NewChatMessage;
                 response: ChatMessage;
+            };
+            'db:update-message': {
+                params: { id: string; data: Partial<NewChatMessage> };
+                response: ChatMessage | undefined;
             };
             'db:get-agents': { params: void; response: Agent[] };
             'db:get-agent': { params: string; response: Agent | undefined };
@@ -288,10 +302,7 @@ export type SelectorSchema = {
                 params: string;
                 response: string | null;
             };
-            'db:get-chapter-by-id': {
-                params: string;
-                response: Chapter | undefined;
-            };
+
             'file:read-content': {
                 params: string;
                 response: string | null;
@@ -351,24 +362,7 @@ export type SelectorSchema = {
                 params: { projectId: string; baseType: CompendiumCategory };
                 response: ResolvedTemplateInfo;
             };
-            'db:get-timeline-events': {
-                params: string;
-                response: TimelineEvent[];
-            };
-            'db:get-timeline-event': {
-                params: string;
-                response: TimelineEvent | undefined;
-            };
-            'db:create-timeline-event': {
-                params: NewTimelineEvent;
-                response: TimelineEvent;
-            };
-            'db:update-timeline-event': {
-                params: { id: string; data: Partial<NewTimelineEvent> };
-                response: TimelineEvent | undefined;
-            };
-            'db:delete-timeline-event': { params: string; response: void };
-            'db:auto-generate-timeline-events': {
+            'db:auto-generate-story-beats': {
                 params: string;
                 response: number;
             };
