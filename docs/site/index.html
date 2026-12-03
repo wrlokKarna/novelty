@@ -35,37 +35,81 @@
                     <a href="#quickstart">Quick Start</a>
                     <a href="#configuration">Configuration</a>
                     <a href="#troubleshooting">Troubleshooting</a>
+
                     <a
                         id="repo-link"
                         href="https://github.com/wrlokKarna/novelty"
                         target="_blank"
                         rel="noopener"
-                        >GitHub</a
+                        ><svg
+                            width="28"
+                            height="26"
+                            viewBox="0 0 98 96"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <g clip-path="url(#clip0_730_27126)">
+                                <path
+                                    d="M41.4395 69.3848C28.8066 67.8535 19.9062 58.7617 19.9062 46.9902C19.9062 42.2051 21.6289 37.0371 24.5 33.5918C23.2559 30.4336 23.4473 23.7344 24.8828 20.959C28.7109 20.4805 33.8789 22.4902 36.9414 25.2656C40.5781 24.1172 44.4062 23.543 49.0957 23.543C53.7852 23.543 57.6133 24.1172 61.0586 25.1699C64.0254 22.4902 69.2891 20.4805 73.1172 20.959C74.457 23.543 74.6484 30.2422 73.4043 33.4961C76.4668 37.1328 78.0937 42.0137 78.0937 46.9902C78.0937 58.7617 69.1934 67.6621 56.3691 69.2891C59.623 71.3945 61.8242 75.9883 61.8242 81.252L61.8242 91.2051C61.8242 94.0762 64.2168 95.7031 67.0879 94.5547C84.4102 87.9512 98 70.6289 98 49.1914C98 22.1074 75.9883 6.69539e-07 48.9043 4.309e-07C21.8203 1.92261e-07 -1.9479e-07 22.1074 -4.3343e-07 49.1914C-6.20631e-07 70.4375 13.4941 88.0469 31.6777 94.6504C34.2617 95.6074 36.75 93.8848 36.75 91.3008L36.75 83.6445C35.4102 84.2188 33.6875 84.6016 32.1562 84.6016C25.8398 84.6016 22.1074 81.1563 19.4277 74.7441C18.375 72.1602 17.2266 70.6289 15.0254 70.3418C13.877 70.2461 13.4941 69.7676 13.4941 69.1934C13.4941 68.0449 15.4082 67.1836 17.3223 67.1836C20.0977 67.1836 22.4902 68.9063 24.9785 72.4473C26.8926 75.2227 28.9023 76.4668 31.2949 76.4668C33.6875 76.4668 35.2187 75.6055 37.4199 73.4043C39.0469 71.7773 40.291 70.3418 41.4395 69.3848Z"
+                                    fill="light-dark(black, white)"
+                                />
+                            </g>
+                            <defs>
+                                <clipPath id="clip0_730_27126">
+                                    <rect width="98" height="96" fill="white" />
+                                </clipPath>
+                            </defs>
+                        </svg>
+                    </a>
+                    <a
+                        href="https://www.patreon.com"
+                        target="_blank"
+                        rel="noopener"
+                        >Patreon</a
                     >
                 </nav>
             </div>
         </header>
 
         <section class="hero">
-            <h1>Novelty Desktop</h1>
-            <p>
-                Download automated Canary builds or check for Stable releases
-                for Windows, macOS, and Linux, and browse the setup and usage
-                documentation.
-            </p>
-            <div class="hero-actions">
-                <a class="btn btn-primary" href="#downloads"
-                    >Download Canary Build</a
-                >
-                <a class="btn" href="#downloads">Stable Channel</a>
-                <a
-                    class="btn"
-                    id="all-releases-btn"
-                    href="https://github.com/wrlokKarna/novelty/releases"
-                    target="_blank"
-                    rel="noopener"
-                    >All GitHub Releases</a
-                >
+            <div class="hero-inner">
+                <div class="hero-content">
+                    <h1>Novelty Desktop</h1>
+                    <p>
+                        Download Stable releases or try the latest automated
+                        Canary builds for Windows, macOS, and Linux, and browse
+                        the setup and usage documentation.
+                    </p>
+                    <div class="hero-actions">
+                        <div class="hero-btn-row">
+                            <a class="btn btn-primary" href="#downloads"
+                                >Stable Channel</a
+                            >
+                            <a
+                                class="btn"
+                                id="hero-canary-btn"
+                                href="#downloads"
+                                >Canary Build</a
+                            >
+                        </div>
+                        <a
+                            class="hero-text-link external-text-link"
+                            id="all-releases-btn"
+                            href="https://github.com/wrlokKarna/novelty/releases"
+                            target="_blank"
+                            rel="noopener"
+                            >All GitHub Releases</a
+                        >
+                    </div>
+                </div>
+
+                <div class="hero-media">
+                    <img
+                        src="./assets/app-preview.png"
+                        alt="Novelty Desktop application interface"
+                        class="hero-screenshot"
+                    />
+                </div>
             </div>
         </section>
 
@@ -85,103 +129,115 @@
                 <section id="downloads">
                     <h2>Downloads</h2>
                     <p>
-                        Canary builds are packaged automatically from the
-                        <code>canary</code> branch and published to GitHub
-                        Releases. Stable releases are only linked once a
-                        non-prerelease stable build with downloadable assets is
-                        published.
+                        Stable releases are the recommended default. Automated
+                        Canary builds from the <code>canary</code> branch are
+                        also available via the text link below each download
+                        button.
                     </p>
 
                     <div class="download-grid">
-                        <div class="card">
+                        <div class="card" id="card-windows">
                             <div>
-                                <h3>Windows</h3>
+                                <div class="os-header">
+                                    <h3>Windows</h3>
+                                    <span class="os-tag">Detected OS</span>
+                                </div>
                                 <p>
                                     Packaged archive containing the Windows
                                     <code>.exe</code> application bundle.
                                 </p>
                             </div>
                             <div class="card-actions">
-                                <div class="channel-label">Canary</div>
                                 <a
-                                    class="btn btn-primary"
-                                    id="dl-canary-windows"
-                                    href="https://github.com/wrlokKarna/novelty/releases"
-                                    target="_blank"
-                                    rel="noopener"
-                                    >Download Canary Build</a
-                                >
-                                <div class="channel-label">Stable</div>
-                                <a
-                                    class="btn btn-secondary"
+                                    class="btn"
                                     id="dl-stable-windows"
                                     href="./unavailable.html?platform=Windows"
                                     >Download Stable Build</a
                                 >
+                                <a
+                                    class="canary-text-link"
+                                    id="dl-canary-windows"
+                                    href="https://github.com/wrlokKarna/novelty/releases"
+                                    target="_blank"
+                                    rel="noopener"
+                                    ><span>Download Canary Build</span>
+                                </a>
                             </div>
                         </div>
 
-                        <div class="card">
+                        <div class="card" id="card-macos">
                             <div>
-                                <h3>macOS</h3>
+                                <div class="os-header">
+                                    <h3>macOS</h3>
+                                    <span class="os-tag">Detected OS</span>
+                                </div>
                                 <p>
-                                    Packaged macOS Canary bundle built on
+                                    Packaged macOS application bundle built on
                                     <code>macos-latest</code>.
                                 </p>
                             </div>
                             <div class="card-actions">
-                                <div class="channel-label">Canary</div>
                                 <a
                                     class="btn"
-                                    id="dl-canary-macos"
-                                    href="https://github.com/wrlokKarna/novelty/releases"
-                                    target="_blank"
-                                    rel="noopener"
-                                    >Download Canary Build</a
-                                >
-                                <div class="channel-label">Stable</div>
-                                <a
-                                    class="btn btn-secondary"
                                     id="dl-stable-macos"
                                     href="./unavailable.html?platform=macOS"
                                     >Download Stable Build</a
                                 >
+                                <a
+                                    class="canary-text-link"
+                                    id="dl-canary-macos"
+                                    href="https://github.com/wrlokKarna/novelty/releases"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >Download Canary Build
+                                </a>
                             </div>
                         </div>
 
-                        <div class="card">
+                        <div class="card" id="card-linux">
                             <div>
-                                <h3>Linux</h3>
+                                <div class="os-header">
+                                    <h3>Linux</h3>
+                                    <span class="os-tag">Detected OS</span>
+                                </div>
                                 <p>
-                                    Packaged Linux Canary archive built on
+                                    Packaged Linux archive built on
                                     <code>ubuntu-latest</code>.
                                 </p>
                             </div>
                             <div class="card-actions">
-                                <div class="channel-label">Canary</div>
                                 <a
                                     class="btn"
-                                    id="dl-canary-linux"
-                                    href="https://github.com/wrlokKarna/novelty/releases"
-                                    target="_blank"
-                                    rel="noopener"
-                                    >Download Canary Build</a
-                                >
-                                <div class="channel-label">Stable</div>
-                                <a
-                                    class="btn btn-secondary"
                                     id="dl-stable-linux"
                                     href="./unavailable.html?platform=Linux"
                                     >Download Stable Build</a
                                 >
+                                <a
+                                    class="canary-text-link"
+                                    id="dl-canary-linux"
+                                    href="https://github.com/wrlokKarna/novelty/releases"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >Download Canary Build
+                                </a>
                             </div>
                         </div>
                     </div>
 
-                    <p class="release-meta" id="release-status">
-                        Loading latest Canary and Stable release info from
-                        GitHub...
-                    </p>
+                    <div class="downloads-footer">
+                        <p class="release-meta" id="release-status">
+                            Loading latest Canary and Stable release info from
+                            GitHub...
+                        </p>
+                        <a
+                            class="external-text-link"
+                            id="all-releases-btn"
+                            href="https://github.com/wrlokKarna/novelty/releases"
+                            target="_blank"
+                            rel="noopener"
+                            >All GitHub Releases</a
+                        >
+                    </div>
 
                     <div class="release-notes-box" id="release-notes-box">
                         <h3 id="release-notes-title">Latest Canary Notes</h3>
@@ -199,7 +255,7 @@
                         executable.
                     </p>
 
-                    <div class="callout">
+                    <div class="callout is-warning">
                         <strong>Note on Canary Builds:</strong> Canary releases
                         are built on every push to the
                         <code>canary</code> branch and marked as prereleases on
@@ -210,50 +266,132 @@
                 <section id="installation">
                     <h2>Platform Installation</h2>
 
-                    <h3>Windows</h3>
-                    <ol>
-                        <li>
-                            Download the Windows Canary archive from the
-                            <a href="#downloads">Downloads</a> section.
-                        </li>
-                        <li>
-                            Right-click the archive and select
-                            <strong>Extract All...</strong>.
-                        </li>
-                        <li>
-                            Launch the extracted <code>.exe</code> file. If
-                            SmartScreen prompts on an unsigned canary build,
-                            choose <strong>More info &rarr; Run anyway</strong>.
-                        </li>
-                    </ol>
+                    <div
+                        class="install-tablist"
+                        role="tablist"
+                        aria-label="Platform installation instructions"
+                    >
+                        <button
+                            type="button"
+                            class="install-tab"
+                            id="tab-windows"
+                            role="tab"
+                            aria-selected="true"
+                            aria-controls="panel-windows"
+                            data-platform="windows"
+                        >
+                            <svg viewBox="0 0 16 16" aria-hidden="true">
+                                <path
+                                    d="M1 2.75 6.8 1.9v5.4H1V2.75zm6.7-.95L15 .75V7.3H7.7V1.8zM1 8.3h5.8v5.4L1 12.85V8.3zm6.7 0H15v6.55l-7.3-1.05V8.3z"
+                                />
+                            </svg>
+                            <span>Windows</span>
+                        </button>
 
-                    <h3>macOS</h3>
-                    <ol>
-                        <li>
-                            Download the macOS Canary archive and extract it.
-                        </li>
-                        <li>
-                            Move the extracted app into
-                            <code>/Applications</code> (or run it from your
-                            extracted directory).
-                        </li>
-                        <li>
-                            If Gatekeeper blocks an unsigned canary binary, run:
-                        </li>
-                    </ol>
-                    <pre><code>xattr -dr com.apple.quarantine /path/to/Novelty.app</code></pre>
+                        <button
+                            type="button"
+                            class="install-tab"
+                            id="tab-macos"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="panel-macos"
+                            data-platform="macos"
+                            tabindex="-1"
+                        >
+                            <svg viewBox="0 0 16 16" aria-hidden="true">
+                                <path
+                                    d="M11.6 8.4c0-1.9 1.55-2.8 1.62-2.85-.88-1.3-2.26-1.47-2.74-1.5-1.16-.12-2.28.69-2.87.69-.6 0-1.51-.67-2.49-.65-1.28.02-2.46.75-3.12 1.9-1.34 2.32-.34 5.75.95 7.63.64.92 1.39 1.95 2.38 1.91.96-.04 1.32-.62 2.48-.62 1.15 0 1.48.62 2.49.6 1.03-.02 1.68-.93 2.31-1.85.73-1.07 1.03-2.1 1.05-2.16-.02-.01-2.06-.79-2.06-3.1zM9.73 2.84c.53-.64.88-1.53.78-2.42-.76.03-1.68.5-2.22 1.14-.48.56-.91 1.47-.79 2.34.85.07 1.7-.42 2.23-1.06z"
+                                />
+                            </svg>
+                            <span>macOS</span>
+                        </button>
 
-                    <h3>Linux</h3>
-                    <ol>
-                        <li>
-                            Extract the Linux Canary archive and ensure the
-                            binary has execute permissions:
-                        </li>
-                    </ol>
-                    <pre><code>unzip novelty-Linux-Canary-build.*.zip -d novelty
+                        <button
+                            type="button"
+                            class="install-tab"
+                            id="tab-linux"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="panel-linux"
+                            data-platform="linux"
+                            tabindex="-1"
+                        >
+                            <svg viewBox="0 0 16 16" aria-hidden="true">
+                                <path
+                                    d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12.5v-9zm2.6 2.1a.65.65 0 0 0-.42 1.15L6.1 8.4l-1.92 1.65a.65.65 0 1 0 .84.99l2.5-2.15a.65.65 0 0 0 0-.98l-2.5-2.15a.65.65 0 0 0-.42-.16zm3.65 4.65a.65.65 0 0 0 0 1.3h3.25a.65.65 0 0 0 0-1.3H8.25z"
+                                />
+                            </svg>
+                            <span>Linux</span>
+                        </button>
+                    </div>
+
+                    <div
+                        class="install-panel"
+                        id="panel-windows"
+                        role="tabpanel"
+                        aria-labelledby="tab-windows"
+                    >
+                        <h3>Windows</h3>
+                        <ol>
+                            <li>
+                                Download the Windows archive from the
+                                <a href="#downloads">Downloads</a> section.
+                            </li>
+                            <li>
+                                Right-click the archive and select
+                                <strong>Extract All...</strong>.
+                            </li>
+                            <li>
+                                Launch the extracted <code>.exe</code> file. If
+                                SmartScreen prompts on an unsigned canary build,
+                                choose
+                                <strong>More info &rarr; Run anyway</strong>.
+                            </li>
+                        </ol>
+                    </div>
+
+                    <div
+                        class="install-panel"
+                        id="panel-macos"
+                        role="tabpanel"
+                        aria-labelledby="tab-macos"
+                        hidden
+                    >
+                        <h3>macOS</h3>
+                        <ol>
+                            <li>Download the macOS archive and extract it.</li>
+                            <li>
+                                Move the extracted app into
+                                <code>/Applications</code> (or run it from your
+                                extracted directory).
+                            </li>
+                            <li>
+                                If Gatekeeper blocks an unsigned canary binary,
+                                run:
+                            </li>
+                        </ol>
+                        <pre><code>xattr -dr com.apple.quarantine /path/to/Novelty.app</code></pre>
+                    </div>
+
+                    <div
+                        class="install-panel"
+                        id="panel-linux"
+                        role="tabpanel"
+                        aria-labelledby="tab-linux"
+                        hidden
+                    >
+                        <h3>Linux</h3>
+                        <ol>
+                            <li>
+                                Extract the Linux archive and ensure the binary
+                                has execute permissions:
+                            </li>
+                        </ol>
+                        <pre><code>unzip novelty-Linux-Canary-build.*.zip -d novelty
 cd novelty
 chmod +x ./novelty
 ./novelty</code></pre>
+                    </div>
                 </section>
 
                 <section id="configuration">
@@ -301,168 +439,6 @@ chmod +x ./novelty
             GitHub Pages
         </footer>
 
-        <script>
-            (async function resolveReleases() {
-                const OWNER = 'wrlokKarna';
-                const REPO = 'novelty';
-
-                const repoUrl = `https://github.com/${OWNER}/${REPO}`;
-                const releasesUrl = `${repoUrl}/releases`;
-                document.getElementById('repo-link').href = repoUrl;
-                document.getElementById('all-releases-btn').href = releasesUrl;
-
-                const statusEl = document.getElementById('release-status');
-                const badgeEl = document.getElementById('canary-badge');
-                const notesTitleEl = document.getElementById(
-                    'release-notes-title'
-                );
-                const notesBodyEl =
-                    document.getElementById('release-notes-body');
-
-                const canaryButtons = {
-                    windows: document.getElementById('dl-canary-windows'),
-                    macos: document.getElementById('dl-canary-macos'),
-                    linux: document.getElementById('dl-canary-linux'),
-                };
-
-                const stableButtons = {
-                    windows: document.getElementById('dl-stable-windows'),
-                    macos: document.getElementById('dl-stable-macos'),
-                    linux: document.getElementById('dl-stable-linux'),
-                };
-
-                function applyPlatformAssets(release, buttons, channelPrefix) {
-                    const matched = {
-                        windows: false,
-                        macos: false,
-                        linux: false,
-                    };
-
-                    for (const asset of release.assets || []) {
-                        const name = asset.name.toLowerCase();
-                        if (name.includes('windows')) {
-                            buttons.windows.href = asset.browser_download_url;
-                            buttons.windows.textContent = `Download ${channelPrefix} Build`;
-                            buttons.windows.target = '_blank';
-                            buttons.windows.rel = 'noopener';
-                            matched.windows = true;
-                        } else if (name.includes('macos')) {
-                            buttons.macos.href = asset.browser_download_url;
-                            buttons.macos.textContent = `Download ${channelPrefix} Build`;
-                            buttons.macos.target = '_blank';
-                            buttons.macos.rel = 'noopener';
-                            matched.macos = true;
-                        } else if (name.includes('linux')) {
-                            buttons.linux.href = asset.browser_download_url;
-                            buttons.linux.textContent = `Download ${channelPrefix} Build`;
-                            buttons.linux.target = taller ? '_blank' : '_blank';
-                            buttons.linux.rel = 'noopener';
-                            matched.linux = true;
-                        }
-                    }
-
-                    if (!matched.windows && channelPrefix === 'Stable') {
-                        buttons.windows.href =
-                            './unavailable.html?platform=Windows';
-                    }
-                    if (!matched.macos && channelPrefix === 'Stable') {
-                        buttons.macos.href =
-                            './unavailable.html?platform=macOS';
-                    }
-                    if (!matched.linux && channelPrefix === 'Stable') {
-                        buttons.linux.href =
-                            './unavailable.html?platform=Linux';
-                    }
-                }
-
-                function formatDate(isoString) {
-                    if (!isoString) return 'Unknown date';
-                    const d = new Date(isoString);
-                    return Number.isNaN(d.getTime())
-                        ? isoString
-                        : d.toLocaleDateString(undefined, {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                          });
-                }
-
-                try {
-                    const res = await fetch(
-                        `https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=30`
-                    );
-                    if (!res.ok)
-                        throw new Error(`GitHub API returned ${res.status}`);
-
-                    const releases = await res.json();
-                    const sorted = [...releases].sort(
-                        (a, b) =>
-                            new Date(b.published_at || b.created_at || 0) -
-                            new Date(a.published_at || a.created_at || 0)
-                    );
-
-                    const canaryRelease = sorted.find(
-                        (r) =>
-                            !r.draft &&
-                            ((r.tag_name &&
-                                r.tag_name.startsWith('canary-build-')) ||
-                                r.prerelease)
-                    );
-
-                    const stableRelease = sorted.find(
-                        (r) =>
-                            !r.draft &&
-                            !r.prerelease &&
-                            !(
-                                r.tag_name &&
-                                r.tag_name.startsWith('canary-build-')
-                            ) &&
-                            Array.isArray(r.assets) &&
-                            r.assets.length > 0
-                    );
-
-                    if (canaryRelease) {
-                        badgeEl.textContent = canaryRelease.tag_name;
-                        applyPlatformAssets(
-                            canaryRelease,
-                            canaryButtons,
-                            'Canary'
-                        );
-                        notesTitleEl.textContent = `${canaryRelease.name || canaryRelease.tag_name} (${formatDate(canaryRelease.published_at)})`;
-                        notesBodyEl.textContent =
-                            canaryRelease.body && canaryRelease.body.trim()
-                                ? canaryRelease.body.trim()
-                                : 'No release notes provided for this build.';
-                    } else {
-                        notesTitleEl.textContent = 'Canary Release Notes';
-                        notesBodyEl.textContent =
-                            'No Canary release found yet.';
-                    }
-
-                    if (stableRelease) {
-                        applyPlatformAssets(
-                            stableRelease,
-                            stableButtons,
-                            'Stable'
-                        );
-                    }
-
-                    const canarySummary = canaryRelease
-                        ? `Canary: <a href="${canaryRelease.html_url}" target="_blank" rel="noopener">${canaryRelease.tag_name}</a> (${formatDate(canaryRelease.published_at)})`
-                        : 'Canary: none yet';
-
-                    const stableSummary = stableRelease
-                        ? `Stable: <a href="${stableRelease.html_url}" target="_blank" rel="noopener">${stableRelease.tag_name}</a> (${formatDate(stableRelease.published_at)})`
-                        : 'Stable: no executable published yet (download buttons open a warning notice)';
-
-                    statusEl.innerHTML = `${canarySummary} &middot; ${stableSummary}`;
-                } catch (err) {
-                    statusEl.innerHTML = `Could not auto-load release info. Browse all downloads on <a href="${releasesUrl}" target="_blank" rel="noopener">GitHub Releases</a>.`;
-                    notesTitleEl.textContent = 'Release Notes Unavailable';
-                    notesBodyEl.textContent =
-                        'Could not fetch release notes from GitHub right now.';
-                }
-            })();
-        </script>
+        <script src="./main.js"></script>
     </body>
 </html>
