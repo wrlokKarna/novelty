@@ -28,6 +28,7 @@ import type {
     PlotArchitectureDataProps,
 } from './types';
 import { normalizeEntities, openInLeftSidebar } from './utils';
+import { useProject } from '@/mainview/contexts/ProjectContext';
 
 export function usePlotArchitecture({
     projectId,
@@ -654,7 +655,10 @@ export function usePlotArchitecture({
         onDataChange?.();
     }
 
+    const { threads, addPlotThread, removePlotThread, beats, addStoryBeat, removeBeat } = useProject();
+
     async function handleAddPlotThread() {
+        /*
         await rpc.request['db:create-plot-thread']({
             id: crypto.randomUUID(),
             projectId,
@@ -665,9 +669,20 @@ export function usePlotArchitecture({
             linked_beats: '[]'
         });
         await loadData();
+        */
+
+        try {
+            addPlotThread({});
+
+            console.log('Plot Thread created successfully');
+
+        } catch (error) {
+            console.error('Failed to create plot thread:', error);
+        }
     }
 
     async function handleAddStoryBeat() {
+        /*
         await rpc.request['db:create-story-beat']({
             id: crypto.randomUUID(),
             projectId,
@@ -688,6 +703,16 @@ export function usePlotArchitecture({
         });
         await loadData();
         onDataChange?.();
+        */
+
+        try {
+            addStoryBeat({});
+
+            console.log('Story beat created successfully');
+
+        } catch (error) {
+            console.error('Failed to create story beat:', error);
+        }
     }
 
     async function handleDeleteAct(id: string) {
@@ -715,14 +740,21 @@ export function usePlotArchitecture({
     }
 
     async function handleDeleteThread(id: string) {
+        /*
         await rpc.request['db:delete-plot-thread'](id);
         await loadData();
+        */
+        removePlotThread(id);
+        console.log("context plot thread")
     }
 
     async function handleDeleteBeat(id: string) {
+        /*
         await rpc.request['db:delete-story-beat'](id);
         await loadData();
         onDataChange?.();
+        */
+        removeBeat(id);
     }
 
     async function handleUpdateAct(
@@ -1267,8 +1299,8 @@ export function usePlotArchitecture({
         sortedChapters,
         sortedSequences,
         scenesUnassigned,
-        plotThreads,
-        storyBeats,
+        plotThreads: threads,
+        storyBeats: beats,
         dragItem,
         dropTarget,
         chaptersOfAct,

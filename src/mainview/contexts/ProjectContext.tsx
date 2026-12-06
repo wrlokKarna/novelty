@@ -3,13 +3,19 @@ import { createContext, useContext, useState } from 'react';
 import { THREAD_COLORS } from '@/mainview/components/plotArchitecture/constants';
 import { useRPC } from '@/mainview/contexts/RPCContext';
 import type { Item, Location, Project } from '@/shared/types';
+import type { NewChapter } from '@/shared/types/project';
 import type {
     Character,
     CompendiumCategory,
     LoreEntry,
     Organization,
 } from '@/shared/types/project/compendium';
-import type { PlotThread, StoryBeat } from '@/shared/types/project/manuscript';
+import type {
+    NewPlotThread,
+    NewStoryBeat,
+    PlotThread,
+    StoryBeat,
+} from '@/shared/types/project/manuscript';
 
 export type ChapterSummary = { id: string; title: string };
 
@@ -30,6 +36,8 @@ interface ProjectContextValue {
     refreshOrganization: () => void;
     refreshItem: () => void;
     refreshLore: () => void;
+    refreshStorybeats: () => void;
+    refreshPlotThreads: () => void;
     removeChapter: (id: string) => void;
     removeCharacter: (id: string) => void;
     removeLocation: (id: string) => void;
@@ -38,9 +46,9 @@ interface ProjectContextValue {
     removeLore: (id: string) => void;
     removePlotThread: (id: string) => void;
     removeBeat: (id: string) => void;
-    addChapter: (projectId: string) => void;
-    addPlotThread: (projectId: string) => void;
-    addStoryBeat: (projectId: string) => void;
+    addChapter: (newChapter: Partial<NewChapter>) => void;
+    addPlotThread: (newThread: Partial<NewPlotThread>) => void;
+    addStoryBeat: (newBeat: Partial<NewStoryBeat>) => void;
     addCompendiumEntity: (
         category: CompendiumCategory,
         projectId: string
@@ -81,6 +89,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
             }));
             setChapters(summaries);
         });
+        return;
     }
 
     function chaptersCtx() {
@@ -93,26 +102,33 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     async function deleteChapter(chapterId: string) {
         if (!project) return console.error('project was not set');
         await rpc.request['db:delete-chapter'](chapterId);
+        fetchAndSetChapters();
         return;
     }
 
-    async function createChapter(projectId: string) {
-        if (!project) return console.error('project was not set');
+    async function createChapter(
+        chapter: Partial<NewChapter> = {}
+    ): Promise<void> {
+        if (!project?.id) throw new Error('No project was selected');
+
+        const orderIndex = chapters?.length ?? 0;
+
         await rpc.request['db:create-chapter']({
-            id: crypto.randomUUID(),
-            projectId,
-            title: `Chapter ${chapters?.length ? chapters.length + 1 : 1}`,
-            content: null,
-            filePath: null,
-            orderIndex: chapters?.length ? chapters.length : 0,
-            status: 'outline',
-            outline: null,
-            povCharacterId: null,
-            wordCountTarget: null,
-            actId: null,
-            sequenceId: null,
+            id: crypto.randomUUID().split('-')[0],
+            projectId: project.id,
+            title:
+                chapter.title ??
+                `Chapter ${chapters?.length ? chapters.length + 1 : 1}`,
+            content: chapter.content ?? null,
+            filePath: chapter.filePath ?? null,
+            orderIndex: chapter.orderIndex ?? orderIndex,
+            status: chapter.status ?? 'outline',
+            outline: chapter.outline ?? null,
+            povCharacterId: chapter.povCharacterId ?? null,
+            wordCountTarget: chapter.wordCountTarget ?? null,
+            actId: chapter.actId ?? null,
+            sequenceId: chapter.sequenceId ?? null,
         });
-        return;
     }
 
     function fetchAndSetCharacters() {
@@ -121,6 +137,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         getCharacters.then((char) => {
             setCharacters(char);
         });
+        return;
     }
 
     function charactersCtx() {
@@ -133,65 +150,53 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     async function deleteCharacter(characterId: string) {
         if (!project) return console.error('project was not set');
         await rpc.request['db:delete-character'](characterId);
+        fetchAndSetCharacters();
         return;
     }
 
     async function createCompendiumEntity(
         category: CompendiumCategory,
         projectId: string
-    ) {
-        if (!project) return console.error('project was not set');
+    ): Promise<void> {
+        if (!projectId) {
+            throw new Error('No project was selected');
+        }
 
         const label = category.charAt(0).toUpperCase() + category.slice(1);
-        const id = crypto.randomUUID();
+        const id = crypto.randomUUID().split('-')[0];
         const name = `Untitled ${label}`;
+
+        const baseData = {
+            id,
+            projectId,
+            name,
+            filePath: null,
+            templateData: null,
+        };
 
         switch (category) {
             case 'character':
-                await rpc.request['db:create-character']({
-                    id,
-                    projectId,
-                    name,
-                    filePath: null,
-                    templateData: null,
-                });
+                await rpc.request['db:create-character'](baseData);
                 break;
+
             case 'location':
-                await rpc.request['db:create-location']({
-                    id,
-                    projectId,
-                    name,
-                    filePath: null,
-                    templateData: null,
-                });
+                await rpc.request['db:create-location'](baseData);
                 break;
+
             case 'organization':
-                await rpc.request['db:create-organization']({
-                    id,
-                    projectId,
-                    name,
-                    filePath: null,
-                    templateData: null,
-                });
+                await rpc.request['db:create-organization'](baseData);
                 break;
+
             case 'item':
-                await rpc.request['db:create-item']({
-                    id,
-                    projectId,
-                    name,
-                    filePath: null,
-                    templateData: null,
-                });
+                await rpc.request['db:create-item'](baseData);
                 break;
+
             case 'lore':
-                await rpc.request['db:create-lore-entry']({
-                    id,
-                    projectId,
-                    name,
-                    filePath: null,
-                    templateData: null,
-                });
+                await rpc.request['db:create-lore-entry'](baseData);
                 break;
+
+            default:
+                throw new Error(`Unsupported compendium category: ${category}`);
         }
     }
 
@@ -201,6 +206,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         locations.then((loc) => {
             setLocations(loc);
         });
+        return;
     }
 
     function locationsCtx() {
@@ -213,6 +219,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     async function deleteLocation(locationId: string) {
         if (!project) return console.error('project was not set');
         await rpc.request['db:delete-location'](locationId);
+        fetchAndSetLocations();
         return;
     }
 
@@ -222,6 +229,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         organizations.then((org) => {
             setOrganizations(org);
         });
+        return;
     }
 
     function organizationsCtx() {
@@ -234,6 +242,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     async function deleteOrganization(organizationId: string) {
         if (!project) return console.error('project was not set');
         await rpc.request['db:delete-organization'](organizationId);
+        fetchAndSetOrganizations();
         return;
     }
 
@@ -243,6 +252,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         items.then((it) => {
             setItems(it);
         });
+        return;
     }
 
     function itemsCtx() {
@@ -255,6 +265,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     async function deleteItem(itemId: string) {
         if (!project) return console.error('project was not set');
         await rpc.request['db:delete-item'](itemId);
+        fetchAndSetItems();
         return;
     }
 
@@ -264,6 +275,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         lores.then((lo) => {
             setLores(lo);
         });
+        return;
     }
 
     function loresCtx() {
@@ -276,6 +288,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     async function deleteLore(loreId: string) {
         if (!project) return console.error('project was not set');
         await rpc.request['db:delete-lore-entry'](loreId);
+        fetchAndSetLores();
         return;
     }
 
@@ -285,6 +298,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         threads.then((th) => {
             setThreads(th);
         });
+        return;
     }
 
     function plotThreadsCtx() {
@@ -297,22 +311,29 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     async function deletePlotThread(threadId: string) {
         if (!project) return console.error('project was not set');
         await rpc.request['db:delete-plot-thread'](threadId);
+        fetchAndSetPlotThreads();
         return;
     }
 
-    async function createPlotThread(projectId: string) {
+    async function createPlotThread(
+        thread: Partial<NewPlotThread> = {}
+    ): Promise<void> {
+        if (!project?.id) {
+            throw new Error('No project was selected');
+        }
+        const newThreadColor = threads?.length
+            ? THREAD_COLORS[threads.length % THREAD_COLORS.length]
+            : '';
+
         await rpc.request['db:create-plot-thread']({
-            id: crypto.randomUUID(),
-            projectId,
-            name: 'New Plot Thread',
-            description: null,
-            threadType: 'subplot',
-            color: threads?.length
-                ? THREAD_COLORS[threads.length % THREAD_COLORS.length]
-                : '',
+            id: crypto.randomUUID().split('-')[0],
+            projectId: project.id,
+            name: thread.name ?? 'New Plot Thread',
+            description: thread.description ?? null,
+            threadType: thread.threadType ?? 'subplot',
+            color: newThreadColor,
             linked_beats: '[]',
         });
-        return;
     }
 
     function fetchAndSetStoryBeats() {
@@ -321,6 +342,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         beats.then((be) => {
             setBeats(be);
         });
+        return;
     }
 
     function storyBeatsCtx() {
@@ -333,29 +355,37 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
     async function deleteStoryBeat(beatId: string) {
         if (!project) return console.error('project was not set');
         await rpc.request['db:delete-story-beat'](beatId);
+        fetchAndSetStoryBeats();
         return;
     }
 
-    async function creatStoryBeat(projectId: string) {
+    async function createStoryBeat(
+        beat: Partial<NewStoryBeat> = {}
+    ): Promise<void> {
+        if (!project?.id) {
+            throw new Error('No project was selected');
+        }
+
+        const orderIndex = beats?.length ?? 0;
+
         await rpc.request['db:create-story-beat']({
-            id: crypto.randomUUID(),
-            projectId,
-            chapterId: null,
-            beatType: 'custom',
-            title: 'New Beat',
-            description: null,
-            orderIndex: beats?.length ? beats.length : 0,
-            inStoryDate: null,
-            dateOrder: beats?.length ? beats.length : 0,
-            endInStoryDate: null,
-            endDateOrder: null,
-            entityType: null,
-            entityId: null,
-            eventType: 'story_beat',
-            metadata: null,
-            isMultiUse: false,
+            id: crypto.randomUUID().split('-')[0],
+            projectId: project.id,
+            chapterId: beat.chapterId ?? null,
+            beatType: beat.beatType ?? 'custom',
+            title: beat.title ?? 'New Beat',
+            description: beat.description ?? null,
+            orderIndex,
+            inStoryDate: beat.inStoryDate ?? null,
+            dateOrder: beat.dateOrder ?? orderIndex,
+            endInStoryDate: beat.endInStoryDate ?? null,
+            endDateOrder: beat.endDateOrder ?? null,
+            entityType: beat.entityType ?? null,
+            entityId: beat.entityId ?? null,
+            eventType: beat.eventType ?? 'story_beat',
+            metadata: beat.metadata ?? null,
+            isMultiUse: beat.isMultiUse ?? false,
         });
-        return;
     }
 
     const value: ProjectContextValue = {
@@ -375,6 +405,8 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         refreshOrganization: () => fetchAndSetOrganizations(),
         refreshItem: () => fetchAndSetItems(),
         refreshLore: () => fetchAndSetLores(),
+        refreshStorybeats: () => fetchAndSetStoryBeats(),
+        refreshPlotThreads: () => fetchAndSetPlotThreads(),
         removeChapter: (id) => deleteChapter(id),
         removeCharacter: (id) => deleteCharacter(id),
         removeLocation: (id) => deleteLocation(id),
@@ -383,9 +415,9 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         removeLore: (id) => deleteLore(id),
         removePlotThread: (id) => deletePlotThread(id),
         removeBeat: (id) => deleteStoryBeat(id),
-        addChapter: (projectId) => createChapter(projectId),
-        addPlotThread: (projectId) => createPlotThread(projectId),
-        addStoryBeat: (projectId) => creatStoryBeat(projectId),
+        addChapter: (newChapter) => createChapter(newChapter),
+        addPlotThread: (newThread) => createPlotThread(newThread),
+        addStoryBeat: (newBeat) => createStoryBeat(newBeat),
         addCompendiumEntity: (category, projectId) =>
             createCompendiumEntity(category, projectId),
     };
