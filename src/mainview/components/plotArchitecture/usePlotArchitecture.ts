@@ -6,6 +6,7 @@ import {
     useState,
     type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { useProject } from '@/mainview/contexts/ProjectContext';
 import type { StoryAct, StorySequence } from '../../../shared/types';
 import type { Chapter } from '../../../shared/types/project';
 import type { Character } from '../../../shared/types/project/compendium';
@@ -28,7 +29,6 @@ import type {
     PlotArchitectureDataProps,
 } from './types';
 import { normalizeEntities, openInLeftSidebar } from './utils';
-import { useProject } from '@/mainview/contexts/ProjectContext';
 
 export function usePlotArchitecture({
     projectId,
@@ -96,7 +96,7 @@ export function usePlotArchitecture({
                         `novelty:pending-mentions:${projectId}`,
                         JSON.stringify(next)
                     );
-                } catch { }
+                } catch {}
                 return next;
             });
         },
@@ -112,7 +112,7 @@ export function usePlotArchitecture({
                         `novelty:known-mention-categories:${projectId}`,
                         JSON.stringify(next)
                     );
-                } catch { }
+                } catch {}
                 return next;
             });
         },
@@ -145,7 +145,7 @@ export function usePlotArchitecture({
                     try {
                         const res = await req[key](projectId);
                         if (Array.isArray(res) && res.length > 0) return res;
-                    } catch { }
+                    } catch {}
                 }
             }
             return [];
@@ -221,15 +221,15 @@ export function usePlotArchitecture({
         const filterUnified = (types: string[]) =>
             Array.isArray(allCompendium)
                 ? allCompendium.filter((entry: any) =>
-                    types.includes(
-                        String(
-                            entry?.type ||
-                            entry?.category ||
-                            entry?.entryType ||
-                            ''
-                        ).toLowerCase()
-                    )
-                )
+                      types.includes(
+                          String(
+                              entry?.type ||
+                                  entry?.category ||
+                                  entry?.entryType ||
+                                  ''
+                          ).toLowerCase()
+                      )
+                  )
                 : [];
 
         setDbCharacters(
@@ -253,11 +253,11 @@ export function usePlotArchitecture({
                 fetchedOrgs.length
                     ? fetchedOrgs
                     : filterUnified([
-                        'organization',
-                        'organizations',
-                        'faction',
-                        'group',
-                    ]),
+                          'organization',
+                          'organizations',
+                          'faction',
+                          'group',
+                      ]),
                 'ORGANIZATION'
             )
         );
@@ -274,12 +274,12 @@ export function usePlotArchitecture({
                 fetchedLore.length
                     ? fetchedLore
                     : filterUnified([
-                        'lore',
-                        'lores',
-                        'myth',
-                        'history',
-                        'world',
-                    ]),
+                          'lore',
+                          'lores',
+                          'myth',
+                          'history',
+                          'world',
+                      ]),
                 'LORE'
             )
         );
@@ -354,7 +354,7 @@ export function usePlotArchitecture({
                             try {
                                 await req[key](payload);
                                 return true;
-                            } catch { }
+                            } catch {}
                         }
                     }
                 }
@@ -497,7 +497,7 @@ export function usePlotArchitecture({
                         `novelty:pending-mentions:${projectId}`,
                         JSON.stringify(next)
                     );
-                } catch { }
+                } catch {}
                 return next;
             });
 
@@ -624,8 +624,8 @@ export function usePlotArchitecture({
         const list = container.sequenceId
             ? scenesOfSequence(container.sequenceId)
             : container.chapterId
-                ? scenesOfChapter(container.chapterId)
-                : [];
+              ? scenesOfChapter(container.chapterId)
+              : [];
         const chapterSeqs = container.chapterId
             ? sequencesOfChapter(container.chapterId)
             : [];
@@ -655,7 +655,16 @@ export function usePlotArchitecture({
         onDataChange?.();
     }
 
-    const { threads, addPlotThread, removePlotThread, beats, addStoryBeat, removeBeat } = useProject();
+    const {
+        threads,
+        addPlotThread,
+        removePlotThread,
+        refreshPlotThreads,
+        beats,
+        addStoryBeat,
+        removeBeat,
+        refreshStorybeats,
+    } = useProject();
 
     async function handleAddPlotThread() {
         /*
@@ -673,9 +682,9 @@ export function usePlotArchitecture({
 
         try {
             addPlotThread({});
+            refreshPlotThreads();
 
             console.log('Plot Thread created successfully');
-
         } catch (error) {
             console.error('Failed to create plot thread:', error);
         }
@@ -707,9 +716,9 @@ export function usePlotArchitecture({
 
         try {
             addStoryBeat({});
+            refreshStorybeats();
 
             console.log('Story beat created successfully');
-
         } catch (error) {
             console.error('Failed to create story beat:', error);
         }
@@ -745,7 +754,7 @@ export function usePlotArchitecture({
         await loadData();
         */
         removePlotThread(id);
-        console.log("context plot thread")
+        console.log('context plot thread');
     }
 
     async function handleDeleteBeat(id: string) {
@@ -857,7 +866,9 @@ export function usePlotArchitecture({
 
     async function handlePatchBeat(id: string, data: Partial<StoryBeat>) {
         setStoryBeats((prev) =>
-            prev.map((b) => (b.id === id ? ({ ...b, ...data } as StoryBeat) : b))
+            prev.map((b) =>
+                b.id === id ? ({ ...b, ...data } as StoryBeat) : b
+            )
         );
         await rpc.request['db:update-story-beat']({ id, data: data as any });
         onDataChange?.();
@@ -1113,8 +1124,8 @@ export function usePlotArchitecture({
                     targetList = targetScene.chapterId
                         ? scenesOfChapter(targetScene.chapterId)
                         : sortedScenes.filter(
-                            (s) => !s.sequenceId && !s.chapterId
-                        );
+                              (s) => !s.sequenceId && !s.chapterId
+                          );
                 }
             } else if (ttype === 'unassigned-scene') {
                 seqId = null;
@@ -1135,15 +1146,15 @@ export function usePlotArchitecture({
             const newContainerKey = seqId
                 ? `seq:${seqId}`
                 : chId
-                    ? `ch:${chId}`
-                    : 'unassigned';
+                  ? `ch:${chId}`
+                  : 'unassigned';
             if (sceneContainerKey(item) !== newContainerKey) {
                 await persistSceneOrder(
                     sortedScenes
                         .filter(
                             (s) =>
                                 sceneContainerKey(s) ===
-                                sceneContainerKey(item) && s.id !== item.id
+                                    sceneContainerKey(item) && s.id !== item.id
                         )
                         .map((s) => s.id)
                 );
@@ -1173,8 +1184,8 @@ export function usePlotArchitecture({
             return dropTarget.pos === 'before'
                 ? styles['drop-before']
                 : dropTarget.pos === 'after'
-                    ? styles['drop-after']
-                    : '';
+                  ? styles['drop-after']
+                  : '';
         }
         return '';
     }

@@ -40,7 +40,6 @@ export function ActsTab() {
         handleUpdateSequence,
         handleMoveSequence,
         handleDeleteSequence,
-        handleAddAct,
         handleAddChapter,
         handleDeleteAct,
         handleUpdateAct,
@@ -155,7 +154,7 @@ export function ActsTab() {
         <div className={styles['acts-list']}>
             {sortedActs.length === 0 && (
                 <div className={styles['empty-state']}>
-                    No acts defined. Add one to structure your story.
+                    No acts defined. Click Add above to structure your story.
                 </div>
             )}
             {sortedActs.map((act) => {
@@ -204,6 +203,7 @@ export function ActsTab() {
                                 {actChapterCount} chapters
                             </span>
                             <button
+                                type="button"
                                 className={`${styles['icon-btn']} ${styles['icon-btn-sm']}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
@@ -256,6 +256,7 @@ export function ActsTab() {
                                         renderChapter(ch)
                                     )}
                                     <button
+                                        type="button"
                                         className={styles['add-chapter-btn']}
                                         onClick={() => handleAddChapter(act.id)}
                                     >
@@ -274,9 +275,6 @@ export function ActsTab() {
                     </div>
                 );
             })}
-            <button className={styles['add-act-btn']} onClick={handleAddAct}>
-                <IconPlus size={16} /> Add Act
-            </button>
 
             {sortedChapters.filter((c) => !c.actId).length > 0 && (
                 <div

@@ -1,5 +1,5 @@
 ﻿import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import CustomSelect from '@/mainview/ui/primitives/CustomSelect';
 import styles from '../PlotArchitectureView.module.css';
 import BeatDescriptionMentionInput from './BeatDescriptionMentionInput';
@@ -16,11 +16,19 @@ const THREAD_TYPE_OPTIONS = [
 
 const THREAD_ORDER_STORAGE_KEY = 'novelty_plot_threads_creation_order_v1';
 
+interface OrderableThread {
+    id: string;
+    createdAt?: number | string;
+    created_at?: number | string;
+    order?: number;
+    sortOrder?: number;
+}
+
 function readStoredThreadOrder(): string[] {
     try {
         const raw = window.localStorage.getItem(THREAD_ORDER_STORAGE_KEY);
         if (!raw) return [];
-        const parsed = JSON.parse(raw);
+        const parsed: unknown = JSON.parse(raw);
         return Array.isArray(parsed)
             ? parsed.filter((id): id is string => typeof id === 'string')
             : [];
@@ -40,7 +48,7 @@ function writeStoredThreadOrder(ids: string[]) {
     }
 }
 
-function sortByCreationFallback(threads: any[]) {
+function sortByCreationFallback<T extends OrderableThread>(threads: T[]): T[] {
     return [...threads].sort((a, b) => {
         const aTime = a.createdAt ?? a.created_at ?? a.order ?? a.sortOrder;
         const bTime = b.createdAt ?? b.created_at ?? b.order ?? b.sortOrder;
@@ -54,9 +62,9 @@ function sortByCreationFallback(threads: any[]) {
     });
 }
 
-function mergeCreationOrder(
+function mergeCreationOrder<T extends OrderableThread>(
     existingOrder: string[],
-    incomingThreads: any[]
+    incomingThreads: T[]
 ): string[] {
     const incomingIds = new Set(incomingThreads.map((t) => t.id));
     const kept = existingOrder.filter((id) => incomingIds.has(id));
@@ -87,7 +95,7 @@ function ThreadTitleInput({
     const isFocusedRef = useRef(false);
 
     useEffect(() => {
-        if (!isFocusedRef.current && value !== localValue) {
+        if (!isFocusedRef.current) {
             setLocalValue(value);
         }
     }, [value]);
@@ -155,7 +163,6 @@ export function PlotThreadsTab() {
         handleCreateAndOpenEntity,
         handleUpdateThread,
         handleDeleteThread,
-        handleAddPlotThread,
         onNavigateChapter,
         onSelectCharacter,
         onSelectLocation,
@@ -193,7 +200,7 @@ export function PlotThreadsTab() {
 
     const characterOptions = [
         { value: '', label: 'Select character...' },
-        ...(effectiveCharacters || []).map((c: any) => ({
+        ...(effectiveCharacters ?? []).map((c) => ({
             value: c.id,
             label: c.name || 'Unnamed Character',
         })),
@@ -203,8 +210,8 @@ export function PlotThreadsTab() {
         <div className={styles['threads-list']}>
             {orderedThreads.length === 0 && (
                 <div className={styles['empty-state']}>
-                    No plot threads defined. Add threads to track subplots and
-                    character arcs.
+                    No plot threads defined. Hover over Add above to create a
+                    thread.
                 </div>
             )}
             {orderedThreads.map((thread) => {
@@ -281,6 +288,7 @@ export function PlotThreadsTab() {
                             />
 
                             <button
+                                type="button"
                                 className={`${styles['icon-btn']} ${styles['icon-btn-sm']} ${styles['delete-beat-btn']}`}
                                 onClick={() => {
                                     setOrderedIds((prev) => {
@@ -354,12 +362,6 @@ export function PlotThreadsTab() {
                     </div>
                 );
             })}
-            <button
-                className={styles['add-thread-btn']}
-                onClick={handleAddPlotThread}
-            >
-                <IconPlus size={16} /> Add Plot Thread
-            </button>
         </div>
     );
 }

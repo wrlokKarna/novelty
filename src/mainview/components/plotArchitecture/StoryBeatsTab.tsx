@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react';
-import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import AddAccordion from '@/mainview/ui/primitives/AddAccordion';
 import CustomSelect from '@/mainview/ui/primitives/CustomSelect';
 import ThreadsAddAccordion from '@/mainview/ui/wrappers/ThreadsAddAccordion';
@@ -104,7 +104,6 @@ export function StoryBeatsTab() {
         handleUpdateBeat,
         handlePatchBeat,
         handleDeleteBeat,
-        handleAddStoryBeat,
         onNavigateChapter,
         onSelectCharacter,
         onSelectLocation,
@@ -122,8 +121,8 @@ export function StoryBeatsTab() {
         <div className={styles['beats-list']}>
             {storyBeats.length === 0 && (
                 <div className={styles['empty-state']}>
-                    No story beats defined. Add structural beats like "Inciting
-                    Incident" or "Midpoint".
+                    No story beats defined. Hover over Add above to add
+                    structural beats like "Opening Image" or "Midpoint".
                 </div>
             )}
             {storyBeats.map((beat) => (
@@ -169,6 +168,7 @@ export function StoryBeatsTab() {
                         </label>
 
                         <button
+                            type="button"
                             className={`${styles['icon-btn']} ${styles['icon-btn-sm']} ${styles['delete-beat-btn']}`}
                             onClick={() => handleDeleteBeat(beat.id)}
                         >
@@ -320,12 +320,6 @@ export function StoryBeatsTab() {
                     </div>
                 </div>
             ))}
-            <button
-                className={styles['add-beat-btn']}
-                onClick={handleAddStoryBeat}
-            >
-                <IconPlus size={16} /> Add Story Beat
-            </button>
         </div>
     );
 }

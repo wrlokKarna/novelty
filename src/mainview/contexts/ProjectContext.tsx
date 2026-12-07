@@ -323,7 +323,7 @@ export default function ProjectProvider({ children }: { children: ReactNode }) {
         }
         const newThreadColor = threads?.length
             ? THREAD_COLORS[threads.length % THREAD_COLORS.length]
-            : '';
+            : THREAD_COLORS[0];
 
         await rpc.request['db:create-plot-thread']({
             id: crypto.randomUUID().split('-')[0],
