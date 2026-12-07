@@ -523,29 +523,37 @@ function ProvidersTab() {
                 </div>
             </SettingsCard>
 
-            <div className={styles.providerSectionHeader}>
-                <h3 className={styles.sectionHeaderTitle}>
-                    Configured Providers
-                </h3>
-                <button
-                    type="button"
-                    onClick={() => setShowNewProvider(!showNewProvider)}
-                    disabled={isLocked}
-                    className={
-                        showNewProvider ? styles.btnSecondary : styles.btnAccent
-                    }
-                >
-                    {showNewProvider ? 'Cancel' : '+ Add Provider'}
-                </button>
-            </div>
+            <SettingsCard>
+                <>
+                    <div className={styles.providerSectionHeader}>
+                        <h3 className={styles.sectionHeaderTitle}>
+                            Configured Providers
+                        </h3>
+                        <button
+                            type="button"
+                            onClick={() => setShowNewProvider(!showNewProvider)}
+                            disabled={isLocked}
+                            className={`${
+                                showNewProvider
+                                    ? styles.btnSecondary
+                                    : styles.btnAccent
+                            } ${styles.addProviderBtn}`}
+                        >
+                            {showNewProvider ? 'Cancel' : '+ Add Provider'}
+                        </button>
+                    </div>
 
-            {showNewProvider && (
-                <ProviderCard
-                    cardType="add"
-                    setShowNewProvider={setShowNewProvider}
-                />
-            )}
-            <ProvidersList arr={[...(settings?.providers.configs ?? [])]} />
+                    {showNewProvider && (
+                        <ProviderCard
+                            cardType="add"
+                            setShowNewProvider={setShowNewProvider}
+                        />
+                    )}
+                    <ProvidersList
+                        arr={[...(settings?.providers.configs ?? [])]}
+                    />
+                </>
+            </SettingsCard>
         </div>
     );
 }

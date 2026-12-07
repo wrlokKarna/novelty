@@ -75,6 +75,7 @@
 [data-theme='dark'] {
     --bg-primary: #121314;
     --bg-secondary: #191a1b;
+    --bg-tertiary: #2a2b2c;
     --bg-elevated: #202124;
     --bg-surface: #1e1e2e;
     --bg-surface-elevated: #2a2a3e;
