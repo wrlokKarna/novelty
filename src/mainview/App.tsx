@@ -6239,7 +6239,7 @@ function App() {
                         ) : (
                             <>
                                 <div
-                                    className={`drag-handle ${isDragging === 'right' ? 'active' : ''}`}
+                                    className={`drag-handle-right ${isDragging === 'right' ? 'active' : ''}`}
                                     onMouseDown={(e) => {
                                         e.preventDefault();
                                         handleDragStart('right', e.clientX);

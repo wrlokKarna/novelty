@@ -705,7 +705,7 @@ export default function LeftPanel({
             {/* DRAG HANDLE: only visible when permanently expanded */}
             {!isCollapsed && (
                 <div
-                    className={`drag-handle ${isDragging === 'left' ? 'active' : ''}`}
+                    className={`drag-handle-left ${isDragging === 'left' ? 'active' : ''}`}
                     onMouseDown={(e) => {
                         e.preventDefault();
                         onDragStart('left', e.clientX);

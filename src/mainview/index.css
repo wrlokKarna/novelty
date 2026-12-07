@@ -366,18 +366,43 @@ body {
     overflow: hidden;
 }
 
-.drag-handle {
-    width: 5px;
-    cursor: col-resize;
-    flex-shrink: 0;
-    background: transparent;
+.drag-handle-left,
+.drag-handle-right {
     position: relative;
     z-index: 10;
+    flex: 0 0 1px;
+    width: 1px;
+    cursor: col-resize;
+    background: var(--border-color, #2d2d30);
+    user-select: none;
+    touch-action: none;
+    transition: background-color 150ms ease;
 }
 
-.drag-handle:hover,
-.drag-handle.active {
-    background: #3a3a3c;
+/* Expand the interactive area without changing layout */
+.drag-handle-left::after,
+.drag-handle-right::after {
+    content: '';
+    position: absolute;
+    inset: 0 -5px;
+    z-index: 1;
+    cursor: col-resize;
+}
+
+/* Hover and dragging states */
+.drag-handle-left:hover,
+.drag-handle-left.active,
+.drag-handle-right:hover,
+.drag-handle-right.active {
+    background: #528bff;
+}
+
+/* Optional subtle hover glow */
+.drag-handle-left:hover,
+.drag-handle-left.active,
+.drag-handle-right:hover,
+.drag-handle-right.active {
+    box-shadow: 0 0 0 1px rgb(82 139 255 / 15%);
 }
 
 .sidebar-collapsed {
