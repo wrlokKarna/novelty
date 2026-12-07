@@ -267,6 +267,19 @@ export default function LeftPanel({
 
     const { tabRefs } = useTabScroll(activeTabId);
 
+    const countsByLabel = {
+        Chapters: chapters.length,
+        Characters: characters.length,
+        Locations: locations.length,
+        Organizations: organizations.length,
+        Items: items.length,
+        Lore: loreEntries.length,
+    };
+
+    const currentCount = Object.entries(countsByLabel).find(([key]) =>
+        currentLabel.includes(key)
+    )?.[1];
+
     return (
         <>
             <aside
@@ -299,7 +312,9 @@ export default function LeftPanel({
                             {/* HEADER: title, template edit, pin, collapse */}
                             <div className="app-panel-header">
                                 <div className="panel-title-group">
-                                    <h4>{currentLabel}</h4>
+                                    <h4>
+                                        {currentLabel + ' '} {currentCount}
+                                    </h4>
                                     {mode === 'compendium' && (
                                         <button
                                             type="button"
