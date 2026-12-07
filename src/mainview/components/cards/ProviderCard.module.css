@@ -182,10 +182,10 @@
         label {
             text-transform: capitalize;
             color: var(--text-secondary);
-            cursor: pointer;
         }
         input {
             margin-top: 4px;
+            cursor: text;
         }
     }
 

@@ -138,6 +138,7 @@
     color: #fff;
     font-size: 13px;
     height: 100%;
+    cursor: text;
 }
 
 .headerSearch input::placeholder {

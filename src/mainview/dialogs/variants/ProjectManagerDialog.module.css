@@ -571,6 +571,10 @@ dialog.projectManagerDialog {
 .projectHeaderName {
     grid-column: 1;
     grid-row: 1;
+
+    input {
+        cursor: text;
+    }
 }
 
 .projectHeaderDesc {
@@ -665,6 +669,10 @@ dialog.projectManagerDialog {
         margin-bottom: 8px;
         color: #aaa;
         font-size: 14px;
+    }
+
+    select {
+        cursor: pointer;
     }
 }
 

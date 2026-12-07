@@ -82,6 +82,14 @@
     color: #999999 !important;
 }
 
+.formGroup input {
+    cursor: text;
+}
+
+.formGroup select {
+    cursor: pointer;
+}
+
 .formGroup input,
 .formGroup select,
 .formGroup textarea {

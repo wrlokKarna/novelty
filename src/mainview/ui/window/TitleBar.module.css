@@ -310,6 +310,7 @@
     font: inherit;
     font-size: 13px;
     line-height: 1;
+    cursor: text;
 
     &::placeholder {
         color: var(--text-muted, #595d68);
