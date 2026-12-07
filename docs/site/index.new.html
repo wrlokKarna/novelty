@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Novelty — Desktop Documentation &amp; Releases</title>
+        <meta
+            name="description"
+            content="Download Novelty Desktop Stable or Canary releases for Windows, macOS, and Linux, and explore setup and configuration documentation."
+        />
+        <link
+            rel="icon"
+            href="./assets/brand/favicon.svg"
+            type="image/svg+xml"
+        />
+        <link rel="icon" href="./assets/brand/favicon.ico" sizes="any" />
+        <link
+            rel="apple-touch-icon"
+            href="./assets/brand/favicon_256x256.png"
+        />
+        <link rel="stylesheet" href="./styles.css" />
+    </head>
+    <body>
+        <header>
+            <div class="nav-inner">
+                <a class="brand" href="#">
+                    <img
+                        class="brand-icon"
+                        src="./assets/brand/favicon_48x48.png"
+                        alt="Novelty icon"
+                        width="26"
+                        height="26"
+                    />
+                    <span>Novelty</span>
+                    <span class="badge" id="canary-badge">Canary</span>
+                </a>
+
+                <div class="nav-right">
+                    <nav
+                        class="nav-links"
+                        id="primary-nav"
+                        aria-label="Primary"
+                    >
+                        <a href="#quickstart">Quick Start</a>
+                        <a href="#installation">Installation</a>
+                        <a href="#configuration">Configuration</a>
+                        <a href="#troubleshooting">Troubleshooting</a>
+                    </nav>
+
+                    <div class="nav-actions">
+                        <a
+                            class="nav-icon-btn"
+                            href="#downloads"
+                            aria-label="Downloads"
+                            title="Downloads"
+                        >
+                            <svg
+                                width="19"
+                                height="19"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.1"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+                                />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                        </a>
+
+                        <a
+                            class="nav-icon-btn"
+                            id="repo-link"
+                            href="https://github.com/wrlokKarna/novelty"
+                            target="_blank"
+                            rel="noopener"
+                            aria-label="GitHub Repository"
+                            title="GitHub Repository"
+                        >
+                            <svg
+                                width="19"
+                                height="19"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M12 0.3C5.37 0.3 0 5.67 0 12.3c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.21.08 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.82.58C20.56 22.1 24 17.6 24 12.3 24 5.67 18.63 0.3 12 0.3z"
+                                />
+                            </svg>
+                        </a>
+
+                        <button
+                            class="nav-icon-btn mobile-menu-btn"
+                            id="mobile-menu-btn"
+                            type="button"
+                            aria-expanded="false"
+                            aria-controls="mobile-drawer"
+                            aria-label="Toggle Menu"
+                            title="Menu"
+                        >
+                            <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.1"
+                                stroke-linecap="round"
+                                aria-hidden="true"
+                            >
+                                <line x1="4" y1="7" x2="20" y2="7" />
+                                <line x1="4" y1="12" x2="20" y2="12" />
+                                <line x1="4" y1="17" x2="20" y2="17" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mobile-drawer" id="mobile-drawer" hidden>
+                <a href="#downloads">Downloads</a>
+                <a href="#quickstart">Quick Start</a>
+                <a href="#installation">Platform Installation</a>
+                <a href="#configuration">Configuration</a>
+                <a href="#troubleshooting">Troubleshooting</a>
+            </div>
+        </header>
+
+        <section class="hero-wrapper">
+            <div class="hero">
+                <div class="hero-copy">
+                    <div class="hero-eyebrow">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        Cross-Platform Creative Writing &amp; Worldbuilding
+                        Suite
+                    </div>
+                    <h1>Novelty Desktop</h1>
+                    <p>
+                        Download automated Canary builds or check for Stable
+                        releases for Windows, macOS, and Linux, and browse the
+                        setup and usage documentation.
+                    </p>
+                    <div class="hero-actions">
+                        <a class="btn btn-primary" href="#downloads">
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+                                />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            Download Builds
+                        </a>
+                        <a class="btn" href="#quickstart">Quick Start Guide</a>
+                    </div>
+                    <div class="hero-sublink">
+                        <a
+                            id="all-releases-btn"
+                            href="https://github.com/wrlokKarna/novelty/releases"
+                            target="_blank"
+                            rel="noopener"
+                            >Browse all GitHub Releases &rarr;</a
+                        >
+                    </div>
+                </div>
+
+                <div class="hero-visual" aria-hidden="true">
+                    <div class="app-window">
+                        <div class="app-titlebar">
+                            <div class="window-dots">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <span class="window-title"
+                                >Novelty — Workspace</span
+                            >
+                            <span class="window-tag">Desktop</span>
+                        </div>
+                        <div class="app-body">
+                            <div class="app-sidebar-mock">
+                                <div class="mock-item active">Story Beats</div>
+                                <div class="mock-item">Plot Threads</div>
+                                <div class="mock-item">Characters</div>
+                                <div class="mock-item">Organizations</div>
+                                <div class="mock-item">Lore &amp; Items</div>
+                            </div>
+                            <div class="app-canvas-mock">
+                                <div class="mock-header-bar">
+                                    <span class="mock-pill">Act I</span>
+                                    <span class="mock-pill">Chapter 01</span>
+                                </div>
+                                <div class="mock-card">
+                                    <div class="mock-line w-60"></div>
+                                    <div class="mock-line w-90"></div>
+                                    <div class="mock-line w-75"></div>
+                                </div>
+                                <div class="mock-card">
+                                    <div class="mock-line w-45"></div>
+                                    <div class="mock-line w-85"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="layout">
+            <aside aria-label="Documentation Navigation">
+                <h2>Documentation</h2>
+                <ul id="sidebar-nav">
+                    <li><a href="#downloads" class="active">Downloads</a></li>
+                    <li><a href="#quickstart">Quick Start</a></li>
+                    <li><a href="#installation">Platform Installation</a></li>
+                    <li><a href="#configuration">Configuration</a></li>
+                    <li><a href="#troubleshooting">Troubleshooting</a></li>
+                </ul>
+            </aside>
+
+            <main>
+                <section id="downloads">
+                    <div class="section-header">
+                        <h2>Downloads</h2>
+                        <span class="section-subtitle"
+                            >Click a platform card to select it</span
+                        >
+                    </div>
+                    <p>
+                        Stable releases are the recommended default. Automated
+                        Canary builds from the <code>canary</code> branch are
+                        also available via the text link below each download
+                        button.
+                    </p>
+
+                    <div class="download-grid" id="download-grid">
+                        <!-- Windows -->
+                        <div class="card" data-os="windows" tabindex="0">
+                            <div class="card-top">
+                                <div class="card-title-row">
+                                    <div class="platform-heading">
+                                        <svg
+                                            width="18"
+                                            height="18"
+                                            viewBox="0 0 24 24"
+                                            fill="currentColor"
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"
+                                            />
+                                        </svg>
+                                        <h3>Windows</h3>
+                                    </div>
+                                    <span class="os-badge" hidden
+                                        >Detected OS</span
+                                    >
+                                </div>
+                                <p>
+                                    Packaged archive containing the Windows
+                                    <code>.exe</code> application bundle.
+                                </p>
+                            </div>
+                            <div class="card-actions">
+                                <a
+                                    class="btn primary-os-btn"
+                                    id="dl-stable-windows"
+                                    href="./unavailable.html?platform=Windows"
+                                    >Download Stable Build</a
+                                >
+                                <a
+                                    class="canary-text-link"
+                                    id="dl-canary-windows"
+                                    href="https://github.com/wrlokKarna/novelty/releases"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >Canary</a
+                                >
+                            </div>
+                        </div>
+
+                        <!-- macOS -->
+                        <div class="card" data-os="macos" tabindex="0">
+                            <div class="card-top">
+                                <div class="card-title-row">
+                                    <div class="platform-heading">
+                                        <svg
+                                            width="18"
+                                            height="18"
+                                            viewBox="0 0 24 24"
+                                            fill="currentColor"
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"
+                                            />
+                                        </svg>
+                                        <h3>macOS</h3>
+                                    </div>
+                                    <span class="os-badge" hidden
+                                        >Detected OS</span
+                                    >
+                                </div>
+                                <p>
+                                    Packaged macOS application bundle built on
+                                    <code>macos-latest</code>.
+                                </p>
+                            </div>
+                            <div class="card-actions">
+                                <a
+                                    class="btn primary-os-btn"
+                                    id="dl-stable-macos"
+                                    href="./unavailable.html?platform=macOS"
+                                    >Download Stable Build</a
+                                >
+                                <a
+                                    class="canary-text-link"
+                                    id="dl-canary-macos"
+                                    href="https://github.com/wrlokKarna/novelty/releases"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >Canary</a
+                                >
+                            </div>
+                        </div>
+
+                        <!-- Linux -->
+                        <div class="card" data-os="linux" tabindex="0">
+                            <div class="card-top">
+                                <div class="card-title-row">
+                                    <div class="platform-heading">
+                                        <svg
+                                            width="18"
+                                            height="18"
+                                            viewBox="0 0 24 24"
+                                            fill="currentColor"
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                d="M12.5 2c-2.3 0-4.1 1.9-4.1 4.4 0 1.2.4 2.4.9 3.3-.9 1.1-2.3 2.7-2.7 4.7-.3 1.4.2 2.8 1.1 3.7-.4.3-.7.8-.7 1.3 0 .9.8 1.6 1.8 1.6h6.4c1 0 1.8-.7 1.8-1.6 0-.5-.3-1-.7-1.3.9-.9 1.4-2.3 1.1-3.7-.4-2-1.8-3.6-2.7-4.7.5-.9.9-2.1.9-3.3C16.6 3.9 14.8 2 12.5 2zm-1.4 3.6c.4 0 .8.4.8.9s-.4.9-.8.9-.8-.4-.8-.9.4-.9.8-.9zm2.8 0c.4 0 .8.4.8.9s-.4.9-.8.9-.8-.4-.8-.9.4-.9.8-.9zm-1.4 2.3c1 0 1.9.5 1.9 1.1 0 .6-.9 1.1-1.9 1.1s-1.9-.5-1.9-1.1c0-.6.9-1.1 1.9-1.1z"
+                                            />
+                                        </svg>
+                                        <h3>Linux</h3>
+                                    </div>
+                                    <span class="os-badge" hidden
+                                        >Detected OS</span
+                                    >
+                                </div>
+                                <p>
+                                    Packaged Linux archive built on
+                                    <code>ubuntu-latest</code>.
+                                </p>
+                            </div>
+                            <div class="card-actions">
+                                <a
+                                    class="btn primary-os-btn"
+                                    id="dl-stable-linux"
+                                    href="./unavailable.html?platform=Linux"
+                                    >Download Stable Build</a
+                                >
+                                <a
+                                    class="canary-text-link"
+                                    id="dl-canary-linux"
+                                    href="https://github.com/wrlokKarna/novelty/releases"
+                                    target="_blank"
+                                    rel="noopener"
+                                    >Canary</a
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="status-banner" id="release-status">
+                        Loading latest Canary and Stable release info from
+                        GitHub...
+                    </div>
+
+                    <div class="releases-inline-link">
+                        <a
+                            href="https://github.com/wrlokKarna/novelty/releases"
+                            target="_blank"
+                            rel="noopener"
+                            >All GitHub Releases &rarr;</a
+                        >
+                    </div>
+
+                    <div class="release-notes-box" id="release-notes-box">
+                        <div class="release-notes-header">
+                            <h3 id="release-notes-title">
+                                Latest Canary Notes
+                            </h3>
+                            <span class="notes-pill">Changelog</span>
+                        </div>
+                        <p class="release-notes-body" id="release-notes-body">
+                            Fetching release notes...
+                        </p>
+                    </div>
+                </section>
+
+                <section id="quickstart">
+                    <h2>Quick Start</h2>
+                    <p>
+                        Download the archive matching your operating system,
+                        extract it to a local folder, and run the application
+                        executable.
+                    </p>
+
+                    <div class="callout">
+                        <strong>Note on Canary Builds:</strong> Canary releases
+                        are built automatically on every push to the
+                        <code>canary</code> branch and marked as prereleases on
+                        GitHub. Expect frequent updates and occasional rough
+                        edges.
+                    </div>
+                </section>
+
+                <section id="installation">
+                    <h2>Platform Installation</h2>
+                    <p>
+                        Choose your operating system below for platform-specific
+                        extraction and security approval steps.
+                    </p>
+
+                    <div class="tabs-container">
+                        <div
+                            class="tab-list"
+                            role="tablist"
+                            aria-label="Operating System Installation"
+                        >
+                            <button
+                                class="tab-btn active"
+                                role="tab"
+                                id="tab-windows"
+                                aria-selected="true"
+                                aria-controls="panel-windows"
+                                data-target="windows"
+                                type="button"
+                            >
+                                Windows
+                            </button>
+                            <button
+                                class="tab-btn"
+                                role="tab"
+                                id="tab-macos"
+                                aria-selected="false"
+                                aria-controls="panel-macos"
+                                data-target="macos"
+                                type="button"
+                            >
+                                macOS
+                            </button>
+                            <button
+                                class="tab-btn"
+                                role="tab"
+                                id="tab-linux"
+                                aria-selected="false"
+                                aria-controls="panel-linux"
+                                data-target="linux"
+                                type="button"
+                            >
+                                Linux
+                            </button>
+                        </div>
+
+                        <div
+                            class="tab-panel active"
+                            role="tabpanel"
+                            id="panel-windows"
+                            aria-labelledby="tab-windows"
+                        >
+                            <ol class="step-list">
+                                <li>
+                                    Download the Windows archive from the
+                                    <a href="#downloads">Downloads</a> section.
+                                </li>
+                                <li>
+                                    Right-click the archive and select
+                                    <strong>Extract All...</strong> into a
+                                    permanent folder.
+                                </li>
+                                <li>
+                                    Launch the extracted
+                                    <code>.exe</code> file. If Windows
+                                    SmartScreen prompts on an unsigned build,
+                                    click
+                                    <strong>More info &rarr; Run anyway</strong
+                                    >.
+                                </li>
+                            </ol>
+                        </div>
+
+                        <div
+                            class="tab-panel"
+                            role="tabpanel"
+                            id="panel-macos"
+                            aria-labelledby="tab-macos"
+                            hidden
+                        >
+                            <ol class="step-list">
+                                <li>
+                                    Download the macOS archive and extract it.
+                                </li>
+                                <li>
+                                    Move the extracted app into
+                                    <code>/Applications</code> (or run it from
+                                    your extracted directory).
+                                </li>
+                                <li>
+                                    If Gatekeeper blocks an unsigned binary,
+                                    remove the quarantine attribute in Terminal:
+                                </li>
+                            </ol>
+                            <div class="code-block">
+                                <button
+                                    class="copy-btn"
+                                    type="button"
+                                    aria-label="Copy command"
+                                >
+                                    Copy
+                                </button>
+                                <pre><code>xattr -dr com.apple.quarantine /Applications/Novelty.app</code></pre>
+                            </div>
+                        </div>
+
+                        <div
+                            class="tab-panel"
+                            role="tabpanel"
+                            id="panel-linux"
+                            aria-labelledby="tab-linux"
+                            hidden
+                        >
+                            <ol class="step-list">
+                                <li>
+                                    Extract the Linux archive, grant execute
+                                    permissions to the binary, and run it:
+                                </li>
+                            </ol>
+                            <div class="code-block">
+                                <button
+                                    class="copy-btn"
+                                    type="button"
+                                    aria-label="Copy command"
+                                >
+                                    Copy
+                                </button>
+                                <pre><code>unzip novelty-Linux-Canary-build.*.zip -d novelty
+cd novelty
+chmod +x ./novelty
+./novelty</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="configuration">
+                    <h2>Configuration</h2>
+                    <p>
+                        Pass CLI flags or configure environment variables when
+                        launching the executable to inspect available runtime
+                        options.
+                    </p>
+                    <div class="code-block">
+                        <button
+                            class="copy-btn"
+                            type="button"
+                            aria-label="Copy command"
+                        >
+                            Copy
+                        </button>
+                        <pre><code># Display available CLI flags and runtime options
+./novelty --help</code></pre>
+                    </div>
+                </section>
+
+                <section id="troubleshooting">
+                    <h2>Troubleshooting</h2>
+                    <div class="troubleshoot-grid">
+                        <div class="info-card">
+                            <h3>Missing files after extraction</h3>
+                            <p>
+                                Keep the executable together with all companion
+                                libraries and assets inside the extracted folder
+                                rather than moving the <code>.exe</code> out on
+                                its own.
+                            </p>
+                        </div>
+                        <div class="info-card">
+                            <h3>Reporting a Canary regression</h3>
+                            <p>
+                                Include the exact build tag (for example,
+                                <code>canary-build-42</code>) and your operating
+                                system version when opening an issue on GitHub.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="troubleshoot-actions">
+                        <a
+                            class="btn"
+                            href="https://github.com/wrlokKarna/novelty/issues"
+                            target="_blank"
+                            rel="noopener"
+                            >Open GitHub Issues &rarr;</a
+                        >
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <footer>
+            Novelty Documentation &amp; Canary Releases &middot; Hosted on
+            GitHub Pages
+        </footer>
+
+        <script>
+            (function initPage() {
+                // 0. Mobile Drawer Toggle
+                const menuBtn = document.getElementById('mobile-menu-btn');
+                const mobileDrawer = document.getElementById('mobile-drawer');
+
+                if (menuBtn && mobileDrawer) {
+                    menuBtn.addEventListener('click', () => {
+                        const isOpen =
+                            menuBtn.getAttribute('aria-expanded') === 'true';
+                        menuBtn.setAttribute('aria-expanded', String(!isOpen));
+                        mobileDrawer.hidden = isOpen;
+                    });
+
+                    mobileDrawer.querySelectorAll('a').forEach((link) => {
+                        link.addEventListener('click', () => {
+                            menuBtn.setAttribute('aria-expanded', 'false');
+                            mobileDrawer.hidden = true;
+                        });
+                    });
+                }
+
+                // 1. OS Detection & Interactive OS Card / Tab Selection
+                function detectOS() {
+                    const ua = navigator.userAgent.toLowerCase();
+                    const platform = (
+                        navigator.userAgentData?.platform ||
+                        navigator.platform ||
+                        ''
+                    ).toLowerCase();
+
+                    if (platform.includes('mac') || ua.includes('mac os'))
+                        return 'macos';
+                    if (platform.includes('win') || ua.includes('windows'))
+                        return 'windows';
+                    if (platform.includes('linux') || ua.includes('linux'))
+                        return 'linux';
+                    return 'windows';
+                }
+
+                function activateInstallTab(osKey) {
+                    const tabs = document.querySelectorAll('.tab-btn');
+                    const panels = document.querySelectorAll('.tab-panel');
+                    tabs.forEach((tab) => {
+                        const isTarget = tab.dataset.target === osKey;
+                        tab.classList.toggle('active', isTarget);
+                        tab.setAttribute('aria-selected', String(isTarget));
+                    });
+                    panels.forEach((panel) => {
+                        const isTarget = panel.id === `panel-${osKey}`;
+                        panel.classList.toggle('active', isTarget);
+                        panel.hidden = !isTarget;
+                    });
+                }
+
+                function selectDownloadCard(osKey) {
+                    const cards = document.querySelectorAll(
+                        '#download-grid .card'
+                    );
+                    cards.forEach((card) => {
+                        const isSelected = card.dataset.os === osKey;
+                        card.classList.toggle('card-selected', isSelected);
+                        const primaryBtn =
+                            card.querySelector('.primary-os-btn');
+                        if (primaryBtn) {
+                            primaryBtn.classList.toggle(
+                                'btn-primary',
+                                isSelected
+                            );
+                        }
+                    });
+                    activateInstallTab(osKey);
+                }
+
+                const detectedOS = detectOS();
+                const detectedCard = document.querySelector(
+                    `.card[data-os="${detectedOS}"]`
+                );
+                if (detectedCard) {
+                    const badge = detectedCard.querySelector('.os-badge');
+                    if (badge) badge.hidden = false;
+                }
+                selectDownloadCard(detectedOS);
+
+                // Clicking any OS card highlights its button green & switches the install tab
+                document
+                    .querySelectorAll('#download-grid .card')
+                    .forEach((card) => {
+                        card.addEventListener('click', () => {
+                            selectDownloadCard(card.dataset.os);
+                        });
+                        card.addEventListener('keydown', (e) => {
+                            if (
+                                (e.key === 'Enter' || e.key === ' ') &&
+                                e.target === card
+                            ) {
+                                e.preventDefault();
+                                selectDownloadCard(card.dataset.os);
+                            }
+                        });
+                    });
+
+                // 2. Interactive Installation Tabs
+                document.querySelectorAll('.tab-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        selectDownloadCard(btn.dataset.target);
+                    });
+                });
+
+                // 3. Copy-to-Clipboard Buttons
+                document.querySelectorAll('.copy-btn').forEach((btn) => {
+                    btn.addEventListener('click', async () => {
+                        const codeEl = btn
+                            .closest('.code-block')
+                            ?.querySelector('code');
+                        if (!codeEl) return;
+
+                        try {
+                            await navigator.clipboard.writeText(
+                                codeEl.textContent.trim()
+                            );
+                            btn.textContent = 'Copied!';
+                            btn.classList.add('copied');
+                            setTimeout(() => {
+                                btn.textContent = 'Copy';
+                                btn.classList.remove('copied');
+                            }, 1800);
+                        } catch {
+                            btn.textContent = 'Failed';
+                            setTimeout(() => {
+                                btn.textContent = 'Copy';
+                            }, 1800);
+                        }
+                    });
+                });
+
+                // 4. Sidebar Scroll-Spy
+                const sidebarLinks = Array.from(
+                    document.querySelectorAll('#sidebar-nav a')
+                );
+                const sections = sidebarLinks
+                    .map((link) =>
+                        document.querySelector(link.getAttribute('href'))
+                    )
+                    .filter(Boolean);
+
+                function updateActiveSidebarLink() {
+                    const scrollPosition = window.scrollY + 130;
+                    let currentId = sections[0]?.id;
+
+                    for (const section of sections) {
+                        if (section.offsetTop <= scrollPosition) {
+                            currentId = section.id;
+                        }
+                    }
+
+                    sidebarLinks.forEach((link) => {
+                        link.classList.toggle(
+                            'active',
+                            link.getAttribute('href') === `#${currentId}`
+                        );
+                    });
+                }
+
+                window.addEventListener('scroll', updateActiveSidebarLink, {
+                    passive: true,
+                });
+                updateActiveSidebarLink();
+
+                // 5. GitHub Releases Fetcher
+                (async function resolveReleases() {
+                    const OWNER = 'wrlokKarna';
+                    const REPO = 'novelty';
+
+                    const repoUrl = `https://github.com/${OWNER}/${REPO}`;
+                    const releasesUrl = `${repoUrl}/releases`;
+                    document.getElementById('repo-link').href = repoUrl;
+                    document.getElementById('all-releases-btn').href =
+                        releasesUrl;
+
+                    const statusEl = document.getElementById('release-status');
+                    const badgeEl = document.getElementById('canary-badge');
+                    const notesTitleEl = document.getElementById(
+                        'release-notes-title'
+                    );
+                    const notesBodyEl =
+                        document.getElementById('release-notes-body');
+
+                    const canaryLinks = {
+                        windows: document.getElementById('dl-canary-windows'),
+                        macos: document.getElementById('dl-canary-macos'),
+                        linux: document.getElementById('dl-canary-linux'),
+                    };
+
+                    const stableButtons = {
+                        windows: document.getElementById('dl-stable-windows'),
+                        macos: document.getElementById('dl-stable-macos'),
+                        linux: document.getElementById('dl-stable-linux'),
+                    };
+
+                    function applyPlatformAssets(release, targets, isStable) {
+                        const matched = {
+                            windows: false,
+                            macos: false,
+                            linux: false,
+                        };
+
+                        for (const asset of release.assets || []) {
+                            const name = asset.name.toLowerCase();
+                            if (name.includes('windows')) {
+                                targets.windows.href =
+                                    asset.browser_download_url;
+                                targets.windows.target = '_blank';
+                                targets.windows.rel = 'noopener';
+                                matched.windows = true;
+                            } else if (name.includes('macos')) {
+                                targets.macos.href = asset.browser_download_url;
+                                targets.macos.target = '_blank';
+                                targets.macos.rel = 'noopener';
+                                matched.macos = true;
+                            } else if (name.includes('linux')) {
+                                targets.linux.href = asset.browser_download_url;
+                                targets.linux.target = '_blank';
+                                targets.linux.rel = 'noopener';
+                                matched.linux = true;
+                            }
+                        }
+
+                        if (isStable) {
+                            if (!matched.windows) {
+                                targets.windows.href =
+                                    './unavailable.html?platform=Windows';
+                            }
+                            if (!matched.macos) {
+                                targets.macos.href =
+                                    './unavailable.html?platform=macOS';
+                            }
+                            if (!matched.linux) {
+                                targets.linux.href =
+                                    './unavailable.html?platform=Linux';
+                            }
+                        }
+                    }
+
+                    function formatDate(isoString) {
+                        if (!isoString) return 'Unknown date';
+                        const d = new Date(isoString);
+                        return Number.isNaN(d.getTime())
+                            ? isoString
+                            : d.toLocaleDateString(undefined, {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric',
+                              });
+                    }
+
+                    try {
+                        const res = await fetch(
+                            `https://api.github.com/repos/${OWNER}/${REPO}/releases?per_page=30`
+                        );
+                        if (!res.ok)
+                            throw new Error(
+                                `GitHub API returned ${res.status}`
+                            );
+
+                        const releases = await res.json();
+                        const sorted = [...releases].sort(
+                            (a, b) =>
+                                new Date(b.published_at || b.created_at || 0) -
+                                new Date(a.published_at || a.created_at || 0)
+                        );
+
+                        const canaryRelease = sorted.find(
+                            (r) =>
+                                !r.draft &&
+                                ((r.tag_name &&
+                                    r.tag_name.startsWith('canary-build-')) ||
+                                    r.prerelease)
+                        );
+
+                        const stableRelease = sorted.find(
+                            (r) =>
+                                !r.draft &&
+                                !r.prerelease &&
+                                !(
+                                    r.tag_name &&
+                                    r.tag_name.startsWith('canary-build-')
+                                ) &&
+                                Array.isArray(r.assets) &&
+                                r.assets.length > 0
+                        );
+
+                        if (canaryRelease) {
+                            badgeEl.textContent = canaryRelease.tag_name;
+                            applyPlatformAssets(
+                                canaryRelease,
+                                canaryLinks,
+                                false
+                            );
+                            notesTitleEl.textContent = `${canaryRelease.name || canaryRelease.tag_name} (${formatDate(canaryRelease.published_at)})`;
+                            notesBodyEl.textContent =
+                                canaryRelease.body && canaryRelease.body.trim()
+                                    ? canaryRelease.body.trim()
+                                    : 'No release notes provided for this build.';
+                        } else {
+                            notesTitleEl.textContent = 'Canary Release Notes';
+                            notesBodyEl.textContent =
+                                'No Canary release found yet.';
+                        }
+
+                        if (stableRelease) {
+                            applyPlatformAssets(
+                                stableRelease,
+                                stableButtons,
+                                true
+                            );
+                        }
+
+                        const canarySummary = canaryRelease
+                            ? `Canary: <a href="${canaryRelease.html_url}" target="_blank" rel="noopener">${canaryRelease.tag_name}</a> (${formatDate(canaryRelease.published_at)})`
+                            : 'Canary: none yet';
+
+                        const stableSummary = stableRelease
+                            ? `Stable: <a href="${stableRelease.html_url}" target="_blank" rel="noopener">${stableRelease.tag_name}</a> (${formatDate(stableRelease.published_at)})`
+                            : 'Stable: no executable published yet (download buttons open a warning notice)';
+
+                        statusEl.innerHTML = `${canarySummary} &middot; ${stableSummary}`;
+                    } catch (err) {
+                        statusEl.innerHTML = `Could not auto-load release info. Browse all downloads on <a href="${releasesUrl}" target="_blank" rel="noopener">GitHub Releases</a>.`;
+                        notesTitleEl.textContent = 'Release Notes Unavailable';
+                        notesBodyEl.textContent =
+                            'Could not fetch release notes from GitHub right now.';
+                    }
+                })();
+            })();
+        </script>
+    </body>
+</html>
