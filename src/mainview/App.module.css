@@ -178,7 +178,7 @@
     display: flex;
     align-items: center;
     background: #161b22;
-    border: 1px solid #2b7de9;
+    /*border: 1px solid #2b7de9;*/
     border-radius: 7px;
     padding: 2px 4px;
     gap: 4px;
