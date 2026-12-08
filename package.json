@@ -32,6 +32,7 @@
         "@platejs/combobox": "^53.0.0",
         "@platejs/floating": "^53.0.0",
         "@platejs/list-classic": "^53.0.0",
+        "@platejs/mention": "^53.0.0",
         "@platejs/slash-command": "^53.0.0",
         "@tabler/icons-react": "^3.50.0",
         "drizzle-orm": "^0.39.3",
