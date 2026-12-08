@@ -11,25 +11,24 @@ import {
     type DragStartEvent,
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-
-import { MAX_COLUMNS } from '../../../types';
+import type {
+    FieldDefinition,
+    ResolvedField,
+    TemplateLayout,
+    TemplateSpan,
+} from '../../../../shared/types/project/templates';
+import type { DropTarget } from '../../../templates/autoArrange';
+import { withBandPositions } from '../../../templates/autoArrange';
 import {
-    MAX_ROW_SPAN,
-    ROW_SPAN_BY_TYPE,
     applyLayout,
     clampColStart,
     clampRowSpan,
+    MAX_ROW_SPAN,
     orderByLayout,
+    ROW_SPAN_BY_TYPE,
 } from '../../../templates/mergeFields';
-import type { DropTarget } from '../../../templates/autoArrange';
-import { withBandPositions } from '../../../templates/autoArrange';
+import { MAX_COLUMNS } from '../../../types';
 import { useRowSpanResize, useSpanResize } from './useSpanResize';
-import type {
-    TemplateSpan,
-    ResolvedField,
-    FieldDefinition,
-    TemplateLayout,
-} from '../../../../shared/types/project/templates';
 
 export const TEMPLATE_GRID_GAP = 12;
 
@@ -175,8 +174,8 @@ function GridItem({
         minWidth: 0,
         transform: transform ? CSS.Translate.toString(transform) : undefined,
         position: 'relative',
-        zIndex: isDragging ? 5 : 1,
-        opacity: isDragging ? 0.5 : 1,
+        //zIndex: isDragging ? 5 : 1,
+        //opacity: isDragging ? 0.5 : 1,
     };
 
     return (
