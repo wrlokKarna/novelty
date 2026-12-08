@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { getMentionOnSelectItem } from '@platejs/mention';
-import type { TComboboxInputElement, TMentionElement } from 'platejs';
+import type { TComboboxInputElement } from 'platejs';
 import type { PlateElementProps } from 'platejs/react';
-import { PlateElement, useFocused, useSelected } from 'platejs/react';
+import { PlateElement } from 'platejs/react';
 import { useProject } from '@/mainview/contexts/ProjectContext';
 import {
     InlineCombobox,
@@ -16,103 +16,61 @@ import {
 type EntityOption = {
     id: string;
     name: string;
-    type: string;
+    type: 'Character' | 'Location' | 'Organization' | 'Item' | 'Lore';
 };
 
 const onSelectItem = getMentionOnSelectItem();
-
-export function MentionElement(props: PlateElementProps<TMentionElement>) {
-    const { element } = props;
-
-    const selected = useSelected();
-    const focused = useFocused();
-
-    return (
-        <PlateElement
-            {...props}
-            as="span"
-            attributes={{
-                ...props.attributes,
-                contentEditable: false,
-            }}
-            className={`mention ${selected && focused ? 'selected' : ''}`}
-        >
-            @{element.value}
-            {props.children}
-        </PlateElement>
-    );
-}
 
 export function MentionInputElement(
     props: PlateElementProps<TComboboxInputElement>
 ) {
     const { editor, element } = props;
-    const { characters, locations, organizations, items, lores, chapters } =
-        useProject();
 
-    const [search, setSearch] = React.useState('');
+    const { characters, locations, organizations, items, lores } = useProject();
 
     const entities = React.useMemo<EntityOption[]>(
         () => [
-            ...chapters.map((ch) => ({
-                id: ch.id,
-                name: ch.title,
-                type: 'Chapter' as const,
-            })),
             ...characters.map((char) => ({
                 id: char.id,
                 name: char.name,
-                type: 'Character',
+                type: 'Character' as const,
             })),
             ...locations.map((loc) => ({
                 id: loc.id,
                 name: loc.name,
                 type: 'Location' as const,
             })),
-
             ...organizations.map((org) => ({
                 id: org.id,
                 name: org.name,
                 type: 'Organization' as const,
             })),
-
             ...items.map((item) => ({
                 id: item.id,
                 name: item.name,
                 type: 'Item' as const,
             })),
-
             ...lores.map((lore) => ({
                 id: lore.id,
                 name: lore.name,
                 type: 'Lore' as const,
             })),
         ],
-        [characters, locations, organizations, items, lores, chapters]
-    );
-
-    const filteredEntities = entities.filter((entity) =>
-        entity.name.toLowerCase().includes(search.toLowerCase())
+        [characters, locations, organizations, items, lores]
     );
 
     return (
         <PlateElement {...props} as="span">
-            <InlineCombobox
-                value={search}
-                element={element}
-                setValue={setSearch}
-                showTrigger={false}
-                trigger="@"
-            >
+            <InlineCombobox element={element} trigger="@" showTrigger={false}>
                 <InlineComboboxInput />
 
                 <InlineComboboxContent>
                     <InlineComboboxEmpty>No entities found</InlineComboboxEmpty>
 
                     <InlineComboboxGroup>
-                        {filteredEntities.map((entity) => (
+                        {entities.map((entity) => (
                             <InlineComboboxItem
-                                key={entity.id}
+                                key={`${entity.type}:${entity.id}`}
                                 value={entity.name}
                                 onClick={() =>
                                     onSelectItem(
@@ -121,7 +79,7 @@ export function MentionInputElement(
                                             key: `${entity.type}:${entity.id}`,
                                             text: entity.name,
                                         },
-                                        search
+                                        ''
                                     )
                                 }
                             >
