@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Item, Location } from '../../shared/types';
 import type {
     Character,
@@ -57,7 +57,9 @@ export default function CompendiumEntryEditor({
     }
 
     const [entryLabel, setEntryLabel] = useState(entry.name);
-    const [activeDateRadio, setActiveDateRadio] = useState<number>();
+    const TIMELINE_COUNT = 10;
+    const [activeDateRadio, setActiveDateRadio] = useState(TIMELINE_COUNT - 1);
+    const buttonRefs = useRef([]);
 
     useEffect(() => {
         setEntryLabel(entry.name);
@@ -69,6 +71,19 @@ export default function CompendiumEntryEditor({
         }
     }, [entryLabel]);
 
+    const handleKeyDown = (e, index) => {
+        if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            const nextIndex = Math.min(index + 1, TIMELINE_COUNT - 1);
+            setActiveDateRadio(nextIndex);
+            buttonRefs.current[nextIndex]?.focus();
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const prevIndex = Math.max(index - 1, 0);
+            setActiveDateRadio(prevIndex);
+            buttonRefs.current[prevIndex]?.focus();
+        }
+    };
     return (
         <div
             className={`${styles.compendiumEntryEditor} compendium-entry-editor`}
@@ -120,11 +135,18 @@ export default function CompendiumEntryEditor({
 
             <div className={styles.entryTimelime}>
                 <div className={styles.timelineBar}>
-                    {Array.from({ length: 10 }).map((_, index) => (
+                    {Array.from({ length: TIMELINE_COUNT }).map((_, index) => (
                         <button
+                            key={index}
+                            ref={(el) => {
+                                buttonRefs.current[index] = el;
+                            }}
+                            type="button"
+                            aria-pressed={activeDateRadio === index}
                             className={`${styles.dateRadio} ${activeDateRadio === index ? styles.active : ''}`}
                             onClick={() => setActiveDateRadio(index)}
-                        ></button>
+                            onKeyDown={(e) => handleKeyDown(e, index)}
+                        />
                     ))}
                 </div>
             </div>
