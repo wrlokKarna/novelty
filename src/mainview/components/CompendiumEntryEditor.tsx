@@ -1,19 +1,19 @@
-import { useState, useEffect } from 'react';
-
-import { isFieldVisible } from '../templates/fieldVisibility';
-import TemplateTab from './template/TemplateTab';
+import { useEffect, useState } from 'react';
+import type { Item, Location } from '../../shared/types';
 import type {
     Character,
     CompendiumCategory,
     LoreEntry,
     Organization,
 } from '../../shared/types/project/compendium';
-import type { Item, Location } from '../../shared/types';
 import type {
     EntityTemplate,
     FieldDefinition,
     TemplateLayout,
 } from '../../shared/types/project/templates';
+import { isFieldVisible } from '../templates/fieldVisibility';
+import styles from './CompendiumEntryEditor.module.css';
+import TemplateTab from './template/TemplateTab';
 
 interface CompendiumEntryEditorProps {
     entry: Character | Location | Organization | Item | LoreEntry;
@@ -57,6 +57,7 @@ export default function CompendiumEntryEditor({
     }
 
     const [entryLabel, setEntryLabel] = useState(entry.name);
+    const [activeDateRadio, setActiveDateRadio] = useState<number>();
 
     useEffect(() => {
         setEntryLabel(entry.name);
@@ -69,7 +70,9 @@ export default function CompendiumEntryEditor({
     }, [entryLabel]);
 
     return (
-        <div className="compendium-entry-editor">
+        <div
+            className={`${styles.compendiumEntryEditor} compendium-entry-editor`}
+        >
             <div className="entry-header">
                 <span className="entry-category-label">
                     {category.toUpperCase()}
@@ -114,6 +117,17 @@ export default function CompendiumEntryEditor({
                     </div>
                 </div>
             )}
+
+            <div className={styles.entryTimelime}>
+                <div className={styles.timelineBar}>
+                    {Array.from({ length: 10 }).map((_, index) => (
+                        <button
+                            className={`${styles.dateRadio} ${activeDateRadio === index ? styles.active : ''}`}
+                            onClick={() => setActiveDateRadio(index)}
+                        ></button>
+                    ))}
+                </div>
+            </div>
         </div>
     );
 }
