@@ -16,7 +16,8 @@ import {
 type EntityOption = {
     id: string;
     name: string;
-    type: 'Character' | 'Location' | 'Organization' | 'Item' | 'Lore';
+    type:
+        'Chapter' | 'Character' | 'Location' | 'Organization' | 'Item' | 'Lore';
 };
 
 const onSelectItem = getMentionOnSelectItem();
@@ -26,10 +27,16 @@ export function MentionInputElement(
 ) {
     const { editor, element } = props;
 
-    const { characters, locations, organizations, items, lores } = useProject();
+    const { chapters, characters, locations, organizations, items, lores } =
+        useProject();
 
     const entities = React.useMemo<EntityOption[]>(
         () => [
+            ...chapters.map((ch) => ({
+                id: ch.id,
+                name: ch.title,
+                type: 'Chapter' as const,
+            })),
             ...characters.map((char) => ({
                 id: char.id,
                 name: char.name,
@@ -56,7 +63,7 @@ export function MentionInputElement(
                 type: 'Lore' as const,
             })),
         ],
-        [characters, locations, organizations, items, lores]
+        [chapters, characters, locations, organizations, items, lores]
     );
 
     return (
