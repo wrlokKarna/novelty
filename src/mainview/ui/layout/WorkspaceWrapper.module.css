@@ -12,7 +12,7 @@
         font-weight: 600;
         color: #2b7de9;
         color: var(--text-accent);
-        text-transform: capitalize;
+        text-transform: uppercase;
         letter-spacing: 0.5px;
     }
 }

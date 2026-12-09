@@ -31,13 +31,7 @@ import {
 } from '@tabler/icons-react';
 import WorkspaceWrapper from '@/mainview/ui/layout/WorkspaceWrapper';
 import type { Series } from '@/shared/types/series';
-import type {
-    Item,
-    Location,
-    Project,
-    StoryAct,
-    StorySequence,
-} from '../shared/types';
+import type { Item, Location, Project, StorySequence } from '../shared/types';
 import type { Chapter, NewChapter } from '../shared/types/project';
 import type {
     Character,
@@ -45,12 +39,7 @@ import type {
     LoreEntry,
     Organization,
 } from '../shared/types/project/compendium';
-import type {
-    ChapterPlotThread,
-    PlotThread,
-    StoryBeat,
-    StoryScene,
-} from '../shared/types/project/manuscript';
+import type { StoryScene } from '../shared/types/project/manuscript';
 import type {
     EntityTemplate,
     FieldDefinition,
@@ -68,8 +57,26 @@ import PreviewPane from './components/PreviewPane';
 import type { RichTextEditorHandle } from './components/RichTextEditor';
 import RichTextEditor from './components/RichTextEditor';
 import { type ProjectDialogActiveTab } from './constants/layout_tabs';
-import { useRPC } from './contexts/RPCContext';
 import { useSettings } from './contexts/SettingsContext';
+import { useChapters } from './hooks/data/useChapters';
+import { useCompendium } from './hooks/data/useCompendium';
+import { usePlotStructure } from './hooks/data/usePlotStructure';
+import {
+    useBeats,
+    useChapterThreads,
+    useThreads,
+} from './hooks/data/useThreadsAndBeats';
+import {
+    chaptersDb,
+    compendiumDb,
+    plotDb,
+    projectsDb,
+    scratchDb,
+    seriesDb,
+    templatesDb,
+    threadsDb,
+} from './services/db';
+import { filesService } from './services/files';
 import {
     ProjectManager,
     SettingsDialog,
@@ -227,7 +234,9 @@ function findScrollableDescendant(
 
 function App() {
     const [isLeftHovered, setIsLeftHovered] = useState(false);
-    const hoverTimerRef = useRef<ReturnType<typeof setTimeout>>();
+    const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined
+    );
     const [leftSidebarWidth, setLeftSidebarWidth] = useState(280);
     const [rightSidebarWidth, setRightSidebarWidth] = useState(550);
     const [isDragging, setIsDragging] = useState<'left' | 'right' | null>(null);
@@ -330,7 +339,7 @@ function App() {
 
         let cancelled = false;
 
-        rpc.request['db:get-series'](seriesId)
+        seriesDb.get(seriesId)
             .then((series) => {
                 if (!cancelled) {
                     setCurrentProjectSeries(series ?? null);
@@ -365,26 +374,70 @@ function App() {
         [openTabs]
     );
     const [tabContents, setTabContents] = useState<Record<string, string>>({});
-    const [chapters, setChapters] = useState<Chapter[]>([]);
-    const [chaptersLoading, setChaptersLoading] = useState(false);
     const [isScratchOpen, setIsScratchOpen] = useState(false);
     const [scratchContent, setScratchContent] = useState('');
     const [compendiumEntries, setCompendiumEntries] = useState<
         Record<string, unknown>
     >({});
-    const [characters, setCharacters] = useState<Character[]>([]);
-    const [locations, setLocations] = useState<Location[]>([]);
-    const [organizations, setOrganizations] = useState<Organization[]>([]);
-    const [items, setItems] = useState<Item[]>([]);
-    const [loreEntries, setLoreEntries] = useState<LoreEntry[]>([]);
-    const [plotThreads, setPlotThreads] = useState<PlotThread[]>([]);
-    const [storyBeats, setStoryBeats] = useState<StoryBeat[]>([]);
-    const [storyActs, setStoryActs] = useState<StoryAct[]>([]);
-    const [storySequences, setStorySequences] = useState<StorySequence[]>([]);
-    const [storyScenes, setStoryScenes] = useState<StorySequence[] & any>([]);
-    const [chapterPlotThreads, setChapterPlotThreads] = useState<
-        ChapterPlotThread[]
-    >([]);
+
+    const {
+        chapters,
+        setChapters,
+        loading: chaptersLoading,
+        refresh: refreshChapters,
+    } = useChapters(currentProject?.id);
+    const {
+        characters,
+        locations,
+        organizations,
+        items,
+        loreEntries,
+        setCharacters,
+        setLocations,
+        setOrganizations,
+        setItems,
+        setLoreEntries,
+        refresh: refreshCompendium,
+    } = useCompendium(currentProject?.id);
+    const {
+        threads: plotThreads,
+        refresh: refreshPlotThreads,
+        create: createThread,
+        update: updateThread,
+        remove: removeThread,
+    } = useThreads(currentProject?.id);
+    const {
+        beats: storyBeats,
+        refresh: refreshStoryBeats,
+        create: createBeat,
+        update: updateBeat,
+        remove: removeBeat,
+    } = useBeats(currentProject?.id);
+    const {
+        acts: storyActs,
+        sequences: storySequences,
+        scenes: storyScenes,
+        setSequences: setStorySequences,
+        setScenes: setStoryScenes,
+        refresh: refreshPlotStructure,
+        createAct,
+        updateAct,
+        removeAct,
+        createSequence,
+        updateSequence,
+        removeSequence,
+        createScene,
+        updateScene,
+        removeScene,
+    } = usePlotStructure(currentProject?.id);
+    const activeChapterThreadId =
+        openTabs.find((tab) => tab.id === activeTabId)?.type === 'chapter'
+            ? activeTabId
+            : null;
+    const {
+        chapterThreads: chapterPlotThreads,
+        setChapterThreads: setChapterPlotThreads,
+    } = useChapterThreads(activeChapterThreadId);
     const [showTimeline, setShowTimeline] = useState(false);
     const [showAnalysis, setShowAnalysis] = useState(false);
     const [skeletonMode, setSkeletonMode] = useState(false);
@@ -452,7 +505,6 @@ function App() {
         null
     );
 
-    const rpc = useRPC();
     const editorRef = useRef<RichTextEditorHandle>(null);
 
     // =========================================================================
@@ -823,101 +875,6 @@ function App() {
     }, [activeDragId]);
 
     useEffect(() => {
-        const container = leftPanelContainerRef.current;
-        if (!container) return;
-
-        const syncSidebarRows = () => {
-            const entries: { id: string; name: string }[] =
-                explorerTab === 'chapters'
-                    ? chapters.map((c) => ({
-                          id: c.id,
-                          name: (c.title || '').trim(),
-                      }))
-                    : (
-                          {
-                              character: characters,
-                              location: locations,
-                              organization: organizations,
-                              item: items,
-                              lore: loreEntries,
-                          }[explorerTab] || []
-                      ).map((e) => ({
-                          id: e.id,
-                          name: (e.name || '').trim(),
-                      }));
-
-            if (entries.length === 0) return;
-
-            const queuesByName = new Map<
-                string,
-                { id: string; name: string }[]
-            >();
-            for (const entry of entries) {
-                if (!entry.name) continue;
-                const q = queuesByName.get(entry.name) || [];
-                q.push(entry);
-                queuesByName.set(entry.name, q);
-            }
-
-            const seenRows = new Set<HTMLElement>();
-            const walker = document.createTreeWalker(
-                container,
-                NodeFilter.SHOW_TEXT
-            );
-            let node: Node | null;
-            while ((node = walker.nextNode())) {
-                const text = node.nodeValue?.trim();
-                if (!text) continue;
-
-                const queue = queuesByName.get(text);
-                if (!queue || queue.length === 0) continue;
-
-                const textParent = node.parentElement;
-                if (!textParent || textParent.closest('input, textarea'))
-                    continue;
-
-                const rowEl =
-                    (textParent.closest(
-                        'li, [role="treeitem"], [role="button"], button, a, [data-item-id]'
-                    ) as HTMLElement | null) || textParent;
-
-                if (seenRows.has(rowEl)) continue;
-                seenRows.add(rowEl);
-
-                const explicitId = rowEl.getAttribute('data-item-id');
-                const matched = explicitId
-                    ? entries.find((e) => e.id === explicitId) || queue.shift()!
-                    : queue.shift()!;
-
-                if (rowEl.getAttribute('draggable') !== 'true') {
-                    rowEl.setAttribute('draggable', 'true');
-                }
-                rowEl.dataset.sidebarBoundId = matched.id;
-                rowEl.dataset.sidebarBoundName = matched.name;
-            }
-        };
-
-        syncSidebarRows();
-        const observer = new MutationObserver(() => syncSidebarRows());
-        observer.observe(container, {
-            childList: true,
-            subtree: true,
-            characterData: true,
-        });
-        return () => observer.disconnect();
-    }, [
-        chapters,
-        characters,
-        locations,
-        organizations,
-        items,
-        loreEntries,
-        explorerTab,
-        isCollapsed,
-        isLeftHovered,
-    ]);
-
-    useEffect(() => {
         const targetId = activeTabId;
         if (!targetId) return;
         const container = leftPanelContainerRef.current;
@@ -925,7 +882,7 @@ function App() {
 
         const rafId = requestAnimationFrame(() => {
             const targetRow = container.querySelector<HTMLElement>(
-                `[data-sidebar-bound-id="${targetId}"], [data-item-id="${targetId}"]`
+                `[data-item-id="${targetId}"]`
             );
             if (targetRow) {
                 targetRow.scrollIntoView({
@@ -993,7 +950,7 @@ function App() {
         const existingTab = openTabs.find((t) => t.id === item.id);
 
         if (item.type === 'chapter') {
-            const c = await rpc.request['db:get-chapter'](item.id);
+            const c = await chaptersDb.get(item.id);
             if (c?.content) {
                 setTabContents((prev) => ({
                     ...prev,
@@ -1004,19 +961,19 @@ function App() {
             let entry: unknown;
             switch (item.category) {
                 case 'character':
-                    entry = await rpc.request['db:get-character'](item.id);
+                    entry = await compendiumDb.characters.get(item.id);
                     break;
                 case 'location':
-                    entry = await rpc.request['db:get-location'](item.id);
+                    entry = await compendiumDb.locations.get(item.id);
                     break;
                 case 'organization':
-                    entry = await rpc.request['db:get-organization'](item.id);
+                    entry = await compendiumDb.organizations.get(item.id);
                     break;
                 case 'item':
-                    entry = await rpc.request['db:get-item'](item.id);
+                    entry = await compendiumDb.items.get(item.id);
                     break;
                 case 'lore':
-                    entry = await rpc.request['db:get-lore-entry'](item.id);
+                    entry = await compendiumDb.lore.get(item.id);
                     break;
             }
             if (entry) {
@@ -1064,91 +1021,30 @@ function App() {
         const target = e.target as HTMLElement | null;
         if (!target) return;
 
-        const dataEl = target.closest(
-            '[data-item-id], [data-sidebar-bound-id]'
-        ) as HTMLElement | null;
-        if (dataEl) {
-            const id =
-                dataEl.getAttribute('data-item-id') ||
-                dataEl.getAttribute('data-sidebar-bound-id');
-            const type = (dataEl.getAttribute('data-item-type') ||
-                explorerTab) as 'chapters' | CompendiumCategory;
-            const name =
-                dataEl.getAttribute('data-item-name') ||
-                dataEl.getAttribute('data-sidebar-bound-name') ||
-                dataEl.textContent?.trim() ||
-                'Untitled';
-            if (id) {
-                const payload: SidebarDragPayload =
-                    type === 'chapters'
-                        ? { id, name, type: 'chapter' }
-                        : { id, name, type, category: type };
-                setDraggedSidebarItem(payload);
-                setDraggedTabId(null);
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', id);
-                e.dataTransfer.setData(
-                    'application/x-novel-sidebar',
-                    JSON.stringify(payload)
-                );
-                return;
-            }
-        }
+        const dataEl = target.closest('[data-item-id]') as HTMLElement | null;
+        if (!dataEl) return;
 
-        const draggableEl = target.closest(
-            '[draggable="true"]'
-        ) as HTMLElement | null;
-        const labelText = (draggableEl || target).textContent?.trim();
-        if (!labelText) return;
+        const id = dataEl.getAttribute('data-item-id');
+        const type = (dataEl.getAttribute('data-item-type') ||
+            explorerTab) as 'chapters' | CompendiumCategory;
+        const name =
+            dataEl.getAttribute('data-item-name') ||
+            dataEl.textContent?.trim() ||
+            'Untitled';
+        if (!id) return;
 
-        if (explorerTab === 'chapters') {
-            const ch = chapters.find((c) => c.title.trim() === labelText);
-            if (ch) {
-                const payload: SidebarDragPayload = {
-                    id: ch.id,
-                    name: ch.title,
-                    type: 'chapter',
-                };
-                setDraggedSidebarItem(payload);
-                setDraggedTabId(null);
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', ch.id);
-                e.dataTransfer.setData(
-                    'application/x-novel-sidebar',
-                    JSON.stringify(payload)
-                );
-            }
-        } else {
-            const listMap: Record<
-                CompendiumCategory,
-                { id: string; name: string }[]
-            > = {
-                character: characters,
-                location: locations,
-                organization: organizations,
-                item: items,
-                lore: loreEntries,
-            };
-            const found = listMap[explorerTab]?.find(
-                (entry) => entry.name.trim() === labelText
-            );
-            if (found) {
-                const payload: SidebarDragPayload = {
-                    id: found.id,
-                    name: found.name,
-                    type: explorerTab,
-                    category: explorerTab,
-                };
-                setDraggedSidebarItem(payload);
-                setDraggedTabId(null);
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', found.id);
-                e.dataTransfer.setData(
-                    'application/x-novel-sidebar',
-                    JSON.stringify(payload)
-                );
-            }
-        }
+        const payload: SidebarDragPayload =
+            type === 'chapters'
+                ? { id, name, type: 'chapter' }
+                : { id, name, type, category: type };
+        setDraggedSidebarItem(payload);
+        setDraggedTabId(null);
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', id);
+        e.dataTransfer.setData(
+            'application/x-novel-sidebar',
+            JSON.stringify(payload)
+        );
     };
 
     const handleLeftPanelDragEndCapture = () => {
@@ -1601,9 +1497,7 @@ function App() {
             case 'lore':
                 return <IconBook size={14} className={styles.tabIcon} />;
             case 'plot-architecture':
-                return (
-                    <IconLayoutColumns size={14} className={styles.tabIcon} />
-                );
+                return <IconLayoutColumns size={14} className={styles.tabIcon} />;
             default:
                 return <IconFileText size={14} className={styles.tabIcon} />;
         }
@@ -1887,7 +1781,7 @@ function App() {
     const handleReaderModeChange = (m: 'chapter' | 'book') => {
         setReaderMode(m);
         if (m === 'book' && currentProject) {
-            loadChapters(currentProject.id);
+            void refreshChapters();
         }
     };
 
@@ -1928,15 +1822,20 @@ function App() {
             if (stored) {
                 const parsed = JSON.parse(stored);
                 if (Array.isArray(parsed?.tabs)) {
-                    const idRemap = new Map<string, string>();
-                    parsed.tabs = parsed.tabs.map((tab: FileTab) => {
-                        const normalized = normalizePlotArchTab(tab);
-                        if (normalized.id !== tab.id) {
-                            idRemap.set(tab.id, normalized.id);
-                        }
-                        return normalized;
-                    });
-                    const remapId = (id: string) => idRemap.get(id) ?? id;
+                    // Normalize/restore plot architecture tabs.
+                    parsed.tabs = (parsed.tabs as FileTab[]).map((tab: any) =>
+                        normalizePlotArchTab(tab as FileTab)
+                    );
+                    if (
+                        parsed.activeTabId &&
+                        !parsed.tabs.some(
+                            (tab: any) => tab.id === parsed.activeTabId
+                        )
+                    ) {
+                        parsed.activeTabId =
+                            parsed.tabs[parsed.tabs.length - 1]?.id ?? null;
+                    }
+                    const remapId = (id: string) => id;
                     if (parsed.activeTabId) {
                         parsed.activeTabId = remapId(parsed.activeTabId);
                     }
@@ -2037,7 +1936,7 @@ function App() {
     async function restoreTabContents(tabs: FileTab[]) {
         for (const tab of tabs) {
             if (tab.type === 'chapter') {
-                const c = await rpc.request['db:get-chapter'](tab.id);
+                const c = await chaptersDb.get(tab.id);
                 if (c?.content) {
                     setTabContents((prev) => ({
                         ...prev,
@@ -2048,21 +1947,21 @@ function App() {
                 let entry: unknown;
                 switch (tab.category) {
                     case 'character':
-                        entry = await rpc.request['db:get-character'](tab.id);
+                        entry = await compendiumDb.characters.get(tab.id);
                         break;
                     case 'location':
-                        entry = await rpc.request['db:get-location'](tab.id);
+                        entry = await compendiumDb.locations.get(tab.id);
                         break;
                     case 'organization':
-                        entry = await rpc.request['db:get-organization'](
+                        entry = await compendiumDb.organizations.get(
                             tab.id
                         );
                         break;
                     case 'item':
-                        entry = await rpc.request['db:get-item'](tab.id);
+                        entry = await compendiumDb.items.get(tab.id);
                         break;
                     case 'lore':
-                        entry = await rpc.request['db:get-lore-entry'](tab.id);
+                        entry = await compendiumDb.lore.get(tab.id);
                         break;
                 }
                 if (entry) {
@@ -2072,7 +1971,7 @@ function App() {
                     }));
                 }
             } else if (tab.type === 'file' && tab.filePath) {
-                const content = await rpc.request['file:read-content'](
+                const content = await filesService.readContent(
                     tab.filePath
                 );
                 if (content !== undefined && content !== null) {
@@ -2164,13 +2063,11 @@ function App() {
 
     useEffect(() => {
         async function initProject() {
-            const project = await rpc.request['project:get-current']();
+            const project = await projectsDb.getCurrent();
             if (project) {
                 setCurrentProject(project);
-                loadChapters(project.id);
-                loadCompendium(project.id);
                 loadScratchNote(project.id);
-                loadPlotArchitecture(project.id);
+                void refreshResolvedTemplates(project.id);
 
                 const savedState = loadProjectTabs(project.id);
                 if (savedState) {
@@ -2214,7 +2111,7 @@ function App() {
     async function handleSelectProject(projectId: string) {
         if (scratchSaveTimeoutRef.current)
             clearTimeout(scratchSaveTimeoutRef.current);
-        const project = await rpc.request['project:set-current'](projectId);
+        const project = await projectsDb.setCurrent(projectId);
         if (project) {
             const savedState = loadProjectTabs(project.id);
             const restoredTabs: FileTab[] = savedState?.tabs || [];
@@ -2256,10 +2153,8 @@ function App() {
             );
             setIsScrollLinked(Boolean(savedState?.isScrollLinked));
 
-            loadChapters(project.id);
-            loadCompendium(project.id);
             loadScratchNote(project.id);
-            loadPlotArchitecture(project.id);
+            void refreshResolvedTemplates(project.id);
 
             if (savedState?.tabs) {
                 await restoreTabContents(savedState.tabs);
@@ -2269,29 +2164,15 @@ function App() {
 
     async function refreshCurrentProject() {
         if (!currentProject) return;
-        const updated = await rpc.request['project:get-current']();
+        const updated = await projectsDb.getCurrent();
         if (updated) {
             setCurrentProject(updated);
         }
     }
 
-    async function loadChapters(projectId: string) {
-        (async () => {
-            setChaptersLoading(true);
-            try {
-                const result = await rpc.request['db:get-chapters'](projectId);
-                setChapters(result || []);
-            } catch (e) {
-                console.error('Failed to load chapters:', e);
-            } finally {
-                setChaptersLoading(false);
-            }
-        })();
-    }
-
     async function loadScratchNote(projectId: string) {
         try {
-            const content = await rpc.request['db:get-scratch'](projectId);
+            const content = await scratchDb.get(projectId);
             setScratchContent(content || '');
         } catch (e) {
             console.error('Failed to load scratch note:', e);
@@ -2300,57 +2181,7 @@ function App() {
 
     async function saveScratchNote(content: string) {
         if (!currentProject) return;
-        await rpc.request['db:save-scratch']({
-            projectId: currentProject.id,
-            content,
-        });
-    }
-
-    async function loadPlotArchitecture(projectId: string) {
-        const [threads, beats, acts, seqs, scenes] = await Promise.all([
-            rpc.request['db:get-plot-threads'](projectId),
-            rpc.request['db:get-story-beats'](projectId),
-            rpc.request['db:get-story-acts'](projectId),
-            rpc.request['db:get-story-sequences'](projectId),
-            rpc.request['db:get-story-scenes'](projectId),
-        ]);
-        setPlotThreads(threads || []);
-        setStoryBeats(beats || []);
-        setStoryActs(acts || []);
-        setStorySequences(seqs || []);
-        setStoryScenes(scenes || []);
-    }
-
-    async function handlePlotDataChange() {
-        if (!currentProject) return;
-        await loadPlotArchitecture(currentProject.id);
-        //loadChapters(currentProject.id);
-    }
-
-    async function loadCompendium(projectId: string) {
-        const [chars, locs, orgs, itemsData, lore] = await Promise.all([
-            rpc.request['db:get-characters'](projectId),
-            rpc.request['db:get-locations'](projectId),
-            rpc.request['db:get-organizations'](projectId),
-            rpc.request['db:get-items'](projectId),
-            rpc.request['db:get-lore-entries'](projectId),
-        ]);
-        setCharacters(chars || []);
-        setLocations(locs || []);
-        setOrganizations(orgs || []);
-        setItems(itemsData || []);
-        setLoreEntries(lore || []);
-
-        const categories: CompendiumCategory[] = [
-            'character',
-            'location',
-            'organization',
-            'item',
-            'lore',
-        ];
-        await Promise.all(
-            categories.map((cat) => loadTemplateForCategory(projectId, cat))
-        );
+        await scratchDb.save(currentProject.id, content);
     }
 
     function handleEditTemplate(category?: CompendiumCategory) {
@@ -2367,8 +2198,8 @@ function App() {
         category: CompendiumCategory
     ) {
         const [template, resolved] = await Promise.all([
-            rpc.request['db:get-template']({ projectId, baseType: category }),
-            rpc.request['db:get-resolved-template']({
+            templatesDb.get({ projectId, baseType: category }),
+            templatesDb.getResolved({
                 projectId,
                 baseType: category,
             }),
@@ -2388,8 +2219,9 @@ function App() {
         }));
     }
 
-    async function refreshResolvedTemplates() {
-        if (!currentProject) return;
+    async function refreshResolvedTemplates(projectId?: string) {
+        const id = projectId ?? currentProject?.id;
+        if (!id) return;
         const categories: CompendiumCategory[] = [
             'character',
             'location',
@@ -2398,14 +2230,12 @@ function App() {
             'lore',
         ];
         await Promise.all(
-            categories.map((cat) =>
-                loadTemplateForCategory(currentProject.id, cat)
-            )
+            categories.map((cat) => loadTemplateForCategory(id, cat))
         );
     }
 
     async function saveChapterContent(tabId: string, content: string) {
-        await rpc.request['db:update-chapter']({
+        await chaptersDb.update({
             id: tabId,
             data: { content },
         });
@@ -2467,7 +2297,7 @@ function App() {
     // Newly created chapters open permanently (non-italic); once closed and reopened, single-click opens in italics
     async function handleNewChapter() {
         if (!currentProject) return;
-        const chapterList = await rpc.request['db:get-chapters'](
+        const chapterList = await chaptersDb.list(
             currentProject.id
         );
 
@@ -2505,7 +2335,7 @@ function App() {
             actId: null,
             sequenceId: null,
         };
-        await rpc.request['db:create-chapter'](newChapter);
+        await chaptersDb.create(newChapter);
 
         const tab: FileTab = {
             id: newChapter.id,
@@ -2515,10 +2345,7 @@ function App() {
             isModified: false,
         };
         if (currentProject.id) {
-            const result = await rpc.request['db:get-chapters'](
-                currentProject.id
-            );
-            setChapters(result);
+            await refreshChapters();
         }
         setOpenTabs((prev) => [...prev, tab]);
         setIsScratchOpen(false);
@@ -2529,11 +2356,11 @@ function App() {
         const trimmed = title.trim();
         if (!trimmed) return;
         promoteTabToPermanent(id);
-        await rpc.request['db:update-chapter']({
+        await chaptersDb.update({
             id,
             data: { title: trimmed },
         });
-        const updated = await rpc.request['db:get-chapter'](id);
+        const updated = await chaptersDb.get(id);
         if (updated) {
             setChapters((prev) => prev.map((c) => (c.id === id ? updated : c)));
         }
@@ -2554,6 +2381,42 @@ function App() {
         await handleUpdateCompendiumEntry(id, category, 'name', title, true);
     }
 
+    function openPlotArchitectureTab(view: PlotArchitectureViewTab = 'acts') {
+        const id = getPlotArchTabId(view);
+        const existing = openTabs.find((t) => t.id === id);
+        if (existing) {
+            setIsScratchOpen(false);
+            setActiveTabId(existing.id);
+            return;
+        }
+        const tab: FileTab = {
+            id,
+            name: PLOT_ARCH_TAB_NAMES[view],
+            type: 'plot-architecture',
+            filePath: '',
+            isModified: false,
+            plotView: view,
+        };
+        setOpenTabs((prev) => [...prev, tab]);
+        setIsScratchOpen(false);
+        setActiveTabId(tab.id);
+    }
+
+    function togglePlotArchitectureTab(view: PlotArchitectureViewTab) {
+        const id = getPlotArchTabId(view);
+        const existing = openTabs.find((t) => t.id === id);
+        if (!existing) {
+            openPlotArchitectureTab(view);
+            return;
+        }
+        if (activeTabId === id) {
+            handleCloseTab(id);
+            return;
+        }
+        setIsScratchOpen(false);
+        setActiveTabId(id);
+    }
+
     async function openChapterTab(
         chapter: Chapter,
         options?: { permanent?: boolean }
@@ -2566,7 +2429,7 @@ function App() {
         lastSidebarClickRef.current = { id: chapter.id, time: now };
         lastOpenedTimeRef.current[chapter.id] = now;
 
-        const c = await rpc.request['db:get-chapter'](chapter.id);
+        const c = await chaptersDb.get(chapter.id);
         if (c?.content) {
             setTabContents((prev) => ({
                 ...prev,
@@ -2575,12 +2438,10 @@ function App() {
         }
 
         if (currentProject) {
-            await loadPlotArchitecture(currentProject.id);
+            await refreshPlotStructure();
         }
         try {
-            const savedThreads = await rpc.request[
-                'db:get-chapter-plot-threads'
-            ](chapter.id);
+            const savedThreads = await threadsDb.getForChapter(chapter.id);
             if (savedThreads) {
                 setChapterPlotThreads((prev) => [
                     ...prev.filter((t) => t.chapterId !== chapter.id),
@@ -2644,61 +2505,18 @@ function App() {
         setActiveTabId(chapter.id);
     }
 
-    function openPlotArchitectureTab(view: PlotArchitectureViewTab = 'acts') {
-        const id = getPlotArchTabId(view);
-        const existing = openTabs.find((t) => t.id === id);
-        if (existing) {
-            setIsScratchOpen(false);
-            setActiveTabId(existing.id);
-            return;
-        }
-        const tab: FileTab = {
-            id,
-            name: PLOT_ARCH_TAB_NAMES[view],
-            type: 'plot-architecture',
-            filePath: '',
-            isModified: false,
-            plotView: view,
-        };
-        setOpenTabs((prev) => [...prev, tab]);
-        setIsScratchOpen(false);
-        setActiveTabId(tab.id);
-    }
-
-    function togglePlotArchitectureTab(view: PlotArchitectureViewTab) {
-        const id = getPlotArchTabId(view);
-        const existing = openTabs.find((t) => t.id === id);
-        if (!existing) {
-            openPlotArchitectureTab(view);
-            return;
-        }
-        if (activeTabId === id) {
-            handleCloseTab(id);
-            return;
-        }
-        setIsScratchOpen(false);
-        setActiveTabId(id);
-    }
-
     useEffect(() => {
         if (!currentProject || !activeTabId) return;
         const activeTab = openTabs.find((t) => t.id === activeTabId);
         if (activeTab?.type === 'chapter') {
-            loadPlotArchitecture(currentProject.id);
-            rpc.request['db:get-chapter-plot-threads'](activeTab.id)
-                .then((savedThreads) => {
-                    if (savedThreads) {
-                        setChapterPlotThreads((prev) => [
-                            ...prev.filter((t) => t.chapterId !== activeTab.id),
-                            ...savedThreads,
-                        ]);
-                    }
-                })
-                .catch((e) =>
-                    console.error('Failed to load chapter plot threads:', e)
-                );
+            refreshPlotStructure();
         }
-    }, [activeTabId, currentProject?.id, openTabs.length]);
+    }, [
+        activeTabId,
+        currentProject?.id,
+        openTabs.length,
+        refreshPlotStructure,
+    ]);
 
     // Newly created compendium entries open permanently (non-italic); once closed and reopened, single-click opens in italics
     async function handleNewCompendiumEntry(category: CompendiumCategory) {
@@ -2712,7 +2530,7 @@ function App() {
 
         switch (category) {
             case 'character':
-                newEntry = await rpc.request['db:create-character']({
+                newEntry = await compendiumDb.characters.create({
                     id,
                     projectId: currentProject.id,
                     name,
@@ -2721,7 +2539,7 @@ function App() {
                 });
                 break;
             case 'location':
-                newEntry = await rpc.request['db:create-location']({
+                newEntry = await compendiumDb.locations.create({
                     id,
                     projectId: currentProject.id,
                     name,
@@ -2730,7 +2548,7 @@ function App() {
                 });
                 break;
             case 'organization':
-                newEntry = await rpc.request['db:create-organization']({
+                newEntry = await compendiumDb.organizations.create({
                     id,
                     projectId: currentProject.id,
                     name,
@@ -2739,7 +2557,7 @@ function App() {
                 });
                 break;
             case 'item':
-                newEntry = await rpc.request['db:create-item']({
+                newEntry = await compendiumDb.items.create({
                     id,
                     projectId: currentProject.id,
                     name,
@@ -2748,7 +2566,7 @@ function App() {
                 });
                 break;
             case 'lore':
-                newEntry = await rpc.request['db:create-lore-entry']({
+                newEntry = await compendiumDb.lore.create({
                     id,
                     projectId: currentProject.id,
                     name,
@@ -2813,19 +2631,19 @@ function App() {
             let entry: unknown;
             switch (category) {
                 case 'character':
-                    entry = await rpc.request['db:get-character'](entryId);
+                    entry = await compendiumDb.characters.get(entryId);
                     break;
                 case 'location':
-                    entry = await rpc.request['db:get-location'](entryId);
+                    entry = await compendiumDb.locations.get(entryId);
                     break;
                 case 'organization':
-                    entry = await rpc.request['db:get-organization'](entryId);
+                    entry = await compendiumDb.organizations.get(entryId);
                     break;
                 case 'item':
-                    entry = await rpc.request['db:get-item'](entryId);
+                    entry = await compendiumDb.items.get(entryId);
                     break;
                 case 'lore':
-                    entry = await rpc.request['db:get-lore-entry'](entryId);
+                    entry = await compendiumDb.lore.get(entryId);
                     break;
             }
 
@@ -2947,19 +2765,11 @@ function App() {
             case 'act':
             case 'sequence':
             case 'scene': {
-                const chapter = item.chapterId
-                    ? chapters.find((c) => c.id === item.chapterId)
-                    : undefined;
-                if (chapter) await openChapterTab(chapter);
-                else openPlotArchitectureTab('acts');
+                openPlotArchitectureTab('acts');
                 break;
             }
             case 'beat': {
-                const chapter = item.chapterId
-                    ? chapters.find((c) => c.id === item.chapterId)
-                    : undefined;
-                if (chapter) await openChapterTab(chapter);
-                else openPlotArchitectureTab('beats');
+                openPlotArchitectureTab('beats');
                 break;
             }
             case 'thread': {
@@ -3002,31 +2812,31 @@ function App() {
             let updated: unknown;
             switch (category) {
                 case 'character':
-                    updated = await rpc.request['db:update-character']({
+                    updated = await compendiumDb.characters.update({
                         id: entryId,
                         data: { [field]: value },
                     });
                     break;
                 case 'location':
-                    updated = await rpc.request['db:update-location']({
+                    updated = await compendiumDb.locations.update({
                         id: entryId,
                         data: { [field]: value },
                     });
                     break;
                 case 'organization':
-                    updated = await rpc.request['db:update-organization']({
+                    updated = await compendiumDb.organizations.update({
                         id: entryId,
                         data: { [field]: value },
                     });
                     break;
                 case 'item':
-                    updated = await rpc.request['db:update-item']({
+                    updated = await compendiumDb.items.update({
                         id: entryId,
                         data: { [field]: value },
                     });
                     break;
                 case 'lore':
-                    updated = await rpc.request['db:update-lore-entry']({
+                    updated = await compendiumDb.lore.update({
                         id: entryId,
                         data: { [field]: value },
                     });
@@ -3238,7 +3048,7 @@ function App() {
             let updated: unknown;
             switch (targetCategory) {
                 case 'character':
-                    updated = await rpc.request['db:update-character']({
+                    updated = await compendiumDb.characters.update({
                         id: targetId,
                         data: {
                             templateData: {
@@ -3249,7 +3059,7 @@ function App() {
                     });
                     break;
                 case 'location':
-                    updated = await rpc.request['db:update-location']({
+                    updated = await compendiumDb.locations.update({
                         id: targetId,
                         data: {
                             templateData: {
@@ -3260,7 +3070,7 @@ function App() {
                     });
                     break;
                 case 'organization':
-                    updated = await rpc.request['db:update-organization']({
+                    updated = await compendiumDb.organizations.update({
                         id: targetId,
                         data: {
                             templateData: {
@@ -3271,7 +3081,7 @@ function App() {
                     });
                     break;
                 case 'item':
-                    updated = await rpc.request['db:update-item']({
+                    updated = await compendiumDb.items.update({
                         id: targetId,
                         data: {
                             templateData: {
@@ -3282,7 +3092,7 @@ function App() {
                     });
                     break;
                 case 'lore':
-                    updated = await rpc.request['db:update-lore-entry']({
+                    updated = await compendiumDb.lore.update({
                         id: targetId,
                         data: {
                             templateData: {
@@ -3386,7 +3196,7 @@ function App() {
         const isUpdate = Boolean(existingId);
 
         try {
-            const resolved = await rpc.request['db:get-resolved-template']({
+            const resolved = await templatesDb.getResolved({
                 projectId: currentProject.id,
                 baseType: category,
             });
@@ -3423,9 +3233,7 @@ function App() {
                 templateUpdates = mappingResult.newFieldsToAdd;
 
                 if (templateUpdates.length > 0) {
-                    const existingTemplate = await rpc.request[
-                        'db:get-template'
-                    ]({
+                    const existingTemplate = await templatesDb.get({
                         projectId: currentProject.id,
                         baseType: category,
                     });
@@ -3439,14 +3247,12 @@ function App() {
                             updatedFields.push(newField);
                         }
                     }
-                    await rpc.request['db:save-template']({
+                    await templatesDb.save({
                         projectId: currentProject.id,
                         baseType: category,
                         customFields: updatedFields,
                     });
-                    const newResolved = await rpc.request[
-                        'db:get-resolved-template'
-                    ]({
+                    const newResolved = await templatesDb.getResolved({
                         projectId: currentProject.id,
                         baseType: category,
                     });
@@ -3469,38 +3275,38 @@ function App() {
                 } as any;
                 switch (category) {
                     case 'character':
-                        await rpc.request['db:update-character']({
+                        await compendiumDb.characters.update({
                             id,
                             data,
                         });
                         break;
                     case 'location':
-                        await rpc.request['db:update-location']({
+                        await compendiumDb.locations.update({
                             id,
                             data,
                         });
                         break;
                     case 'organization':
-                        await rpc.request['db:update-organization']({
+                        await compendiumDb.organizations.update({
                             id,
                             data,
                         });
                         break;
                     case 'item':
-                        await rpc.request['db:update-item']({
+                        await compendiumDb.items.update({
                             id,
                             data,
                         });
                         break;
                     case 'lore':
-                        await rpc.request['db:update-lore-entry']({
+                        await compendiumDb.lore.update({
                             id,
                             data,
                         });
                         break;
                 }
                 if (currentProject) {
-                    await loadCompendium(currentProject.id);
+                    await refreshCompendium();
                 }
                 return id;
             }
@@ -3508,7 +3314,7 @@ function App() {
             let newEntry: unknown;
             switch (category) {
                 case 'character':
-                    newEntry = await rpc.request['db:create-character']({
+                    newEntry = await compendiumDb.characters.create({
                         id,
                         projectId: currentProject.id,
                         name,
@@ -3517,7 +3323,7 @@ function App() {
                     });
                     break;
                 case 'location':
-                    newEntry = await rpc.request['db:create-location']({
+                    newEntry = await compendiumDb.locations.create({
                         id,
                         projectId: currentProject.id,
                         name,
@@ -3526,7 +3332,7 @@ function App() {
                     });
                     break;
                 case 'organization':
-                    newEntry = await rpc.request['db:create-organization']({
+                    newEntry = await compendiumDb.organizations.create({
                         id,
                         projectId: currentProject.id,
                         name,
@@ -3535,7 +3341,7 @@ function App() {
                     });
                     break;
                 case 'item':
-                    newEntry = await rpc.request['db:create-item']({
+                    newEntry = await compendiumDb.items.create({
                         id,
                         projectId: currentProject.id,
                         name,
@@ -3544,7 +3350,7 @@ function App() {
                     });
                     break;
                 case 'lore':
-                    newEntry = await rpc.request['db:create-lore-entry']({
+                    newEntry = await compendiumDb.lore.create({
                         id,
                         projectId: currentProject.id,
                         name,
@@ -3609,7 +3415,7 @@ function App() {
             let newEntry: unknown;
             switch (category) {
                 case 'character':
-                    newEntry = await rpc.request['db:create-character']({
+                    newEntry = await compendiumDb.characters.create({
                         id,
                         projectId: currentProject.id,
                         name,
@@ -3618,7 +3424,7 @@ function App() {
                     });
                     break;
                 case 'location':
-                    newEntry = await rpc.request['db:create-location']({
+                    newEntry = await compendiumDb.locations.create({
                         id,
                         projectId: currentProject.id,
                         name,
@@ -3627,7 +3433,7 @@ function App() {
                     });
                     break;
                 case 'organization':
-                    newEntry = await rpc.request['db:create-organization']({
+                    newEntry = await compendiumDb.organizations.create({
                         id,
                         projectId: currentProject.id,
                         name,
@@ -3636,7 +3442,7 @@ function App() {
                     });
                     break;
                 case 'item':
-                    newEntry = await rpc.request['db:create-item']({
+                    newEntry = await compendiumDb.items.create({
                         id,
                         projectId: currentProject.id,
                         name,
@@ -3645,7 +3451,7 @@ function App() {
                     });
                     break;
                 case 'lore':
-                    newEntry = await rpc.request['db:create-lore-entry']({
+                    newEntry = await compendiumDb.lore.create({
                         id,
                         projectId: currentProject.id,
                         name,
@@ -3718,31 +3524,31 @@ function App() {
                 } as any;
                 switch (entry.category) {
                     case 'character':
-                        await rpc.request['db:update-character']({
+                        await compendiumDb.characters.update({
                             id: entry.existingId,
                             data,
                         });
                         break;
                     case 'location':
-                        await rpc.request['db:update-location']({
+                        await compendiumDb.locations.update({
                             id: entry.existingId,
                             data,
                         });
                         break;
                     case 'organization':
-                        await rpc.request['db:update-organization']({
+                        await compendiumDb.organizations.update({
                             id: entry.existingId,
                             data,
                         });
                         break;
                     case 'item':
-                        await rpc.request['db:update-item']({
+                        await compendiumDb.items.update({
                             id: entry.existingId,
                             data,
                         });
                         break;
                     case 'lore':
-                        await rpc.request['db:update-lore-entry']({
+                        await compendiumDb.lore.update({
                             id: entry.existingId,
                             data,
                         });
@@ -3757,10 +3563,10 @@ function App() {
             }
         }
 
-        if (currentProject) loadCompendium(currentProject.id);
+        if (currentProject) void refreshCompendium();
 
         for (const update of result.templateUpdates) {
-            const existing = await rpc.request['db:get-template']({
+            const existing = await templatesDb.get({
                 projectId: currentProject.id,
                 baseType: update.baseType,
             });
@@ -3770,12 +3576,12 @@ function App() {
                     updatedFields.push(field);
                 }
             }
-            await rpc.request['db:save-template']({
+            await templatesDb.save({
                 projectId: currentProject.id,
                 baseType: update.baseType,
                 customFields: updatedFields,
             });
-            const newResolved = await rpc.request['db:get-resolved-template']({
+            const newResolved = await templatesDb.getResolved({
                 projectId: currentProject.id,
                 baseType: update.baseType,
             });
@@ -3798,21 +3604,6 @@ function App() {
         _source: ExtractionSource
     ) {
         handleExtractEntities(_entries, _source);
-    }
-
-    function handleCloseCompendiumTab(
-        tabId: string,
-        _category: CompendiumCategory
-    ) {
-        const closeSet = new Set([tabId]);
-        setOpenTabs((prevTabs) => {
-            const updatedTabs = prevTabs.filter((t) => t.id !== tabId);
-            if (updatedTabs.length === prevTabs.length) return prevTabs;
-            setActiveTabId((prevActiveId) =>
-                getNextActiveTabIdAfterClosing(prevTabs, closeSet, prevActiveId)
-            );
-            return updatedTabs;
-        });
     }
 
     const handleCloseTab = (id: string, e?: React.MouseEvent) => {
@@ -3849,29 +3640,29 @@ function App() {
         try {
             switch (category) {
                 case 'character':
-                    await rpc.request['db:delete-character'](entryId);
+                    await compendiumDb.characters.remove(entryId);
                     setCharacters((prev) =>
                         prev.filter((e) => e.id !== entryId)
                     );
                     break;
                 case 'location':
-                    await rpc.request['db:delete-location'](entryId);
+                    await compendiumDb.locations.remove(entryId);
                     setLocations((prev) =>
                         prev.filter((e) => e.id !== entryId)
                     );
                     break;
                 case 'organization':
-                    await rpc.request['db:delete-organization'](entryId);
+                    await compendiumDb.organizations.remove(entryId);
                     setOrganizations((prev) =>
                         prev.filter((e) => e.id !== entryId)
                     );
                     break;
                 case 'item':
-                    await rpc.request['db:delete-item'](entryId);
+                    await compendiumDb.items.remove(entryId);
                     setItems((prev) => prev.filter((e) => e.id !== entryId));
                     break;
                 case 'lore':
-                    await rpc.request['db:delete-lore-entry'](entryId);
+                    await compendiumDb.lore.remove(entryId);
                     setLoreEntries((prev) =>
                         prev.filter((e) => e.id !== entryId)
                     );
@@ -3965,17 +3756,119 @@ function App() {
                     </div>
                 );
             }
+            const view = getPlotArchView(tab);
             return (
                 <PlotArchitectureView
-                    view={getPlotArchView(tab)}
+                    view={view}
                     projectId={currentProject.id}
                     chapters={chapters}
                     characters={characters}
-                    onDataChange={handlePlotDataChange}
-                    onNavigateChapter={(chapterId) => {
-                        const ch = chapters.find((c) => c.id === chapterId);
-                        if (ch) openChapterTab(ch);
+                    locations={locations}
+                    organizations={organizations}
+                    items={items}
+                    lore={loreEntries}
+                    acts={storyActs}
+                    sequences={storySequences}
+                    scenes={storyScenes}
+                    plotThreads={plotThreads}
+                    storyBeats={storyBeats}
+                    onRefresh={async () => {
+                        await Promise.all([
+                            refreshPlotStructure(),
+                            refreshPlotThreads(),
+                            refreshStoryBeats(),
+                            refreshChapters(),
+                        ]);
                     }}
+                    onOpenChapter={(chapterId) => {
+                        const ch = chapters.find((c) => c.id === chapterId);
+                        if (ch) void openChapterTab(ch);
+                    }}
+                    onAssignChapterAct={async (chapterId, actId) => {
+                        await chaptersDb.update({ id: chapterId, data: { actId } as any });
+                        await refreshChapters();
+                    }}
+                    onAssignSequenceChapter={async (sequenceId, chapterId) => {
+                        const chapter = chapters.find((c) => c.id === chapterId);
+                        await updateSequence(sequenceId, { chapterId, actId: chapter?.actId ?? null } as any);
+                    }}
+                    onAssignSceneChapter={async (sceneId, chapterId) => {
+                        const chapter = chapters.find((c) => c.id === chapterId);
+                        await updateScene(sceneId, { chapterId, actId: chapter?.actId ?? null } as any);
+                    }}
+                    onOpenMention={(name, category, id) => {
+                        if (category === 'Chapter') {
+                            const chapterId = id ?? chapters.find((c) => c.title.toLowerCase() === name.toLowerCase())?.id;
+                            const ch = chapters.find((c) => c.id === chapterId);
+                            if (ch) void openChapterTab(ch);
+                            return;
+                        }
+                        const cat = category.toLowerCase() as CompendiumCategory;
+                        const entryId = id ?? (
+                            cat === 'character' ? characters.find((x) => x.name.toLowerCase() === name.toLowerCase())?.id :
+                            cat === 'location' ? locations.find((x) => x.name.toLowerCase() === name.toLowerCase())?.id :
+                            cat === 'organization' ? organizations.find((x) => x.name.toLowerCase() === name.toLowerCase())?.id :
+                            cat === 'item' ? items.find((x) => x.name.toLowerCase() === name.toLowerCase())?.id :
+                            loreEntries.find((x) => x.name.toLowerCase() === name.toLowerCase())?.id
+                        );
+                        if (entryId) void handleOpenCompendiumEntry(entryId, cat, { permanent: true });
+                    }}
+                    onCreateMentionEntity={async (name, category) => {
+                        if (!currentProject) return;
+                        const clean = name.trim();
+                        if (!clean) return;
+                        const id = crypto.randomUUID();
+                        if (category === 'Chapter') {
+                            await chaptersDb.create({ id, projectId: currentProject.id, title: clean, content: null, filePath: null, orderIndex: chapters.length, status: 'outline', outline: null, povCharacterId: null, wordCountTarget: null, actId: null, sequenceId: null });
+                            await refreshChapters();
+                            const createdChapter = await chaptersDb.get(id);
+                            if (createdChapter) await openChapterTab(createdChapter);
+                            return;
+                        }
+                        const cat = category.toLowerCase() as CompendiumCategory;
+                        let newEntry: any;
+                        switch (cat) {
+                            case 'character':
+                                newEntry = await compendiumDb.characters.create({ id, projectId: currentProject.id, name: clean, filePath: null, templateData: null });
+                                setCharacters((prev) => [...prev, newEntry as Character]);
+                                break;
+                            case 'location':
+                                newEntry = await compendiumDb.locations.create({ id, projectId: currentProject.id, name: clean, filePath: null, templateData: null });
+                                setLocations((prev) => [...prev, newEntry as Location]);
+                                break;
+                            case 'organization':
+                                newEntry = await compendiumDb.organizations.create({ id, projectId: currentProject.id, name: clean, filePath: null, templateData: null });
+                                setOrganizations((prev) => [...prev, newEntry as Organization]);
+                                break;
+                            case 'item':
+                                newEntry = await compendiumDb.items.create({ id, projectId: currentProject.id, name: clean, filePath: null, templateData: null });
+                                setItems((prev) => [...prev, newEntry as Item]);
+                                break;
+                            case 'lore':
+                                newEntry = await compendiumDb.lore.create({ id, projectId: currentProject.id, name: clean, filePath: null, templateData: null });
+                                setLoreEntries((prev) => [...prev, newEntry as LoreEntry]);
+                                break;
+                        }
+                        if (newEntry?.id) {
+                            setCompendiumEntries((prev) => ({ ...prev, [newEntry.id]: newEntry }));
+                            await handleOpenCompendiumEntry(newEntry.id, cat, { permanent: true });
+                        }
+                    }}
+                    onCreateAct={(data) => createAct(data)}
+                    onUpdateAct={(id, data) => updateAct(id, data)}
+                    onDeleteAct={(id) => removeAct(id)}
+                    onCreateSequence={(data) => createSequence(data)}
+                    onUpdateSequence={(id, data) => updateSequence(id, data)}
+                    onDeleteSequence={(id) => removeSequence(id)}
+                    onCreateScene={(data) => createScene(data)}
+                    onUpdateScene={(id, data) => updateScene(id, data)}
+                    onDeleteScene={(id) => removeScene(id)}
+                    onCreateThread={(data) => createThread(data)}
+                    onUpdateThread={(id, data) => updateThread(id, data)}
+                    onDeleteThread={(id) => removeThread(id)}
+                    onCreateBeat={(data) => createBeat(data)}
+                    onUpdateBeat={(id, data) => updateBeat(id, data)}
+                    onDeleteBeat={(id) => removeBeat(id)}
                 />
             );
         }
@@ -4025,12 +3918,10 @@ function App() {
                                     plotThreadId: string;
                                     intensity: number;
                                 }[];
-                                await rpc.request[
-                                    'db:set-chapter-plot-threads'
-                                ]({
-                                    chapterId: chapter.id,
-                                    threads,
-                                });
+                                await threadsDb.setForChapter(
+                                    chapter.id,
+                                    threads
+                                );
                                 setChapterPlotThreads((prev) => [
                                     ...prev.filter(
                                         (t) => t.chapterId !== chapter.id
@@ -4043,11 +3934,11 @@ function App() {
                                 ]);
                                 return;
                             }
-                            await rpc.request['db:update-chapter']({
+                            await chaptersDb.update({
                                 id: chapter.id,
                                 data: { [field]: value } as any,
                             });
-                            const updated = await rpc.request['db:get-chapter'](
+                            const updated = await chaptersDb.get(
                                 chapter.id
                             );
                             if (updated) {
@@ -4069,11 +3960,11 @@ function App() {
                         }}
                         onMoveToDraft={async () => {
                             promoteTabToPermanent(chapter.id);
-                            await rpc.request['db:update-chapter']({
+                            await chaptersDb.update({
                                 id: chapter.id,
                                 data: { status: 'draft' } as any,
                             });
-                            const updated = await rpc.request['db:get-chapter'](
+                            const updated = await chaptersDb.get(
                                 chapter.id
                             );
                             if (updated) {
@@ -4112,9 +4003,7 @@ function App() {
                                 ),
                                 ...chapterSequences.map((s) => s.displayOrder)
                             );
-                            const scene = await rpc.request[
-                                'db:create-story-scene'
-                            ]({
+                            const scene = await plotDb.scenes.create({
                                 id: crypto.randomUUID(),
                                 projectId: chapter.projectId,
                                 chapterId: seq?.chapterId ?? chapter.id,
@@ -4132,19 +4021,19 @@ function App() {
                                 setStoryScenes((prev: any) => [...prev, scene]);
                         }}
                         onSceneDelete={async (id) => {
-                            await rpc.request['db:delete-story-scene'](id);
+                            await plotDb.scenes.remove(id);
                             setStoryScenes((prev: any) =>
                                 prev.filter((s: any) => s.id !== id)
                             );
                         }}
                         onSceneUpdate={async (id, field, value) => {
                             promoteTabToPermanent(chapter.id);
-                            await rpc.request['db:update-story-scene']({
+                            await plotDb.scenes.update({
                                 id,
                                 data: { [field]: value } as any,
                             });
                             const updated =
-                                await rpc.request['db:get-story-scene'](id);
+                                await plotDb.scenes.get(id);
                             if (updated)
                                 setStoryScenes((prev: any) =>
                                     prev.map((s: any) =>
@@ -4162,7 +4051,7 @@ function App() {
                                 movedSceneId &&
                                 sourceContainer !== targetContainer
                             ) {
-                                await rpc.request['db:move-scene']({
+                                await plotDb.scenes.move({
                                     id: movedSceneId,
                                     data: {
                                         sequenceId: targetContainer,
@@ -4171,7 +4060,7 @@ function App() {
                                     },
                                 });
                             }
-                            await rpc.request['db:reorder-scenes'](
+                            await plotDb.scenes.reorder(
                                 orderedIds.map((id, orderIndex) => ({
                                     id,
                                     orderIndex,
@@ -4214,9 +4103,7 @@ function App() {
                                     (s: any) => s.displayOrder
                                 )
                             );
-                            const seq = await rpc.request[
-                                'db:create-story-sequence'
-                            ]({
+                            const seq = await plotDb.sequences.create({
                                 id: crypto.randomUUID(),
                                 projectId: chapter.projectId,
                                 chapterId: chapter.id,
@@ -4231,7 +4118,7 @@ function App() {
                                 setStorySequences((prev) => [...prev, seq]);
                         }}
                         onSequenceDelete={async (id) => {
-                            await rpc.request['db:delete-story-sequence'](id);
+                            await plotDb.sequences.remove(id);
                             setStorySequences((prev) =>
                                 prev.filter((s) => s.id !== id)
                             );
@@ -4241,12 +4128,12 @@ function App() {
                         }}
                         onSequenceUpdate={async (id, field, value) => {
                             promoteTabToPermanent(chapter.id);
-                            await rpc.request['db:update-story-sequence']({
+                            await plotDb.sequences.update({
                                 id,
                                 data: { [field]: value } as any,
                             });
                             const updated =
-                                await rpc.request['db:get-story-sequence'](id);
+                                await plotDb.sequences.get(id);
                             if (updated)
                                 setStorySequences((prev) =>
                                     prev.map((s) => (s.id === id ? updated : s))
@@ -4260,14 +4147,14 @@ function App() {
                                 (item) => item.type === 'sequence'
                             );
 
-                            await rpc.request['db:reorder-scenes'](
+                            await plotDb.scenes.reorder(
                                 chapterScenes.map((item) => ({
                                     id: item.id,
                                     orderIndex: 0,
                                     displayOrder: item.displayOrder,
                                 }))
                             );
-                            await rpc.request['db:reorder-sequences'](
+                            await plotDb.sequences.reorder(
                                 chapterSequences.map((item) => ({
                                     id: item.id,
                                     orderIndex: 0,
@@ -4277,7 +4164,7 @@ function App() {
 
                             for (const item of chapterScenes) {
                                 if (item.sequenceId !== undefined) {
-                                    await rpc.request['db:move-scene']({
+                                    await plotDb.scenes.move({
                                         id: item.id,
                                         data: {
                                             sequenceId: item.sequenceId,
@@ -4500,7 +4387,7 @@ function App() {
         );
     }
 
-    // Shared Pinned Unified Top Bar for Chapter Editor — hides Preview (Eye) and Book icons when status === 'outline'
+    // Shared Pinned Unified Top Bar for Chapter Editor â€” hides Preview (Eye) and Book icons when status === 'outline'
     function renderUnifiedChapterHeaderBar(
         currentTab: FileTab,
         options: {
@@ -5497,28 +5384,22 @@ function App() {
                         <>
                             <button
                                 className={`tb-btn ${activeTabId === getPlotArchTabId('acts') ? 'active' : ''}`}
-                                onClick={() =>
-                                    togglePlotArchitectureTab('acts')
-                                }
-                                title="Plot Architecture — Acts"
+                                onClick={() => togglePlotArchitectureTab('acts')}
+                                title="Plot Architecture â€” Acts"
                             >
                                 Acts
                             </button>
                             <button
                                 className={`tb-btn ${activeTabId === getPlotArchTabId('threads') ? 'active' : ''}`}
-                                onClick={() =>
-                                    togglePlotArchitectureTab('threads')
-                                }
-                                title="Plot Architecture — Plot Threads"
+                                onClick={() => togglePlotArchitectureTab('threads')}
+                                title="Plot Architecture â€” Plot Threads"
                             >
                                 Threads
                             </button>
                             <button
                                 className={`tb-btn ${activeTabId === getPlotArchTabId('beats') ? 'active' : ''}`}
-                                onClick={() =>
-                                    togglePlotArchitectureTab('beats')
-                                }
-                                title="Plot Architecture — Story Beats"
+                                onClick={() => togglePlotArchitectureTab('beats')}
+                                title="Plot Architecture â€” Story Beats"
                             >
                                 Beats
                             </button>
@@ -5592,8 +5473,8 @@ function App() {
                             handleOpenCompendiumEntry(id, cat, opts)
                         }
                         deleteChapter={(c) => {
-                            rpc.request['db:delete-chapter'](c.id).then(() => {
-                                loadChapters(currentProject!.id);
+                            chaptersDb.remove(c.id).then(() => {
+                                void refreshChapters();
                                 if (openTabIds.has(c.id)) {
                                     handleCloseTab(c.id);
                                 }
@@ -6297,13 +6178,9 @@ function App() {
                                                         (s: any) => s.id === id
                                                     );
                                                 if (isScene) {
-                                                    await rpc.request[
-                                                        'db:delete-story-scene'
-                                                    ](id);
+                                                    await plotDb.scenes.remove(id);
                                                 } else {
-                                                    await rpc.request[
-                                                        'db:delete-story-sequence'
-                                                    ](id);
+                                                    await plotDb.sequences.remove(id);
                                                 }
                                             }
                                             setStoryScenes((prev: any) =>
@@ -6340,14 +6217,10 @@ function App() {
                                                 )
                                                 .map((s) => s.id);
                                             for (const id of chapterSceneIds) {
-                                                await rpc.request[
-                                                    'db:delete-story-scene'
-                                                ](id);
+                                                await plotDb.scenes.remove(id);
                                             }
                                             for (const id of chapterSeqIds) {
-                                                await rpc.request[
-                                                    'db:delete-story-sequence'
-                                                ](id);
+                                                await plotDb.sequences.remove(id);
                                             }
                                             setStoryScenes((prev: any) =>
                                                 prev.filter(
@@ -6421,9 +6294,7 @@ function App() {
                                                 mode === 'merge' &&
                                                 sceneData.id
                                             ) {
-                                                await rpc.request[
-                                                    'db:update-story-scene'
-                                                ]({
+                                                await plotDb.scenes.update({
                                                     id: sceneData.id,
                                                     data: {
                                                         title:
@@ -6480,9 +6351,7 @@ function App() {
                                                 continue;
                                             }
 
-                                            const scene = await rpc.request[
-                                                'db:create-story-scene'
-                                            ]({
+                                            const scene = await plotDb.scenes.create({
                                                 id: crypto.randomUUID(),
                                                 projectId: chapter.projectId,
                                                 chapterId: chapter.id,
@@ -6518,9 +6387,7 @@ function App() {
                                                 mode === 'merge' &&
                                                 seqData.id
                                             ) {
-                                                await rpc.request[
-                                                    'db:update-story-sequence'
-                                                ]({
+                                                await plotDb.sequences.update({
                                                     id: seqData.id,
                                                     data: {
                                                         title:
@@ -6550,9 +6417,7 @@ function App() {
                                                 continue;
                                             }
 
-                                            const seq = await rpc.request[
-                                                'db:create-story-sequence'
-                                            ]({
+                                            const seq = await plotDb.sequences.create({
                                                 id: crypto.randomUUID(),
                                                 projectId: chapter.projectId,
                                                 chapterId: chapter.id,
@@ -6582,9 +6447,7 @@ function App() {
                                                     if (
                                                         createdScenes[sceneIdx]
                                                     ) {
-                                                        await rpc.request[
-                                                            'db:update-story-scene'
-                                                        ]({
+                                                        await plotDb.scenes.update({
                                                             id: createdScenes[
                                                                 sceneIdx
                                                             ].id,
@@ -6698,7 +6561,7 @@ function App() {
                         setIsScratchOpen(false);
                         setActiveTabId(newTab.id);
                         const content =
-                            await rpc.request['file:read-content'](
+                            await filesService.readContent(
                                 absolutePath
                             );
                         if (content !== undefined && content !== null) {

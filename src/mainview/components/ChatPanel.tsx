@@ -54,6 +54,8 @@ import type { FieldDefinition } from '../../shared/types/project/templates';
 import type { SettingsDialogActiveTab } from '../constants/layout_tabs';
 import { getRPC } from '../contexts/RPCContext';
 import { useSettings } from '../contexts/SettingsContext';
+import { messagesDb, sessionsDb } from '../services/db';
+import { filesService } from '../services/files';
 import SettingsDialog from '../dialogs/variants/SettingsDialog';
 import {
     ANALYSIS_COMMANDS,
@@ -587,9 +589,7 @@ export default function ChatPanel({
             const fileContents: string[] = [];
             for (const f of fileAttachments) {
                 try {
-                    const content = await rpc.request['file:read-content'](
-                        f.path
-                    );
+                    const content = await filesService.readContent(f.path);
                     if (content != null)
                         fileContents.push(
                             `\n[Attached file: "${f.label}"]\n${content}`
@@ -815,7 +815,6 @@ export default function ChatPanel({
                         activeTabType: activeTabType ?? null,
                         chapters,
                         mentionChapterId,
-                        rpc,
                     });
                 } catch (e) {
                     console.error('Failed to get text source:', e);
@@ -891,7 +890,7 @@ export default function ChatPanel({
         isStreamingRef.current = true;
 
         try {
-            rpc.request['db:create-message']({
+            messagesDb.create({
                 sessionId,
                 id: userMessage.id,
                 role: userMessage.role,
@@ -988,7 +987,7 @@ export default function ChatPanel({
             const durationMs = Date.now() - streamStartRef.current;
             streamingUpdateDuration(assistantId, durationMs);
 
-            rpc.request['db:create-message']({
+            messagesDb.create({
                 id: assistantId,
                 sessionId,
                 role: 'assistant',
@@ -1053,10 +1052,9 @@ export default function ChatPanel({
                     newTitle = smartTruncate(text);
                 }
 
-                await rpc.request['db:update-session']({
-                    id: sessionId,
-                    data: { title: newTitle } as Partial<NewChatSession>,
-                });
+                await sessionsDb.update(sessionId, {
+                    title: newTitle,
+                } as Partial<NewChatSession>);
                 setSessions((prev) =>
                     prev.map((s) =>
                         s.id === sessionId ? { ...s, title: newTitle } : s
@@ -1158,7 +1156,7 @@ export default function ChatPanel({
 
     const loadSessionMessages = async (sessionId: string) => {
         try {
-            const msgs = await rpc.request['db:get-messages'](sessionId);
+            const msgs = await messagesDb.list(sessionId);
             const mapped: ChatMessage[] = (msgs || []).map((m) => {
                 if (m.role === 'assistant') {
                     return {
@@ -1430,7 +1428,7 @@ export default function ChatPanel({
 
             const retryDurationMs = Date.now() - streamStartRef.current;
 
-            rpc.request['db:update-message']({
+            messagesDb.update({
                 id: messageId,
                 data: {
                     content: [...previousContent, result.content],
@@ -1514,7 +1512,7 @@ export default function ChatPanel({
                         : m
                 )
             );
-            rpc.request['db:update-message']({
+            messagesDb.update({
                 id: messageId,
                 data: {
                     content: [...previousContent, errorMsg],

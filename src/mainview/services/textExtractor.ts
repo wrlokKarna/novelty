@@ -1,5 +1,7 @@
 import type { Chapter } from '../../shared/types/project';
 import type { RichTextEditorHandle } from '../components/RichTextEditor';
+import { chaptersDb } from './db';
+import { filesService } from './files';
 
 export interface ExtractionSource {
     text: string;
@@ -13,12 +15,6 @@ export interface ExtractOptions {
     chapters: Chapter[];
     chapterContents?: Record<string, string>;
     mentionChapterId?: string | null;
-    rpc: {
-        request: {
-            'file:read-content': (path: string) => Promise<string | null>;
-            'db:get-chapter': (id: string) => Promise<Chapter | undefined>;
-        };
-    };
 }
 
 export async function getTextSource(
@@ -31,14 +27,13 @@ export async function getTextSource(
         chapters,
         chapterContents,
         mentionChapterId,
-        rpc,
     } = options;
 
     // 1. Explicit @-mention chapter
     if (mentionChapterId) {
         const ch = chapters.find((c) => c.id === mentionChapterId);
         if (ch) {
-            const text = await loadChapterText(ch, chapterContents, rpc);
+            const text = await loadChapterText(ch, chapterContents);
             if (text) return { text, label: `Chapter: ${ch.title}` };
         }
     }
@@ -55,7 +50,7 @@ export async function getTextSource(
     if (activeTabId && activeTabType === 'chapter') {
         const ch = chapters.find((c) => c.id === activeTabId);
         if (ch) {
-            const text = await loadChapterText(ch, chapterContents, rpc);
+            const text = await loadChapterText(ch, chapterContents);
             if (text) return { text, label: `Chapter: ${ch.title}` };
         }
     }
@@ -63,7 +58,7 @@ export async function getTextSource(
     // 4. All chapters
     const allTexts: string[] = [];
     for (const ch of chapters) {
-        const text = await loadChapterText(ch, chapterContents, rpc);
+        const text = await loadChapterText(ch, chapterContents);
         if (text) allTexts.push(`--- ${ch.title} ---\n${text}`);
     }
     if (allTexts.length > 0) {
@@ -78,31 +73,23 @@ export async function getTextSource(
 
 async function loadChapterText(
     ch: Chapter,
-    chapterContents?: Record<string, string>,
-    rpc?: {
-        request: {
-            'file:read-content': (path: string) => Promise<string | null>;
-            'db:get-chapter': (id: string) => Promise<Chapter | undefined>;
-        };
-    }
+    chapterContents?: Record<string, string>
 ): Promise<string | null> {
     if (ch.content) return ch.content;
     if (chapterContents && chapterContents[ch.id])
         return chapterContents[ch.id];
-    if (ch.filePath && rpc) {
+    if (ch.filePath) {
         try {
-            return await rpc.request['file:read-content'](ch.filePath);
+            return await filesService.readContent(ch.filePath);
         } catch {
             /* ignore */
         }
     }
-    if (rpc) {
-        try {
-            const full = await rpc.request['db:get-chapter'](ch.id);
-            if (full?.content) return full.content;
-        } catch {
-            /* ignore */
-        }
+    try {
+        const full = await chaptersDb.get(ch.id);
+        if (full?.content) return full.content;
+    } catch {
+        /* ignore */
     }
     return null;
 }

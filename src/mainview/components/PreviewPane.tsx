@@ -25,7 +25,7 @@ interface PreviewPaneProps {
     onTogglePosition?: () => void;
     isFullscreen?: boolean;
     onToggleFullscreen?: () => void;
-    bodyScrollRef?: RefObject<HTMLDivElement>;
+    bodyScrollRef?: RefObject<HTMLDivElement | null>;
     onBodyScroll?: () => void;
     width?: number | string;
     chapterLinks?: Record<string, string | null>;

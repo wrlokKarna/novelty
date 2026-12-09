@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { getRPC } from '../contexts/RPCContext';
+import { sessionsDb } from '@/mainview/services/db';
 import type { ChatSession, NewChatSession } from '../../shared/types/ai';
 
 interface UseSessionsReturn {
@@ -18,23 +18,20 @@ interface UseSessionsReturn {
 }
 
 export function useSessions(projectId?: string | null): UseSessionsReturn {
-    const rpc = getRPC();
     const [sessions, setSessions] = useState<ChatSession[]>([]);
     const [sessionsLoading, setSessionsLoading] = useState(true);
     const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
 
     const loadSessions = useCallback(async () => {
         try {
-            const result = projectId
-                ? await rpc.request['db:get-sessions-by-project'](projectId)
-                : await rpc.request['db:get-sessions']();
+            const result = await sessionsDb.list(projectId ?? undefined);
             setSessions(result || []);
         } catch (e) {
             console.error('Failed to load sessions:', e);
         } finally {
             setSessionsLoading(false);
         }
-    }, [rpc, projectId]);
+    }, [projectId]);
 
     useEffect(() => {
         loadSessions();
@@ -59,64 +56,59 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
                 isArchived: false,
                 isManuallyNamed: false,
             };
-            const created = await rpc.request['db:create-session'](newSession);
+            const created = await sessionsDb.create(newSession);
             setSessions((prev) => [...prev, created]);
             return created;
         },
-        [rpc, projectId]
+        [projectId]
     );
 
     const archiveSession = useCallback(
         async (id: string) => {
-            await rpc.request['db:update-session']({
-                id,
-                data: { isArchived: true } as Partial<NewChatSession>,
-            });
+            await sessionsDb.update(id, {
+                isArchived: true,
+            } as Partial<NewChatSession>);
             setSessions((prev) =>
                 prev.map((s) => (s.id === id ? { ...s, isArchived: true } : s))
             );
         },
-        [rpc]
+        []
     );
 
     const unarchiveSession = useCallback(
         async (id: string) => {
-            await rpc.request['db:update-session']({
-                id,
-                data: { isArchived: false } as Partial<NewChatSession>,
-            });
+            await sessionsDb.update(id, {
+                isArchived: false,
+            } as Partial<NewChatSession>);
             setSessions((prev) =>
                 prev.map((s) => (s.id === id ? { ...s, isArchived: false } : s))
             );
         },
-        [rpc]
+        []
     );
 
     const renameSession = useCallback(
         async (id: string, title: string) => {
-            await rpc.request['db:update-session']({
-                id,
-                data: {
-                    title,
-                    isManuallyNamed: true,
-                } as Partial<NewChatSession>,
-            });
+            await sessionsDb.update(id, {
+                title,
+                isManuallyNamed: true,
+            } as Partial<NewChatSession>);
             setSessions((prev) =>
                 prev.map((s) =>
                     s.id === id ? { ...s, title, isManuallyNamed: true } : s
                 )
             );
         },
-        [rpc]
+        []
     );
 
     const deleteSession = useCallback(
         async (id: string) => {
-            await rpc.request['db:delete-session'](id);
+            await sessionsDb.remove(id);
             setSessions((prev) => prev.filter((s) => s.id !== id));
             setActiveSessionId((prev) => (prev === id ? null : prev));
         },
-        [rpc]
+        []
     );
 
     return {

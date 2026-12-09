@@ -4,7 +4,7 @@ import {
     useRef,
     type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { useRPC } from '../../contexts/RPCContext';
+import { templatesDb } from '../../services/db';
 import { TREE_PRESETS, normalizeTreeFields } from '../../templates/tree';
 import {
     getSeriesInheritedNames,
@@ -212,7 +212,6 @@ export default function TemplateManagerTab({
     onTemplatesChanged,
     initialCategory,
 }: TemplateManagerTabProps) {
-    const rpc = useRPC();
     const [series, setSeries] = useState<SeriesByCategory>({});
     const [projectFields, setProjectFields] = useState<FieldsByCategory>({});
     const [layoutsByCategory, setLayoutsByCategory] =
@@ -519,15 +518,10 @@ export default function TemplateManagerTab({
 
             if (seriesChanged) {
                 if (nextSeries.length === 0) {
-                    await rpc.request['db:delete-series-template']({
-                        seriesId,
-                        baseType: cat,
-                    });
+                    await templatesDb.removeSeries(seriesId, cat);
                     setSeriesFields(cat, { exists: false, fields: [] });
                 } else {
-                    const saved = await rpc.request[
-                        'db:upsert-series-template'
-                    ]({
+                    const saved = await templatesDb.upsertSeries({
                         seriesId,
                         baseType: cat,
                         customFields: nextSeries,
@@ -546,7 +540,7 @@ export default function TemplateManagerTab({
 
             if (projectChanged) {
                 const layout = layoutRef.current[cat] ?? emptyLayout();
-                await rpc.request['db:save-template']({
+                await templatesDb.save({
                     projectId,
                     baseType: cat,
                     customFields: nextProject,
@@ -569,14 +563,14 @@ export default function TemplateManagerTab({
         setLoading(true);
         try {
             const seriesRes = seriesId
-                ? await rpc.request['db:list-series-templates']({ seriesId })
+                ? await templatesDb.listSeries(seriesId)
                 : ([] as SeriesTemplate[]);
             const nextSeries = toSeriesFields(
                 Array.isArray(seriesRes) ? seriesRes : []
             );
             const results = await Promise.all(
                 CATEGORIES.map((cat) =>
-                    rpc.request['db:get-resolved-template']({
+                    templatesDb.getResolved({
                         projectId,
                         baseType: cat,
                     })

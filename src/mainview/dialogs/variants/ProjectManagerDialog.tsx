@@ -52,7 +52,13 @@ import {
     targetAgeOptions,
     workTypeOptions,
 } from '../../constants/project_consts';
-import { useRPC } from '../../contexts/RPCContext';
+import {
+    assetsDb,
+    inspirationsDb,
+    projectsDb,
+    seriesDb,
+    taxonomyDb,
+} from '../../services/db';
 import { PROJECT_SCOPE_TARGETS } from '../../types/index';
 import IconTextSideBar from '../../ui/layout/IconTextSideBar';
 import SplitDialogLayout from '../../ui/layout/SplitDialogLayout';
@@ -82,7 +88,6 @@ export default function ProjectManager({
     initialTab,
     initialCategory,
 }: ProjectManagerProps) {
-    const rpc = useRPC();
     const [activeTab, setActiveTab] = useState<ProjectDialogActiveTab>(
         initialTab ?? 'general'
     );
@@ -227,7 +232,7 @@ export default function ProjectManager({
     async function loadCoverImage(p: Project) {
         if (p.coverImageId) {
             try {
-                const asset = await rpc.request['db:get-asset'](p.coverImageId);
+                const asset = await assetsDb.get(p.coverImageId);
                 if (asset?.path) setCoverImageSrc(asset.path);
                 else setCoverImageSrc(null);
             } catch {
@@ -241,9 +246,9 @@ export default function ProjectManager({
     async function loadGenresAndTags() {
         try {
             const [genresResult, tagsResult, themesResult] = await Promise.all([
-                rpc.request['db:get-genres'](),
-                rpc.request['db:get-tags'](),
-                rpc.request['db:get-themes'](),
+                taxonomyDb.genres.list(),
+                taxonomyDb.tags.list(),
+                taxonomyDb.themes.list(),
             ]);
             const glist = Array.isArray(genresResult) ? genresResult : [];
             const tlist = Array.isArray(tagsResult) ? tagsResult : [];
@@ -260,7 +265,7 @@ export default function ProjectManager({
 
     async function loadSeries() {
         try {
-            const result = await rpc.request['db:list-series']();
+            const result = await seriesDb.list();
             setSeriesList(Array.isArray(result) ? result : []);
         } catch (e) {
             console.error('Failed to load series:', e);
@@ -276,7 +281,7 @@ export default function ProjectManager({
             seriesArch: newSeriesArch,
             coverImageId: null,
         };
-        const created = await rpc.request['db:create-series'](data);
+        const created = await seriesDb.create(data);
         setSelectedSeriesId(created.id);
         setNewSeriesName('');
         setNewSeriesDesc('');
@@ -289,7 +294,7 @@ export default function ProjectManager({
     async function loadInspirations() {
         if (!project) return;
         try {
-            const result = await rpc.request['db:get-inspirations'](project.id);
+            const result = await inspirationsDb.list(project.id);
             setInspirations(Array.isArray(result) ? result : []);
         } catch (e) {
             console.error('Failed to load inspirations:', e);
@@ -298,7 +303,7 @@ export default function ProjectManager({
     }
 
     async function handleCreateInspiration(data: NewInspiration) {
-        await rpc.request['db:create-inspiration'](data);
+        await inspirationsDb.create(data);
         loadInspirations();
         setHasChanges(true);
     }
@@ -307,13 +312,13 @@ export default function ProjectManager({
         id: string,
         data: Partial<NewInspiration>
     ) {
-        await rpc.request['db:update-inspiration']({ id, data });
+        await inspirationsDb.update(id, data);
         loadInspirations();
         setHasChanges(true);
     }
 
     async function handleDeleteInspiration(id: string) {
-        await rpc.request['db:delete-inspiration'](id);
+        await inspirationsDb.remove(id);
         loadInspirations();
         setHasChanges(true);
     }
@@ -322,7 +327,7 @@ export default function ProjectManager({
         if (!project) return;
         setLoadingCovers(true);
         try {
-            const result = await rpc.request['db:get-assets'](project.id);
+            const result = await assetsDb.list(project.id);
             setProjectAssets(Array.isArray(result) ? result : []);
         } catch (e) {
             console.error('Failed to load project covers:', e);
@@ -347,7 +352,7 @@ export default function ProjectManager({
         }
 
         try {
-            const newGenre = await rpc.request['db:create-genre']({
+            const newGenre = await taxonomyDb.genres.create({
                 name,
                 isGlobal: false,
             });
@@ -383,7 +388,7 @@ export default function ProjectManager({
         }
 
         try {
-            const newTag = await rpc.request['db:create-tag']({
+            const newTag = await taxonomyDb.tags.create({
                 name,
                 isGlobal: false,
             });
@@ -477,7 +482,7 @@ export default function ProjectManager({
         }
 
         try {
-            const newTheme = await rpc.request['db:create-theme']({ name });
+            const newTheme = await taxonomyDb.themes.create({ name });
             setAvailableThemes([...availableThemes, newTheme]);
             setSelectedThemes([...selectedThemes, newTheme.name]);
             setCustomTheme('');
@@ -508,28 +513,25 @@ export default function ProjectManager({
                 ? (seriesList.find((s) => s.id === selectedSeriesId)
                       ?.seriesArch ?? 'standalone')
                 : 'standalone';
-            await rpc.request['db:update-project']({
-                id: project.id,
-                data: {
-                    name: name.trim(),
-                    projectScope,
-                    seriesArch: derivedArch,
-                    seriesId: selectedSeriesId,
-                    pov,
-                    pacing,
-                    workType,
-                    projectStructure,
-                    targetAge,
-                    projectStatus,
-                    tonalType: tonalType.trim() || null,
-                    contentRating,
-                    genres: selectedGenres,
-                    tags: selectedTags,
-                    themes: selectedThemes,
-                    primaryGenre,
-                    primaryTheme,
-                    metadata,
-                },
+            await projectsDb.update(project.id, {
+                name: name.trim(),
+                projectScope,
+                seriesArch: derivedArch,
+                seriesId: selectedSeriesId,
+                pov,
+                pacing,
+                workType,
+                projectStructure,
+                targetAge,
+                projectStatus,
+                tonalType: tonalType.trim() || null,
+                contentRating,
+                genres: selectedGenres,
+                tags: selectedTags,
+                themes: selectedThemes,
+                primaryGenre,
+                primaryTheme,
+                metadata,
             });
             setHasChanges(false);
             onProjectUpdated?.();
@@ -544,7 +546,7 @@ export default function ProjectManager({
     async function handleDeleteConfirm() {
         if (!project) return;
         try {
-            await rpc.request['db:delete-project'](project.id);
+            await projectsDb.remove(project.id);
             setShowDeleteConfirm(false);
             onClose();
             onProjectUpdated?.();
@@ -556,11 +558,8 @@ export default function ProjectManager({
     async function handleSetActiveCover(assetId: string) {
         if (!project) return;
         try {
-            await rpc.request['db:update-project']({
-                id: project.id,
-                data: { coverImageId: assetId },
-            });
-            const updated = await rpc.request['db:get-project'](project.id);
+            await projectsDb.update(project.id, { coverImageId: assetId });
+            const updated = await projectsDb.get(project.id);
             if (updated) loadCoverImage(updated);
             setProjectAssets((prev) => [...prev]);
             onProjectUpdated?.();
@@ -572,13 +571,10 @@ export default function ProjectManager({
     async function handleCoverSelected(assetId: string) {
         if (!project) return;
         try {
-            await rpc.request['db:update-project']({
-                id: project.id,
-                data: { coverImageId: assetId },
-            });
+            await projectsDb.update(project.id, { coverImageId: assetId });
             setShowAssetPicker(false);
             onProjectUpdated?.();
-            const updated = await rpc.request['db:get-project'](project.id);
+            const updated = await projectsDb.get(project.id);
             if (updated) loadCoverImage(updated);
             loadProjectCovers();
         } catch (e) {
@@ -1831,9 +1827,7 @@ export default function ProjectManager({
                                                 const reader = new FileReader();
                                                 reader.onload = async () => {
                                                     try {
-                                                        await rpc.request[
-                                                            'db:create-asset'
-                                                        ]({
+                                                        await assetsDb.create({
                                                             id: crypto.randomUUID(),
                                                             projectId:
                                                                 project.id,

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useRPC } from '../../contexts/RPCContext';
+import { assetsDb } from '../../services/db';
 import styles from './ProjectCard.module.css';
 import { IconPencilFilled } from '@tabler/icons-react';
 import type { Project } from '../../../shared/types';
@@ -18,12 +18,11 @@ export default function ProjectCard({
 }: {
     project: Project;
 } & CardActionHandlers) {
-    const rpc = useRPC();
     const [coverImageSrc, setCoverImageSrc] = useState<string | null>(null);
 
     useEffect(() => {
         if (project.coverImageId) {
-            rpc.request['db:get-asset'](project.coverImageId).then((asset) => {
+            assetsDb.get(project.coverImageId).then((asset) => {
                 if (asset?.path) setCoverImageSrc(asset.path);
             });
         } else {

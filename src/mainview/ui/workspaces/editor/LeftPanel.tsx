@@ -464,6 +464,13 @@ export default function LeftPanel({
                                                                     data-item-id={
                                                                         entry.id
                                                                     }
+                                                                    data-item-type={
+                                                                        explorerTab
+                                                                    }
+                                                                    data-item-name={
+                                                                        label
+                                                                    }
+                                                                    draggable
                                                                     ref={(
                                                                         ele
                                                                     ) => {

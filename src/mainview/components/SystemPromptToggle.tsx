@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getRPC } from '../contexts/RPCContext';
+import { projectsDb } from '../services/db';
 import type { Project } from '../../shared/types';
 
 interface SystemPromptToggleProps {
@@ -24,11 +24,7 @@ export default function SystemPromptToggle({
     const handleSave = async () => {
         setSaving(true);
         try {
-            const rpc = getRPC();
-            await rpc.request['db:save-project-system-prompt']({
-                projectId: project.id,
-                prompt,
-            });
+            await projectsDb.saveSystemPrompt(project.id, prompt);
             onPromptChange(prompt);
         } catch (e) {
             console.error('Failed to save system prompt:', e);

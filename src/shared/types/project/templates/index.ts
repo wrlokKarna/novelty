@@ -1,4 +1,4 @@
-// A field definition resolved against a layout: identical to what is stored,
+﻿// A field definition resolved against a layout: identical to what is stored,
 // plus the display position the layout assigns it. `span`/`rowSpan`/
 
 import type { SeriesTemplate } from '../../series';
@@ -84,7 +84,7 @@ export type TemplateSpan = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 // Presentation state for a template, stored separately from the field
 // definitions it lays out. The grid is a real table: `columns` controls how
 // many columns wide it is, and every populated row is a content-height band.
-// A field occupies a `rowSpan × colSpan` rectangle of bands/cells, so a tall
+// A field occupies a `rowSpan Ã— colSpan` rectangle of bands/cells, so a tall
 // field (a portrait) can span several rows. `order` is the canonical display
 // order as field names (name is the identity key used everywhere fields are
 // merged), `spans` maps a field name to how many grid columns it occupies,
@@ -133,3 +133,4 @@ export type FileTab = {
     category?: CompendiumCategory;
     plotView?: PlotArchitectureViewTab;
 };
+

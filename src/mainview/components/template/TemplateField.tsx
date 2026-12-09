@@ -1,21 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import useDebounce from '../../hooks/debounced';
 import { IconCheck, IconPencil, IconPhoto, IconX } from '@tabler/icons-react';
-
+import type { CompendiumCategory } from '../../../shared/types/project/compendium';
+import type {
+    FieldDefinition,
+    ResolvedField,
+} from '../../../shared/types/project/templates';
+import useDebounce from '../../hooks/debounced';
 import type { TreeEdge } from '../../templates/tree';
-import { TREE_PRESETS, getTreeRelations } from '../../templates/tree';
+import { getTreeRelations, TREE_PRESETS } from '../../templates/tree';
 import { RichTextEditor } from '../RichTextEditor';
 import TreeFieldEditor from '../TreeFieldEditor';
 import TreeRelationsEditor from '../TreeRelationsEditor';
 import VisibilityEditor from '../VisibilityEditor';
 import type { DragHandleProps } from './layout/FieldLayoutGrid';
 import styles from './TemplateField.module.css';
-import type {
-    FieldDefinition,
-    ResolvedField,
-} from '../../../shared/types/project/templates';
-import type { CompendiumCategory } from '../../../shared/types/project/compendium';
 
 export type EntryRef = { id: string; name: string };
 

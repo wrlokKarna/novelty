@@ -39,7 +39,7 @@ import type {
 import type { StoryBeat } from '../../../shared/types/project/manuscript';
 import TimelineItemEditor from '../../components/TimelineItemEditor';
 import TimelineItemPanel from '../../components/TimelineItemPanel';
-import { useRPC } from '../../contexts/RPCContext';
+import { beatsDb } from '../../services/db';
 import Dialog from '../Dialog';
 import styles from './TimelineDialog.module.css';
 
@@ -76,7 +76,7 @@ export default function TimelineDialog({
     manuscriptData,
     compendiumData,
 }: TimelineDialogProps) {
-    const rpc = useRPC();
+
     const containerRef = useRef<HTMLDivElement>(null);
     const timelineRef = useRef<Timeline | null>(null);
     const itemsRef = useRef<DataSet<any> | null>(null);
@@ -237,14 +237,14 @@ export default function TimelineDialog({
         if (!projectId) return;
         setLoading(true);
         try {
-            const data = await rpc.request['db:get-story-beats'](projectId);
+            const data = await beatsDb.list(projectId);
             setItems(data || []);
         } catch (e) {
             console.error('Failed to load timeline items:', e);
         } finally {
             setLoading(false);
         }
-    }, [projectId, rpc]);
+    }, [projectId]);
 
     useEffect(() => {
         if (open) {
@@ -273,10 +273,7 @@ export default function TimelineDialog({
     async function handleAutoGenerate(): Promise<number | null> {
         if (!projectId) return null;
         try {
-            const created =
-                await rpc.request['db:auto-generate-story-beats'](
-                    projectId
-                );
+            const created = await beatsDb.autoGenerate(projectId);
             await loadItems();
             return created;
         } catch (e) {
@@ -302,11 +299,8 @@ export default function TimelineDialog({
         ): Promise<StoryBeat | undefined> => {
             try {
                 const saved = id
-                    ? await rpc.request['db:update-story-beat']({
-                          id,
-                          data: data as any,
-                      })
-                    : await rpc.request['db:create-story-beat']({
+                    ? await beatsDb.update(id, data as any)
+                    : await beatsDb.create({
                           id: crypto.randomUUID(),
                           projectId,
                           title: data.title || 'Untitled Event',
@@ -331,7 +325,7 @@ export default function TimelineDialog({
                 return undefined;
             }
         },
-        [rpc, projectId, loadItems]
+        [projectId, loadItems]
     );
 
     async function handleSaveItem(data: Partial<StoryBeat>) {
@@ -341,13 +335,13 @@ export default function TimelineDialog({
     const deleteStoryBeat = useCallback(
         async (id: string) => {
             try {
-                await rpc.request['db:delete-story-beat'](id);
+                await beatsDb.remove(id);
                 await loadItems();
             } catch (e) {
                 console.error('Failed to delete event:', e);
             }
         },
-        [rpc, loadItems]
+        [loadItems]
     );
 
     async function handleDeleteItem() {

@@ -4,7 +4,7 @@ import SubDialog from '../SubDialog';
 import AssetPicker from './AssetPicker';
 import SeriesCard from '../../components/cards/SeriesCard';
 import ProjectCard from '../../components/cards/ProjectCard';
-import { useRPC } from '../../contexts/RPCContext';
+import { projectsDb, seriesDb, taxonomyDb } from '../../services/db';
 import styles from './WorkshopDialog.module.css';
 import { IconGridDots, IconLayoutGrid } from '@tabler/icons-react';
 import { groupAndSort } from '../../features/workshop/workshop_utils';
@@ -60,7 +60,6 @@ export default function WorkshopDialog({
         string | null
     >(null);
 
-    const rpc = useRPC();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const [seriesList, setSeriesList] = useState<Series[]>([]);
@@ -121,7 +120,7 @@ export default function WorkshopDialog({
 
     async function loadProjects() {
         try {
-            const result = await rpc.request['db:get-projects']();
+            const result = await projectsDb.list();
             setProjects(Array.isArray(result) ? result : []);
         } catch (e) {
             console.error('Failed to load projects:', e);
@@ -135,8 +134,8 @@ export default function WorkshopDialog({
     async function loadGenresAndTags() {
         try {
             const [genres, tags] = await Promise.all([
-                rpc.request['db:get-genres'](),
-                rpc.request['db:get-tags'](),
+                taxonomyDb.genres.list(),
+                taxonomyDb.tags.list(),
             ]);
             setAvailableGenres(Array.isArray(genres) ? genres : []);
             setAvailableTags(Array.isArray(tags) ? tags : []);
@@ -149,7 +148,7 @@ export default function WorkshopDialog({
     async function handleAddCustomGenre() {
         if (!customGenre.trim()) return;
         try {
-            const newGenre = await rpc.request['db:create-genre']({
+            const newGenre = await taxonomyDb.genres.create({
                 name: customGenre.trim(),
                 isGlobal: false,
             });
@@ -165,7 +164,7 @@ export default function WorkshopDialog({
     async function handleAddCustomTag() {
         if (!customTag.trim()) return;
         try {
-            const newTag = await rpc.request['db:create-tag']({
+            const newTag = await taxonomyDb.tags.create({
                 name: customTag.trim(),
                 isGlobal: false,
             });
@@ -207,7 +206,7 @@ export default function WorkshopDialog({
                 tags: [],
                 themes: [],
             };
-            const created = await rpc.request['db:create-project'](newProject);
+            const created = await projectsDb.create(newProject);
             const genreNames = availableGenres
                 .filter((g) => selectedGenres.includes(g.id))
                 .map((g) => g.name);
@@ -216,9 +215,9 @@ export default function WorkshopDialog({
                 .map((t) => t.name);
             if (genreNames.length || tagNames.length) {
                 try {
-                    await rpc.request['db:update-project']({
-                        id: created.id,
-                        data: { genres: genreNames, tags: tagNames },
+                    await projectsDb.update(created.id, {
+                        genres: genreNames,
+                        tags: tagNames,
                     });
                 } catch (e) {
                     console.error('Failed to save genres/tags:', e);
@@ -248,7 +247,7 @@ export default function WorkshopDialog({
         const file = e.target.files?.[0];
         if (!file) return;
         try {
-            await rpc.request['db:create-project']({
+            await projectsDb.create({
                 id: crypto.randomUUID(),
                 name: file.name.replace(/\.[^/.]+$/, ''),
                 path: null,
@@ -303,9 +302,8 @@ export default function WorkshopDialog({
     async function handleRenameConfirm() {
         if (!renameTargetId || !renameValue.trim()) return;
         try {
-            await rpc.request['db:update-project']({
-                id: renameTargetId,
-                data: { name: renameValue.trim() },
+            await projectsDb.update(renameTargetId, {
+                name: renameValue.trim(),
             });
             setShowRenameModal(false);
             setRenameTargetId(null);
@@ -326,9 +324,8 @@ export default function WorkshopDialog({
     async function handleCoverSelected(assetId: string) {
         if (!assetPickerTargetId) return;
         try {
-            await rpc.request['db:update-project']({
-                id: assetPickerTargetId,
-                data: { coverImageId: assetId },
+            await projectsDb.update(assetPickerTargetId, {
+                coverImageId: assetId,
             });
             setShowAssetPicker(false);
             setAssetPickerTargetId(null);
@@ -342,7 +339,7 @@ export default function WorkshopDialog({
 
     async function loadSeries() {
         try {
-            const result = await rpc.request['db:list-series']();
+            const result = await seriesDb.list();
             setSeriesList(Array.isArray(result) ? result : []);
         } catch (e) {
             console.error('Failed to load series:', e);
@@ -360,7 +357,7 @@ export default function WorkshopDialog({
                 seriesArch: seriesCreateArch,
                 coverImageId: null,
             };
-            await rpc.request['db:create-series'](data);
+            await seriesDb.create(data);
             setSeriesCreateName('');
             setSeriesCreateDesc('');
             setSeriesCreateArch('ongoing');
@@ -386,13 +383,10 @@ export default function WorkshopDialog({
     async function handleSeriesEditSave() {
         if (!seriesEditId || !seriesEditName.trim()) return;
         try {
-            await rpc.request['db:update-series']({
-                id: seriesEditId,
-                data: {
-                    name: seriesEditName.trim(),
-                    description: seriesEditDesc.trim() || null,
-                    seriesArch: seriesEditArch,
-                },
+            await seriesDb.update(seriesEditId, {
+                name: seriesEditName.trim(),
+                description: seriesEditDesc.trim() || null,
+                seriesArch: seriesEditArch,
             });
             setShowSeriesEdit(false);
             setSeriesEditId(null);
@@ -407,7 +401,7 @@ export default function WorkshopDialog({
     async function handleSeriesDeleteConfirm() {
         if (!seriesDeleteId) return;
         try {
-            await rpc.request['db:delete-series'](seriesDeleteId);
+            await seriesDb.remove(seriesDeleteId);
             setShowSeriesDelete(false);
             setSeriesDeleteId(null);
             loadSeries();

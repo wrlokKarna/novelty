@@ -23,7 +23,7 @@ function WorkspaceWrapper({
         <div className={styles.wsWrapper}>
             <div className={styles.wsHeader}>
                 <div className={styles.headerLeft}>
-                    {tabType}:{' '}
+                    {tabType === 'character' && `${tabType}:${' '}`}
                     {tabNameEditable ? (
                         <input />
                     ) : (

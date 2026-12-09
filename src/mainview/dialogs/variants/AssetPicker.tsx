@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import SubDialog from '../SubDialog';
-import { useRPC } from '../../contexts/RPCContext';
+import { assetsDb } from '../../services/db';
 import { IconCheck, IconPlus } from '@tabler/icons-react';
 import styles from './AssetPicker.module.css';
 import type { Asset } from '../../../shared/types';
@@ -20,7 +20,6 @@ export default function AssetPicker({
     projectId,
     selectedAssetId,
 }: AssetPickerProps) {
-    const rpc = useRPC();
     const [assets, setAssets] = useState<Asset[]>([]);
     const [loading, setLoading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -34,7 +33,7 @@ export default function AssetPicker({
     async function loadAssets() {
         setLoading(true);
         try {
-            const result = await rpc.request['db:get-assets'](projectId);
+            const result = await assetsDb.list(projectId);
             setAssets(Array.isArray(result) ? result : []);
         } catch (e) {
             console.error('Failed to load assets:', e);
@@ -51,7 +50,7 @@ export default function AssetPicker({
         const reader = new FileReader();
         reader.onload = async () => {
             try {
-                const newAsset = await rpc.request['db:create-asset']({
+                const newAsset = await assetsDb.create({
                     id: crypto.randomUUID(),
                     projectId,
                     name: file.name,
