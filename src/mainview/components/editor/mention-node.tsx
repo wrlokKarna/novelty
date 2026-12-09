@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { getMentionOnSelectItem } from '@platejs/mention';
-import type { TComboboxInputElement } from 'platejs';
+import type { TComboboxInputElement, TMentionElement } from 'platejs';
 import type { PlateElementProps } from 'platejs/react';
-import { PlateElement } from 'platejs/react';
+import { PlateElement, useFocused, useSelected } from 'platejs/react';
 import { useProject } from '@/mainview/contexts/ProjectContext';
 import {
     InlineCombobox,
@@ -22,10 +22,34 @@ type EntityOption = {
 
 const onSelectItem = getMentionOnSelectItem();
 
+export function MentionElement(props: PlateElementProps<TMentionElement>) {
+    const { element } = props;
+
+    const selected = useSelected();
+    const focused = useFocused();
+
+    return (
+        <PlateElement
+            {...props}
+            as="span"
+            attributes={{
+                ...props.attributes,
+                contentEditable: false,
+            }}
+            className={`mention ${selected && focused ? 'selected' : ''}`}
+        >
+            @{element.value}
+            {props.children}
+        </PlateElement>
+    );
+}
+
 export function MentionInputElement(
     props: PlateElementProps<TComboboxInputElement>
 ) {
     const { editor, element } = props;
+
+    const [search, setSearch] = React.useState('');
 
     const { chapters, characters, locations, organizations, items, lores } =
         useProject();
@@ -68,7 +92,13 @@ export function MentionInputElement(
 
     return (
         <PlateElement {...props} as="span">
-            <InlineCombobox element={element} trigger="@" showTrigger={false}>
+            <InlineCombobox
+                element={element}
+                trigger="@"
+                showTrigger={false}
+                value={search}
+                setValue={setSearch}
+            >
                 <InlineComboboxInput />
 
                 <InlineComboboxContent>
@@ -86,7 +116,7 @@ export function MentionInputElement(
                                             key: `${entity.type}:${entity.id}`,
                                             text: entity.name,
                                         },
-                                        ''
+                                        search
                                     )
                                 }
                             >
