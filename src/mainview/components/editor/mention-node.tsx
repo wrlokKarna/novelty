@@ -4,6 +4,8 @@ import type { TComboboxInputElement, TMentionElement } from 'platejs';
 import type { PlateElementProps } from 'platejs/react';
 import { PlateElement, useFocused, useSelected } from 'platejs/react';
 import { useProject } from '@/mainview/contexts/ProjectContext';
+import { useChapters } from '@/mainview/hooks/data/useChapters';
+import { useCompendium } from '@/mainview/hooks/data/useCompendium';
 import {
     InlineCombobox,
     InlineComboboxContent,
@@ -51,8 +53,11 @@ export function MentionInputElement(
 
     const [search, setSearch] = React.useState('');
 
-    const { chapters, characters, locations, organizations, items, lores } =
-        useProject();
+    const { project } = useProject();
+
+    const { chapters } = useChapters(project?.id);
+    const { characters, locations, organizations, items, loreEntries } =
+        useCompendium(project?.id);
 
     const entities = React.useMemo<EntityOption[]>(
         () => [
@@ -81,13 +86,13 @@ export function MentionInputElement(
                 name: item.name,
                 type: 'Item' as const,
             })),
-            ...lores.map((lore) => ({
+            ...loreEntries.map((lore) => ({
                 id: lore.id,
                 name: lore.name,
                 type: 'Lore' as const,
             })),
         ],
-        [chapters, characters, locations, organizations, items, lores]
+        [chapters, characters, locations, organizations, items, loreEntries]
     );
 
     return (

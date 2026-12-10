@@ -10,6 +10,7 @@ import { ParagraphPlugin } from 'platejs/react';
 import { TextAlignPlugin } from '@platejs/basic-styles/react';
 import { SlashInputElement } from './SlashNode';
 import { MentionKit } from '@/mainview/components/editor/mention-kit';
+import { FontBackgroundColorPlugin, FontColorPlugin } from '@platejs/basic-styles/react';
 
 /**
  * Plugin kit backing `RichTextEditor`. The node set is deliberately limited to
@@ -33,5 +34,7 @@ export const editorPlugins = [
         },
     }),
     SlashInputPlugin.withComponent(SlashInputElement),
-    ...MentionKit
+    ...MentionKit,
+    FontColorPlugin,
+    FontBackgroundColorPlugin,
 ];
