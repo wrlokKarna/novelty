@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { IconCheck, IconPencil, IconPhoto, IconX } from '@tabler/icons-react';
+import {
+    IconCheck,
+    IconPencil,
+    IconPhoto,
+    IconSearch,
+    IconX,
+} from '@tabler/icons-react';
+import { useProject } from '@/mainview/contexts/ProjectContext';
+import { beatsDb } from '@/mainview/services/db';
 import type { CompendiumCategory } from '../../../shared/types/project/compendium';
 import type {
     FieldDefinition,
@@ -18,6 +26,13 @@ import styles from './TemplateField.module.css';
 
 export type EntryRef = { id: string; name: string };
 
+export type StoryBeatRef = {
+    id: string;
+    title: string;
+    beatType?: string;
+    eventType?: string;
+};
+
 export type ViewProps = {
     field: ResolvedField;
     index: number;
@@ -29,6 +44,9 @@ export type ViewProps = {
     organizations?: EntryRef[];
     items?: EntryRef[];
     loreEntries?: EntryRef[];
+    storyBeats?: StoryBeatRef[];
+    selectedBeatId?: string | null;
+    onSelectBeat?: (fieldName: string, beat: StoryBeatRef | null) => void;
 };
 
 export type EditProps = {
@@ -105,23 +123,415 @@ function entriesForCategory(
 function ViewShell({
     field,
     index,
+    storyBeats: propStoryBeats,
+    selectedBeatId: propSelectedBeatId,
+    onSelectBeat,
     children,
-}: Pick<ViewProps, 'field' | 'index'> & { children: ReactNode }) {
+}: Pick<
+    ViewProps,
+    'field' | 'index' | 'storyBeats' | 'selectedBeatId' | 'onSelectBeat'
+> & { children: ReactNode }) {
     const style: React.CSSProperties = {
         gridColumn: field.span ? `span ${field.span}` : '1 / -1',
     };
+
+    const projectCtx = useProject() as {
+        projectId?: string | null;
+        project?: {
+            id?: string;
+            storyBeats?: StoryBeatRef[];
+            storybeats?: StoryBeatRef[];
+        } | null;
+        currentProject?: {
+            id?: string;
+            storyBeats?: StoryBeatRef[];
+            storybeats?: StoryBeatRef[];
+        } | null;
+        activeProject?: {
+            id?: string;
+        } | null;
+        storyBeats?: StoryBeatRef[];
+        storybeats?: StoryBeatRef[];
+    };
+
+    const projectId =
+        projectCtx?.project?.id ??
+        projectCtx?.currentProject?.id ??
+        projectCtx?.activeProject?.id ??
+        projectCtx?.projectId ??
+        null;
+
+    const [fetchedBeats, setFetchedBeats] = useState<StoryBeatRef[]>([]);
+    const [hoveredBeatId, setHoveredBeatId] = useState<string | null>(null);
+
+    const loadBeats = useCallback(async () => {
+        if (!projectId) {
+            setFetchedBeats([]);
+            return;
+        }
+        try {
+            const list = await beatsDb.list(projectId);
+            const filtered = (list ?? []).filter(
+                (b) => b.eventType === 'story_beat' || !!b.beatType
+            );
+            setFetchedBeats(filtered);
+        } catch {
+            // Keep existing beats if fetch fails
+        }
+    }, [projectId]);
+
+    useEffect(() => {
+        if (!propStoryBeats) {
+            void loadBeats();
+        }
+    }, [propStoryBeats, loadBeats]);
+
+    const availableBeats: StoryBeatRef[] =
+        propStoryBeats ??
+        (fetchedBeats.length > 0
+            ? fetchedBeats
+            : (projectCtx?.storyBeats ??
+              projectCtx?.storybeats ??
+              projectCtx?.project?.storyBeats ??
+              projectCtx?.project?.storybeats ??
+              projectCtx?.currentProject?.storyBeats ??
+              projectCtx?.currentProject?.storybeats ??
+              []));
+
+    const [dotOn, setDotOn] = useState(Boolean(propSelectedBeatId));
+    const [dropdownOpen, setDropdownOpen] = useState(false);
+    const [beatQuery, setBeatQuery] = useState('');
+    const [localBeatId, setLocalBeatId] = useState<string | null>(
+        propSelectedBeatId ?? null
+    );
+
+    const beatPickerRef = useRef<HTMLDivElement>(null);
+    useClickOutside(beatPickerRef, () => {
+        setDropdownOpen(false);
+        if (!localBeatId) {
+            setDotOn(false);
+        }
+    });
+
+    useEffect(() => {
+        if (propSelectedBeatId !== undefined) {
+            setLocalBeatId(propSelectedBeatId);
+            setDotOn(Boolean(propSelectedBeatId));
+        }
+    }, [propSelectedBeatId]);
+
+    const filteredBeats = availableBeats.filter((beat) => {
+        const title = (beat.title || 'New Beat').toLowerCase();
+        const type = (beat.beatType || '').toLowerCase();
+        const q = beatQuery.trim().toLowerCase();
+        return !q || title.includes(q) || type.includes(q);
+    });
+
+    const activeBeat = availableBeats.find((b) => b.id === localBeatId) ?? null;
+
+    const handleToggleDot = () => {
+        if (dotOn) {
+            setDotOn(false);
+            setDropdownOpen(false);
+            setBeatQuery('');
+            setLocalBeatId(null);
+            onSelectBeat?.(field.name, null);
+        } else {
+            if (!propStoryBeats) {
+                void loadBeats();
+            }
+            setDotOn(true);
+            setDropdownOpen(true);
+            setBeatQuery('');
+        }
+    };
+
+    const handleToggleBadge = () => {
+        setDropdownOpen((prev) => {
+            const next = !prev;
+            if (next && !propStoryBeats) {
+                void loadBeats();
+            }
+            return next;
+        });
+    };
+
+    const handlePickBeat = (beat: StoryBeatRef) => {
+        setLocalBeatId(beat.id);
+        setDotOn(true);
+        setDropdownOpen(false);
+        setBeatQuery('');
+        onSelectBeat?.(field.name, beat);
+    };
+
     return (
         <div
             className={`${styles.tmplField} ${styles.tmplFieldView} ${styles.field}`}
             style={style}
         >
-            <div className={styles.fieldViewCard}>
-                <label
-                    className={styles.fieldLabel}
-                    htmlFor={field.label + index}
+            <div
+                className={styles.fieldViewCard}
+                ref={beatPickerRef}
+                style={{ position: 'relative' }}
+            >
+                <div
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                    }}
                 >
-                    {field.label}
-                </label>
+                    <label
+                        className={styles.fieldLabel}
+                        htmlFor={field.label + index}
+                    >
+                        {field.label}
+                    </label>
+
+                    <button
+                        type="button"
+                        onClick={handleToggleDot}
+                        title={
+                            dotOn
+                                ? 'Beat link ON (Click to turn off)'
+                                : 'Link to Story Beat (Click to turn on)'
+                        }
+                        aria-pressed={dotOn}
+                        style={{
+                            width: '10px',
+                            height: '10px',
+                            borderRadius: '50%',
+                            padding: 0,
+                            border: dotOn
+                                ? '2px solid #3b82f6'
+                                : '1.5px solid #6b7280',
+                            backgroundColor: dotOn ? '#3b82f6' : 'transparent',
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease',
+                            flexShrink: 0,
+                        }}
+                    />
+
+                    {dotOn && activeBeat && (
+                        <button
+                            type="button"
+                            onClick={handleToggleBadge}
+                            style={{
+                                fontSize: '11px',
+                                fontWeight: 500,
+                                padding: '2px 8px',
+                                borderRadius: '999px',
+                                backgroundColor: 'rgba(59, 130, 246, 0.14)',
+                                color: '#60a5fa',
+                                border: '1px solid rgba(59, 130, 246, 0.35)',
+                                cursor: 'pointer',
+                                lineHeight: 1.3,
+                                transition: 'background-color 0.15s ease',
+                            }}
+                        >
+                            {activeBeat.title || 'New Beat'}
+                        </button>
+                    )}
+                </div>
+
+                {dotOn && dropdownOpen && (
+                    <div
+                        onWheel={(e) => e.stopPropagation()}
+                        style={{
+                            position: 'absolute',
+                            top: 'calc(100% + 6px)',
+                            left: 0,
+                            width: '272px',
+                            maxHeight: '280px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            zIndex: 120,
+                            backgroundColor: '#18181b',
+                            border: '1px solid #2e2e33',
+                            borderRadius: '8px',
+                            boxShadow: '0 12px 28px rgba(0, 0, 0, 0.55)',
+                            overflow: 'hidden',
+                        }}
+                    >
+                        <div
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                padding: '8px 10px',
+                                borderBottom: '1px solid #27272a',
+                                backgroundColor: '#141417',
+                                flexShrink: 0,
+                            }}
+                        >
+                            <IconSearch
+                                size={14}
+                                style={{ color: '#71717a', flexShrink: 0 }}
+                            />
+                            <input
+                                autoFocus
+                                type="text"
+                                value={beatQuery}
+                                onChange={(e) => setBeatQuery(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Escape') {
+                                        setDropdownOpen(false);
+                                        if (!localBeatId) setDotOn(false);
+                                    }
+                                }}
+                                placeholder="Search Story Beats..."
+                                style={{
+                                    width: '100%',
+                                    background: 'transparent',
+                                    border: 'none',
+                                    outline: 'none',
+                                    color: '#f4f4f5',
+                                    fontSize: '12px',
+                                }}
+                            />
+                            {beatQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setBeatQuery('')}
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        background: 'transparent',
+                                        border: 'none',
+                                        color: '#a1a1aa',
+                                        cursor: 'pointer',
+                                        padding: '2px',
+                                    }}
+                                >
+                                    <IconX size={12} />
+                                </button>
+                            )}
+                        </div>
+
+                        <div
+                            onWheel={(e) => e.stopPropagation()}
+                            style={{
+                                flex: 1,
+                                minHeight: 0,
+                                maxHeight: '220px',
+                                overflowY: 'auto',
+                                overscrollBehavior: 'contain',
+                                padding: '5px',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '2px',
+                            }}
+                        >
+                            {filteredBeats.length === 0 ? (
+                                <div
+                                    style={{
+                                        padding: '14px 10px',
+                                        fontSize: '12px',
+                                        color: '#71717a',
+                                        textAlign: 'center',
+                                    }}
+                                >
+                                    No story beats found
+                                </div>
+                            ) : (
+                                filteredBeats.map((beat) => {
+                                    const isSelected = beat.id === localBeatId;
+                                    const isHovered = beat.id === hoveredBeatId;
+                                    return (
+                                        <button
+                                            key={beat.id}
+                                            type="button"
+                                            onClick={() => handlePickBeat(beat)}
+                                            onMouseEnter={() =>
+                                                setHoveredBeatId(beat.id)
+                                            }
+                                            onMouseLeave={() =>
+                                                setHoveredBeatId(null)
+                                            }
+                                            style={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'center',
+                                                gap: '8px',
+                                                width: '100%',
+                                                flexShrink: 0,
+                                                textAlign: 'left',
+                                                padding: '7px 9px',
+                                                borderRadius: '6px',
+                                                fontSize: '12px',
+                                                border: isSelected
+                                                    ? '1px solid rgba(59, 130, 246, 0.45)'
+                                                    : '1px solid transparent',
+                                                backgroundColor: isSelected
+                                                    ? 'rgba(59, 130, 246, 0.14)'
+                                                    : isHovered
+                                                      ? '#232329'
+                                                      : 'transparent',
+                                                color: isSelected
+                                                    ? '#93c5fd'
+                                                    : '#e4e4e7',
+                                                cursor: 'pointer',
+                                                transition:
+                                                    'background-color 0.12s ease, border-color 0.12s ease',
+                                            }}
+                                        >
+                                            <span
+                                                style={{
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
+                                                    whiteSpace: 'nowrap',
+                                                    fontWeight: isSelected
+                                                        ? 500
+                                                        : 400,
+                                                }}
+                                            >
+                                                {beat.title || 'New Beat'}
+                                            </span>
+                                            <span
+                                                style={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '6px',
+                                                    flexShrink: 0,
+                                                }}
+                                            >
+                                                {beat.beatType && (
+                                                    <span
+                                                        style={{
+                                                            fontSize: '10px',
+                                                            padding: '1px 6px',
+                                                            borderRadius:
+                                                                '999px',
+                                                            backgroundColor:
+                                                                'rgba(255, 255, 255, 0.06)',
+                                                            color: '#a1a1aa',
+                                                            textTransform:
+                                                                'capitalize',
+                                                        }}
+                                                    >
+                                                        {beat.beatType.replace(
+                                                            /[-_]/g,
+                                                            ' '
+                                                        )}
+                                                    </span>
+                                                )}
+                                                {isSelected && (
+                                                    <IconCheck
+                                                        size={13}
+                                                        style={{
+                                                            color: '#60a5fa',
+                                                        }}
+                                                    />
+                                                )}
+                                            </span>
+                                        </button>
+                                    );
+                                })
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
             {children}
         </div>
@@ -161,7 +571,8 @@ function OptionDropdown({
 /*  View controls                                                             */
 /* -------------------------------------------------------------------------- */
 
-function FieldText({ field, index, value, onChange }: ViewProps) {
+function FieldText(props: ViewProps) {
+    const { field, index, value, onChange } = props;
     const [local, setLocal] = useState((value as string) ?? '');
     const debounced = useDebounce(local, 300);
     const lastEmitted = useRef(value);
@@ -181,7 +592,7 @@ function FieldText({ field, index, value, onChange }: ViewProps) {
     }, [value]);
 
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <input
                 id={field.label + index}
                 type="text"
@@ -194,7 +605,8 @@ function FieldText({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldNumber({ field, index, value, onChange }: ViewProps) {
+function FieldNumber(props: ViewProps) {
+    const { field, index, value, onChange } = props;
     const [local, setLocal] = useState(
         value === undefined || value === null ? '' : String(value)
     );
@@ -219,7 +631,7 @@ function FieldNumber({ field, index, value, onChange }: ViewProps) {
     }, [value]);
 
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <input
                 id={field.label + index}
                 type="number"
@@ -232,7 +644,8 @@ function FieldNumber({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldTextArea({ field, index, value, onChange }: ViewProps) {
+function FieldTextArea(props: ViewProps) {
+    const { field, index, value, onChange } = props;
     const [local, setLocal] = useState((value as string) ?? '');
     const debounced = useDebounce(local, 300);
     const lastEmitted = useRef(value);
@@ -252,7 +665,7 @@ function FieldTextArea({ field, index, value, onChange }: ViewProps) {
     }, [value]);
 
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <textarea
                 id={field.label + index}
                 className={styles.textarea}
@@ -264,7 +677,8 @@ function FieldTextArea({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldRichText({ field, index, value, onChange }: ViewProps) {
+function FieldRichText(props: ViewProps) {
+    const { field, value, onChange } = props;
     const timerRef = useRef<ReturnType<typeof setTimeout>>();
     const debouncedOnChange = useCallback(
         (content: string) => {
@@ -283,7 +697,7 @@ function FieldRichText({ field, index, value, onChange }: ViewProps) {
     }, []);
 
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <RichTextEditor
                 tabId={`richtext-${field.name}`}
                 initialContent={(value as string) ?? null}
@@ -293,9 +707,10 @@ function FieldRichText({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldDate({ field, index, value, onChange }: ViewProps) {
+function FieldDate(props: ViewProps) {
+    const { field, index, value, onChange } = props;
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <input
                 id={field.label + index}
                 type="date"
@@ -307,10 +722,11 @@ function FieldDate({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldColor({ field, index, value, onChange }: ViewProps) {
+function FieldColor(props: ViewProps) {
+    const { value, onChange } = props;
     const color = (value as string) ?? '#000000';
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <div className={styles.colorPicker}>
                 <input
                     type="color"
@@ -324,7 +740,8 @@ function FieldColor({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldRange({ field, index, value, onChange }: ViewProps) {
+function FieldRange(props: ViewProps) {
+    const { field, value, onChange } = props;
     const min = field.rangeMin ?? 0;
     const max = field.rangeMax ?? 100;
     const step = field.rangeStep ?? 1;
@@ -350,7 +767,7 @@ function FieldRange({ field, index, value, onChange }: ViewProps) {
     }, [value, min]);
 
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <div className={styles.rangeWrap}>
                 <input
                     type="range"
@@ -367,9 +784,10 @@ function FieldRange({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldCheckbox({ field, index, value, onChange }: ViewProps) {
+function FieldCheckbox(props: ViewProps) {
+    const { field, index, value, onChange } = props;
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <input
                 id={field.label + index}
                 type="checkbox"
@@ -381,9 +799,10 @@ function FieldCheckbox({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldToggle({ field, index, value, onChange }: ViewProps) {
+function FieldToggle(props: ViewProps) {
+    const { field, index, value, onChange } = props;
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <input
                 id={field.label + index}
                 type="checkbox"
@@ -395,10 +814,11 @@ function FieldToggle({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldFile({ field, index, value, onChange }: ViewProps) {
+function FieldFile(props: ViewProps) {
+    const { value, onChange } = props;
     const fileName = value as string | undefined;
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <div className={styles.filePicker}>
                 <input
                     type="file"
@@ -426,10 +846,11 @@ function FieldFile({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldPortrait({ field, index, value, onChange }: ViewProps) {
+function FieldPortrait(props: ViewProps) {
+    const { field, value, onChange } = props;
     const src = value as string | undefined;
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <div className={styles.portraitBox}>
                 {src ? (
                     <img
@@ -457,10 +878,11 @@ function FieldPortrait({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldImages({ field, index, value, onChange }: ViewProps) {
+function FieldImages(props: ViewProps) {
+    const { field, value, onChange } = props;
     const images = (value as string[]) ?? [];
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             {images.length > 0 && (
                 <div className={styles.assetList}>
                     {images.map((img, i) => (
@@ -510,7 +932,8 @@ function FieldImages({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldSelect({ field, index, value, onChange }: ViewProps) {
+function FieldSelect(props: ViewProps) {
+    const { field, value, onChange } = props;
     const options = field.options ?? [];
     const selected = (value as string) ?? null;
     const [query, setQuery] = useState('');
@@ -553,7 +976,7 @@ function FieldSelect({ field, index, value, onChange }: ViewProps) {
     };
 
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <div className={styles.multiselect} ref={containerRef}>
                 <div
                     className={styles.selectcont}
@@ -599,7 +1022,8 @@ function FieldSelect({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldMultiSelect({ field, index, value, onChange }: ViewProps) {
+function FieldMultiSelect(props: ViewProps) {
+    const { field, value, onChange } = props;
     const options = field.options ?? [];
     const selected = (value as string[]) ?? [];
     const [query, setQuery] = useState('');
@@ -643,7 +1067,7 @@ function FieldMultiSelect({ field, index, value, onChange }: ViewProps) {
     };
 
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <div className={styles.multiselect} ref={containerRef}>
                 <div
                     className={styles.selectcont}
@@ -687,17 +1111,17 @@ function FieldMultiSelect({ field, index, value, onChange }: ViewProps) {
     );
 }
 
-function FieldEntityLink({
-    field,
-    index,
-    value,
-    onChange,
-    characters,
-    locations,
-    organizations,
-    items,
-    loreEntries,
-}: ViewProps) {
+function FieldEntityLink(props: ViewProps) {
+    const {
+        field,
+        value,
+        onChange,
+        characters,
+        locations,
+        organizations,
+        items,
+        loreEntries,
+    } = props;
     const categories =
         field.entitylinkCategories && field.entitylinkCategories.length > 0
             ? field.entitylinkCategories
@@ -715,7 +1139,7 @@ function FieldEntityLink({
     const selectedEntry = entries.find((entry) => entry.id === selected);
 
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <div className={styles.entityLink}>
                 <select
                     className={styles.select}
@@ -752,21 +1176,21 @@ function FieldEntityLink({
     );
 }
 
-function FieldTree({
-    field,
-    index,
-    value,
-    onChange,
-    entry,
-    characters,
-    locations,
-    organizations,
-    items,
-    loreEntries,
-}: ViewProps) {
+function FieldTree(props: ViewProps) {
+    const {
+        field,
+        value,
+        onChange,
+        entry,
+        characters,
+        locations,
+        organizations,
+        items,
+        loreEntries,
+    } = props;
     const edges = (value as TreeEdge[]) ?? [];
     return (
-        <ViewShell field={field} index={index}>
+        <ViewShell {...props}>
             <TreeFieldEditor
                 edges={edges}
                 entryId={entry?.id ?? ''}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useProject } from '@/mainview/contexts/ProjectContext';
 import type { Item, Location } from '../../shared/types';
 import type {
     Character,
@@ -51,7 +52,7 @@ export default function CompendiumEntryEditor({
         > | null) || {};
     const allFields: FieldDefinition[] = template?.customFields || [];
     const fields = allFields.filter((f) => isFieldVisible(f, templateData));
-
+    const { beats } = useProject();
     function handleFieldUpdate(fieldName: string, value: unknown) {
         onUpdate('templateData', { ...templateData, [fieldName]: value });
     }
@@ -128,6 +129,7 @@ export default function CompendiumEntryEditor({
                             organizations={organizations}
                             items={items}
                             loreEntries={loreEntries}
+                            beats={beats}
                         />
                     </div>
                 </div>

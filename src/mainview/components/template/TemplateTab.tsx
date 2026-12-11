@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
-
+import type { StoryBeat } from '@/shared/types/project/manuscript';
+import type {
+    FieldDefinition,
+    ResolvedField,
+    TemplateLayout,
+    TemplateSpan,
+} from '../../../shared/types/project/templates';
 import { DEFAULT_TEMPLATE_COLUMNS } from '../../types';
 import { FieldLayoutGrid } from './layout/FieldLayoutGrid';
 import TemplateField, { type EntryRef } from './TemplateField';
-import type {
-    FieldDefinition,
-    TemplateLayout,
-    TemplateSpan,
-    ResolvedField,
-} from '../../../shared/types/project/templates';
 
 type Props = {
     tmplFields: FieldDefinition[];
@@ -22,6 +22,7 @@ type Props = {
     organizations?: EntryRef[];
     items?: EntryRef[];
     loreEntries?: EntryRef[];
+    beats?: StoryBeat[];
 };
 
 // Reading view for a template. It shares the exact grid the editors use, so the
@@ -39,6 +40,7 @@ export default function TemplateTab({
     organizations,
     items,
     loreEntries,
+    beats,
 }: Props) {
     // Fields arriving from a resolved template already carry their span/row and
     // order. When no layout is supplied, rebuild one from the field list so the
@@ -91,6 +93,7 @@ export default function TemplateTab({
                     organizations={organizations}
                     items={items}
                     loreEntries={loreEntries}
+                    storyBeats={beats}
                 />
             )}
         />
