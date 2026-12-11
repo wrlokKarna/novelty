@@ -182,6 +182,31 @@
     --border-accent: rgba(244, 63, 94, 0.35);
 }
 
+[data-palette='legacy-blue'] {
+    --bg-primary: #121826;
+    --bg-secondary: #1e293b;
+    --bg-elevated: #24324a;
+    --bg-surface: #1e293b;
+    --bg-surface-elevated: #24324a;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #94a3b8;
+    --text-tertiary: #64748b;
+    --text-inverse: #121826;
+    --text-accent: #3b82f6;
+    --accent-primary: #3b82f6;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --accent-dim: rgba(59, 130, 246, 0.15);
+    --accent-subtle: rgba(59, 130, 246, 0.1);
+    --accent-focus: rgba(59, 130, 246, 0.45);
+    --accent-active: rgba(59, 130, 246, 0.2);
+    --border-primary: #313233;
+    --border: #313233;
+    --border-subtle: rgba(148, 163, 184, 0.16);
+    --border-accent: rgba(59, 130, 246, 0.45);
+}
+
 /* ==========================================
 5. COMBINED SELECTORS (Light + Palette)
    ========================================== */

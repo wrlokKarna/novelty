@@ -85,7 +85,6 @@ export type AppearanceSettings = {
     editorMaxWidth: number;
     previewWidth: number;
     previewPosition: 'left' | 'right';
-    legacyBluePanel: boolean;
     themeColors?: Record<string, string>;
 };
 

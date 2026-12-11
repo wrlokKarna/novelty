@@ -80,7 +80,6 @@ const defaultSettings: Settings = {
         editorMaxWidth: 800,
         previewWidth: 420,
         previewPosition: 'right',
-        legacyBluePanel: false,
     },
     projects: {
         defaultProjectsDir: join(Utils.paths.userData, 'projects'),
@@ -202,6 +201,8 @@ export function getAllSettings(): Settings {
     if (settingsCache) {
         migrateEmbeddings(settingsCache);
         migrateSidebarConstraints(settingsCache);
+        migrateLegacyBluePanel(settingsCache);
+        migrateDefaultThemeId(settingsCache);
         migrateEditorWidth(settingsCache);
         return settingsCache;
     }
@@ -233,6 +234,8 @@ export function getAllSettings(): Settings {
     migrateModelEntries(settings);
     migrateEmbeddings(settings);
     migrateSidebarConstraints(settings);
+    migrateLegacyBluePanel(settings);
+    migrateDefaultThemeId(settings);
     migrateEditorWidth(settings);
     ensureProjectsDir(settings);
     migrationForDefaultProviderCleanUp(settings);
@@ -266,7 +269,6 @@ function migrateSidebarConstraints(settings: Settings): void {
             editorMaxWidth: 800,
             previewWidth: 420,
             previewPosition: 'right',
-            legacyBluePanel: false,
         };
     } else if (!settings.appearance.sidebarConstraints) {
         settings.appearance.sidebarConstraints = {
@@ -286,6 +288,54 @@ function migrateSidebarConstraints(settings: Settings): void {
         if (c.rightPanelCollapsed === undefined) c.rightPanelCollapsed = false;
         if (c.enableAutoSwitchPanel === undefined)
             c.enableAutoSwitchPanel = true;
+    }
+}
+
+function migrateLegacyBluePanel(settings: Settings): void {
+    const appearance = settings.appearance as unknown as {
+        legacyBluePanel?: boolean;
+        theme?: { active?: string; mode?: string };
+    };
+
+    if (appearance?.legacyBluePanel === true) {
+        appearance.theme = {
+            ...(appearance.theme ?? {}),
+            active: 'legacy-blue',
+            mode: 'dark',
+        };
+    }
+
+    if (appearance && 'legacyBluePanel' in appearance) {
+        delete appearance.legacyBluePanel;
+    }
+}
+
+function migrateDefaultThemeId(settings: Settings): void {
+    const theme = settings.appearance?.theme as
+        | (Settings['appearance']['theme'] & {
+              cycleConfig?: {
+                  dayTheme?: string;
+                  nightTheme?: string;
+                  playlist?: string[];
+              };
+          })
+        | undefined;
+
+    if (!theme) return;
+
+    if ((theme.active as string) === 'default') {
+        theme.active = 'midnight-amber' as typeof theme.active;
+    }
+
+    const cycle = theme.cycleConfig;
+    if (!cycle) return;
+
+    if (cycle.dayTheme === 'default') cycle.dayTheme = 'midnight-amber';
+    if (cycle.nightTheme === 'default') cycle.nightTheme = 'midnight-amber';
+    if (Array.isArray(cycle.playlist)) {
+        cycle.playlist = cycle.playlist.map((id) =>
+            id === 'default' ? 'midnight-amber' : id
+        );
     }
 }
 
@@ -316,7 +366,6 @@ function migrateEditorWidth(settings: Settings): void {
             editorMaxWidth: 800,
             previewWidth: 420,
             previewPosition: 'right',
-            legacyBluePanel: false,
         };
     } else {
         if (settings.appearance.editorWidthMode === undefined) {
@@ -330,9 +379,6 @@ function migrateEditorWidth(settings: Settings): void {
         }
         if (settings.appearance.previewPosition === undefined) {
             settings.appearance.previewPosition = 'right';
-        }
-        if (settings.appearance.legacyBluePanel === undefined) {
-            settings.appearance.legacyBluePanel = false;
         }
     }
 }

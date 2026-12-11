@@ -7,5 +7,4 @@ export type AppearanceSettings = {
     typography: TypographySettings;
     editorLayout: EditorLayoutSettings;
     sidebarConstraints: SidebarConstraints;
-    legacyBluePanel: boolean;
 };

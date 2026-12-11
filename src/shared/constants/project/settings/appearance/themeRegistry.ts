@@ -8,9 +8,9 @@ import type {
 //'@/shared/types/utils/contexts/theme';
 
 export const BUILT_IN_THEMES: Record<ThemesBuiltIn, BuiltInThemeMeta> = {
-    default: {
-        id: 'default',
-        name: 'Default',
+    'midnight-amber': {
+        id: 'midnight-amber',
+        name: 'Midnight Amber',
         isBuiltIn: true,
         supportedModes: 'both',
         defaultShape: 'rounded',
@@ -48,17 +48,28 @@ export const BUILT_IN_THEMES: Record<ThemesBuiltIn, BuiltInThemeMeta> = {
         defaultShape: 'pill',
         defaultDensity: 'spacious',
     },
+    'legacy-blue': {
+        id: 'legacy-blue',
+        name: 'Classic Dark',
+        isBuiltIn: true,
+        supportedModes: 'dark',
+        defaultShape: 'rounded',
+        defaultDensity: 'comfortable',
+    },
 };
 
 export function getThemeMetadata(
     themeId: ThemeActive,
     customThemes?: Record<string, ThemeDefinition>
 ): BuiltInThemeMeta | ThemeDefinition {
-    if (themeId in BUILT_IN_THEMES) {
-        return BUILT_IN_THEMES[themeId as ThemesBuiltIn];
+    // Backward compat: "default" was renamed to "midnight-amber".
+    const resolvedId = themeId === 'default' ? 'midnight-amber' : themeId;
+
+    if (resolvedId in BUILT_IN_THEMES) {
+        return BUILT_IN_THEMES[resolvedId as ThemesBuiltIn];
     }
-    if (customThemes && customThemes[themeId]) {
-        return customThemes[themeId];
+    if (customThemes && customThemes[resolvedId]) {
+        return customThemes[resolvedId];
     }
-    return BUILT_IN_THEMES.default;
+    return BUILT_IN_THEMES['midnight-amber'];
 }

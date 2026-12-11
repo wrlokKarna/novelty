@@ -1,4 +1,4 @@
-import React, {
+﻿import React, {
     useEffect,
     useMemo,
     useRef,
@@ -138,7 +138,6 @@ export default function AppearanceTab() {
 
     if (!settings) return null;
 
-    const legacyBluePanel = settings.appearance.legacyBluePanel ?? false;
     const c = settings.appearance.sidebarConstraints ?? {
         enableCustomWidthCap: false,
         maxLeftWidth: 400,
@@ -253,7 +252,7 @@ export default function AppearanceTab() {
         const fallback = deletingActive
             ? (allBuiltIns.find((builtIn) =>
                   isCompatible(themeSettings.mode, builtIn.supportedModes)
-              ) ?? BUILT_IN_THEMES.default)
+              ) ?? BUILT_IN_THEMES['midnight-amber'])
             : null;
 
         void updateAppearance('theme', {
@@ -548,6 +547,18 @@ export default function AppearanceTab() {
                                 <span className={styles.themeGroupHint}>
                                     {visibleThemeCount} shown
                                 </span>
+                                <button
+                                    type="button"
+                                    className={styles.btnSecondary}
+                                    onClick={() => {
+                                        endPreview();
+                                        setActiveTheme('legacy-blue');
+                                    }}
+                                    disabled={isLocked}
+                                    title="Reset theme to Classic Dark"
+                                >
+                                    Reset to Classic Dark
+                                </button>
                             </div>
 
                             <div className={styles.themeGroupActions}>
@@ -679,17 +690,6 @@ export default function AppearanceTab() {
                 </>
             </SettingsCard>
 
-            {/* 4. Legacy Blue Panel */}
-            <SettingsCard>
-                <div className={styles.settingRow}>
-                    <span>Legacy Blue Panel</span>
-                    <Toggle
-                        checked={legacyBluePanel}
-                        onChange={(v) => updateAppearance('legacyBluePanel', v)}
-                        disabled={isLocked}
-                    />
-                </div>
-            </SettingsCard>
         </div>
     );
 }

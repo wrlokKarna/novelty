@@ -5426,9 +5426,6 @@ function App() {
                         width={leftSidebarWidth}
                         openTabIds={openTabIds}
                         previewTabIds={previewTabIdSet}
-                        legacyBluePanel={
-                            settings?.appearance?.legacyBluePanel ?? false
-                        }
                         isCollapsed={isCollapsed}
                         isLeftHovered={isLeftHovered}
                         enableAutoExpandLeft={

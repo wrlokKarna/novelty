@@ -5,11 +5,12 @@ export type ThemeMode = 'light' | 'dark' | 'system' | 'cycle';
 export type ThemeVariant = 'light' | 'dark';
 
 export type ThemesBuiltIn =
-    | 'default'
+    | 'midnight-amber'
     | 'sapphire-slate'
     | 'midnight-gold'
     | 'emerald-noir'
-    | 'crimson-dusk';
+    | 'crimson-dusk'
+    | 'legacy-blue';
 
 export type ThemeBorderShape = 'rounded' | 'pill' | 'sharp';
 export type UIDensity = 'compact' | 'comfortable' | 'spacious';

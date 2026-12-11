@@ -19,3 +19,132 @@
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
     overflow: hidden;
 }
+
+/* Left panel theme-token rules (apply to all themes) */
+:global(.app-panel-left.app-panel-left) {
+    border-right: 1px solid var(--border, var(--border-primary));
+}
+
+:global(.app-panel-left.app-panel-left.collapsed) {
+    border-right: none;
+}
+
+/* Header */
+:global(.app-panel-left.app-panel-left h4) {
+    color: var(--text-primary);
+    text-transform: capitalize;
+}
+
+:global(.app-panel-left.app-panel-left .panel-icon-btn),
+:global(.app-panel-left.app-panel-left .panel-icon-btn:hover) {
+    background: transparent;
+    color: var(--text-secondary);
+}
+
+:global(.app-panel-left.app-panel-left .panel-icon-btn:hover svg),
+:global(.app-panel-left.app-panel-left .panel-icon-btn.active) {
+    color: var(--accent-primary);
+}
+
+/* Explorer list */
+:global(.app-panel-left.app-panel-left .explorer-item) {
+    height: 28px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    transition: background 0.2s ease;
+}
+
+:global(.app-panel-left.app-panel-left .explorer-item:hover) {
+    background-color: var(--accent-subtle);
+    color: var(--text-primary);
+}
+
+:global(.app-panel-left.app-panel-left .explorer-item.active) {
+    background-color: var(--accent-active);
+    border-color: var(--accent-focus);
+    color: var(--text-accent);
+}
+
+:global(.app-panel-left.app-panel-left .explorer-item .item-index),
+:global(.app-panel-left.app-panel-left .explorer-item .listActionBtn) {
+    color: var(--text-secondary);
+}
+
+:global(.app-panel-left.app-panel-left .explorer-item .listActionBtn.edit-btn:hover) {
+    color: var(--accent-primary);
+    background: transparent;
+}
+
+:global(.app-panel-left.app-panel-left .explorer-item .listActionBtn.delete-btn:hover) {
+    color: #ff6b6b;
+    background: transparent;
+}
+
+/* New entry button */
+:global(.app-panel-left.app-panel-left .new-item-btn) {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+    background: transparent;
+}
+
+:global(.app-panel-left.app-panel-left .new-item-btn:hover) {
+    border-color: var(--accent-focus);
+    border-style: solid;
+    background: var(--accent-subtle);
+    color: var(--accent-primary);
+}
+
+/* Collapsed rail (left panel only; right rail keeps the theme look) */
+:global(.app-panel-left.app-panel-left .sidebar-collapsed.left) {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+}
+
+:global(.app-panel-left.app-panel-left .sidebar-collapsed.left:hover) {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+/* Compendium category nav */
+:global(.app-panel-left.app-panel-left .compendium-sub-nav) {
+    border-top-color: var(--border-primary);
+}
+
+:global(.app-panel-left.app-panel-left .compendium-sub-nav-btn:hover) {
+    background: transparent;
+    color: var(--text-primary);
+}
+
+:global(.app-panel-left.app-panel-left .compendium-sub-nav-btn.active) {
+    background: transparent;
+    box-shadow: none;
+    color: var(--accent-primary);
+}
+
+/* Bottom manuscript/compendium switcher */
+:global(.app-panel-left.app-panel-left .bottom-nav-container) {
+    background: transparent;
+    border-color: transparent;
+    margin: 0 20px 10px 10px;
+}
+
+:global(.app-panel-left.app-panel-left .bottom-nav-indicator) {
+    background: var(--accent-subtle);
+    border-color: var(--accent-focus);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+:global(.app-panel-left.app-panel-left .bottom-nav-btn) {
+    color: var(--text-muted);
+}
+
+:global(.app-panel-left.app-panel-left .bottom-nav-btn:hover) {
+    background: transparent;
+    color: var(--accent-primary);
+}
+
+:global(.app-panel-left.app-panel-left .bottom-nav-btn.active) {
+    color: var(--accent-primary);
+    font-weight: 500;
+}

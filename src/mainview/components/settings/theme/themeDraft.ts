@@ -45,11 +45,11 @@ export type ThemeDraft = {
 };
 
 export const BLANK_LIGHT_TOKENS: ThemeColorTokens = {
-    ...BUILT_IN_THEME_TOKENS.default.light,
+    ...BUILT_IN_THEME_TOKENS['midnight-amber'].light,
 };
 
 export const BLANK_DARK_TOKENS: ThemeColorTokens = {
-    ...BUILT_IN_THEME_TOKENS.default.dark,
+    ...BUILT_IN_THEME_TOKENS['midnight-amber'].dark,
 };
 
 function normalizeTokens(

@@ -26,7 +26,6 @@ import type {
     Organization,
 } from '../../../../shared/types/project/compendium';
 import styles from './LeftPanel.module.css';
-import './LeftPanel.legacy-blue.css';
 
 const COMPENDIUM_CONFIG = {
     character: { label: 'Characters', icon: IconUsers, dataKey: 'characters' },
@@ -106,7 +105,6 @@ type Props = {
     onMouseEnter: () => void;
     onMouseLeave: () => void;
     width: number;
-    legacyBluePanel: boolean;
 };
 
 const COLLAPSED_RAIL_WIDTH = 16;
@@ -144,7 +142,6 @@ export default function LeftPanel({
     onMouseEnter,
     onMouseLeave,
     width,
-    legacyBluePanel,
 }: Props) {
     const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
     const [editValue, setEditValue] = useState('');
@@ -287,7 +284,7 @@ export default function LeftPanel({
                 onMouseEnter={onMouseEnter}
                 onMouseLeave={onMouseLeave}
                 style={{ width: asideWidth }}
-                className={`app-panel app-panel-left ${isCollapsed ? 'collapsed' : ''} ${legacyBluePanel ? 'left-panel--legacy-blue' : ''}`}
+                className={`app-panel app-panel-left ${isCollapsed ? 'collapsed' : ''}`}
             >
                 <div
                     className={`${styles.appPanelLeft} ${isCollapsed && isHoverExpanding ? styles.float : ''}`}

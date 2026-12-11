@@ -10,7 +10,7 @@ export const BUILT_IN_THEME_TOKENS: Record<
     ThemesBuiltIn,
     BuiltInThemeTokenSet
 > = {
-    default: {
+    'midnight-amber': {
         light: {
             '--bg-primary': '#ffffff',
             '--bg-secondary': '#f5f7fa',
@@ -218,6 +218,49 @@ export const BUILT_IN_THEME_TOKENS: Record<
             '--border-primary': '#392129',
             '--border-subtle': '#392129',
             '--border-accent': 'rgba(244, 63, 94, 0.35)',
+        },
+    },
+    'legacy-blue': {
+        // Dark-only theme; light values mirror dark for type completeness.
+        light: {
+            '--bg-primary': '#121826',
+            '--bg-secondary': '#1e293b',
+            '--bg-elevated': '#24324a',
+            '--bg-surface': '#1e293b',
+            '--bg-surface-elevated': '#24324a',
+            '--text-primary': '#f8fafc',
+            '--text-secondary': '#94a3b8',
+            '--text-muted': '#94a3b8',
+            '--text-tertiary': '#64748b',
+            '--text-inverse': '#121826',
+            '--text-accent': '#3b82f6',
+            '--accent-primary': '#3b82f6',
+            '--accent-hover': '#2563eb',
+            '--accent-dim': 'rgba(59, 130, 246, 0.15)',
+            '--accent-subtle': 'rgba(59, 130, 246, 0.1)',
+            '--border-primary': '#313233',
+            '--border-subtle': 'rgba(148, 163, 184, 0.16)',
+            '--border-accent': 'rgba(59, 130, 246, 0.45)',
+        },
+        dark: {
+            '--bg-primary': '#121826',
+            '--bg-secondary': '#1e293b',
+            '--bg-elevated': '#24324a',
+            '--bg-surface': '#1e293b',
+            '--bg-surface-elevated': '#24324a',
+            '--text-primary': '#f8fafc',
+            '--text-secondary': '#94a3b8',
+            '--text-muted': '#94a3b8',
+            '--text-tertiary': '#64748b',
+            '--text-inverse': '#121826',
+            '--text-accent': '#3b82f6',
+            '--accent-primary': '#3b82f6',
+            '--accent-hover': '#2563eb',
+            '--accent-dim': 'rgba(59, 130, 246, 0.15)',
+            '--accent-subtle': 'rgba(59, 130, 246, 0.1)',
+            '--border-primary': '#313233',
+            '--border-subtle': 'rgba(148, 163, 184, 0.16)',
+            '--border-accent': 'rgba(59, 130, 246, 0.45)',
         },
     },
 };
