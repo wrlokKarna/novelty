@@ -2,6 +2,10 @@
     font-size: 12px;
 }
 .wsHeader {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #141416;
     display: flex;
     justify-content: space-between;
     align-items: center;

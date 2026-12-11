@@ -18,8 +18,11 @@
         }
     }
 }
-.entryTimelime {
+.entryTimeline {
     margin-top: auto;
+    position: sticky;
+    bottom: 0px;
+    z-index: 100;
 }
 
 .compendiumEntryEditor {

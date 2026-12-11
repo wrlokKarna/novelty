@@ -135,7 +135,7 @@ export default function CompendiumEntryEditor({
                 </div>
             )}
 
-            <div className={styles.entryTimelime}>
+            <div className={styles.entryTimeline}>
                 <div className={styles.timelineBar}>
                     {Array.from({ length: TIMELINE_COUNT }).map((_, index) => (
                         <button

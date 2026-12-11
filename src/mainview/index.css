@@ -364,6 +364,7 @@ body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    position: sticky;
 }
 
 .drag-handle-left,
@@ -445,6 +446,7 @@ body {
     flex-shrink: 0;
     color: var(--text-primary);
     padding: 10px 12px 4px;
+    position: sticky;
 }
 
 .panel-title-group {
@@ -459,6 +461,7 @@ body {
     align-items: center;
     gap: 2px;
     flex-shrink: 0;
+    position: sticky;
 }
 
 .panel-icon-btn {
