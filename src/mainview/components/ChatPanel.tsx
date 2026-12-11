@@ -376,6 +376,7 @@ export default function ChatPanel({
     const rafIdRef = useRef<number | null>(null);
     const isStreamingRef = useRef(false);
     const abortControllerRef = useRef<AbortController | null>(null);
+    const sessionLoadRequestRef = useRef(0);
 
     useEffect(() => {
         const ta = inputRef.current;
@@ -1155,37 +1156,47 @@ export default function ChatPanel({
     };
 
     const loadSessionMessages = async (sessionId: string) => {
+        const requestId = ++sessionLoadRequestRef.current;
         try {
             const msgs = await messagesDb.list(sessionId);
+            if (requestId !== sessionLoadRequestRef.current) return;
+
             const mapped: ChatMessage[] = (msgs || []).map((m) => {
+                const timestamp =
+                    typeof m.timestamp === 'string'
+                        ? m.timestamp
+                        : new Date(m.timestamp).toISOString();
+
                 if (m.role === 'assistant') {
+                    const assistant = m as AssistantChatMessage;
                     return {
-                        id: m.id,
+                        ...assistant,
+                        sessionId,
                         role: 'assistant' as const,
-                        content: m.content,
-                        reasoning: m.reasoning,
-                        steps: m.steps,
-                        durationMs: m.durationMs,
-                        currentVariantIndex: 0,
-                        model: m.model ?? 'unknown',
-                        mode: 'assistant' as const,
-                        timestamp:
-                            typeof m.timestamp === 'string'
-                                ? m.timestamp
-                                : new Date(m.timestamp).toISOString(),
+                        content: Array.isArray(assistant.content)
+                            ? assistant.content
+                            : [String((assistant as any).content ?? '')],
+                        currentVariantIndex: assistant.currentVariantIndex ?? 0,
+                        model: assistant.model ?? 'unknown',
+                        mode: assistant.mode ?? 'assistant',
+                        timestamp,
                     } as AssistantChatMessage;
                 }
+
+                const user = m as UserChatMessage;
                 return {
-                    id: m.id,
+                    ...user,
+                    sessionId,
                     role: 'user' as const,
-                    content: m.content,
-                    mode: 'assistant' as const,
-                    timestamp:
-                        typeof m.timestamp === 'string'
-                            ? m.timestamp
-                            : new Date(m.timestamp).toISOString(),
+                    content:
+                        typeof user.content === 'string'
+                            ? user.content
+                            : String((user as any).content ?? ''),
+                    mode: user.mode ?? 'assistant',
+                    timestamp,
                 } as UserChatMessage;
             });
+
             setMessages(mapped);
 
             // Scan loaded messages for entry data

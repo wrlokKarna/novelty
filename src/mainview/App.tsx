@@ -6103,7 +6103,7 @@ function App() {
                     <aside
                         className={`app-panel app-panel-right ${isChatCollapsed ? 'collapsed' : ''}`}
                     >
-                        {isChatCollapsed ? (
+                        {isChatCollapsed && (
                             <div
                                 className="sidebar-collapsed right"
                                 onClick={() => {
@@ -6117,51 +6117,55 @@ function App() {
                             >
                                 <IconChevronLeft stroke={2} />
                             </div>
-                        ) : (
-                            <>
-                                <div
-                                    className={`drag-handle-right ${isDragging === 'right' ? 'active' : ''}`}
-                                    onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        handleDragStart('right', e.clientX);
-                                    }}
-                                />
-                                <ChatPanel
-                                    onToggleCollapse={() => {
-                                        const newVal = !isChatCollapsed;
-                                        setIsChatCollapsed(newVal);
-                                        updateAppearance('sidebarConstraints', {
-                                            ...settings!.appearance
-                                                .sidebarConstraints,
-                                            rightPanelCollapsed: newVal,
-                                        });
-                                    }}
-                                    projectId={currentProject?.id ?? null}
-                                    project={currentProject}
-                                    chapters={chapters}
-                                    characters={characters}
-                                    locations={locations}
-                                    organizations={organizations}
-                                    items={items}
-                                    loreEntries={loreEntries}
-                                    scenes={storyScenes}
-                                    sequences={storySequences}
-                                    editorRef={editorRef}
-                                    onCreateCompendiumEntry={
-                                        handleCreateCompendiumEntryFromAI
-                                    }
-                                    onExtractEntities={handleExtractEntities}
-                                    onUpdateCompendium={handleUpdateCompendium}
-                                    activeTabId={activeTabId}
-                                    activeTabType={getActiveTab()?.type ?? null}
-                                    resolvedTemplates={resolvedTemplateFields}
-                                    style={{ width: rightSidebarWidth }}
-                                    onCreateScenesAndSequences={async (
-                                        newScenes,
-                                        newSequences,
-                                        mode = 'create',
-                                        removedIds = []
-                                    ) => {
+                        )}
+                        <div
+                            style={{
+                                display: isChatCollapsed ? 'none' : 'contents',
+                            }}
+                        >
+                            <div
+                                className={`drag-handle-right ${isDragging === 'right' ? 'active' : ''}`}
+                                onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    handleDragStart('right', e.clientX);
+                                }}
+                            />
+                            <ChatPanel
+                                onToggleCollapse={() => {
+                                    const newVal = !isChatCollapsed;
+                                    setIsChatCollapsed(newVal);
+                                    updateAppearance('sidebarConstraints', {
+                                        ...settings!.appearance
+                                            .sidebarConstraints,
+                                        rightPanelCollapsed: newVal,
+                                    });
+                                }}
+                                projectId={currentProject?.id ?? null}
+                                project={currentProject}
+                                chapters={chapters}
+                                characters={characters}
+                                locations={locations}
+                                organizations={organizations}
+                                items={items}
+                                loreEntries={loreEntries}
+                                scenes={storyScenes}
+                                sequences={storySequences}
+                                editorRef={editorRef}
+                                onCreateCompendiumEntry={
+                                    handleCreateCompendiumEntryFromAI
+                                }
+                                onExtractEntities={handleExtractEntities}
+                                onUpdateCompendium={handleUpdateCompendium}
+                                activeTabId={activeTabId}
+                                activeTabType={getActiveTab()?.type ?? null}
+                                resolvedTemplates={resolvedTemplateFields}
+                                style={{ width: rightSidebarWidth }}
+                                onCreateScenesAndSequences={async (
+                                    newScenes,
+                                    newSequences,
+                                    mode = 'create',
+                                    removedIds = []
+                                ) => {
                                         const chapter =
                                             getActiveTab()?.type === 'chapter'
                                                 ? chapters.find(
@@ -6486,8 +6490,7 @@ function App() {
                                         }
                                     }}
                                 />
-                            </>
-                        )}
+                        </div>
                     </aside>
                 </RightPanel>
             </main>

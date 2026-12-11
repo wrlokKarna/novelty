@@ -615,6 +615,7 @@ export async function generateCompletion(
 ): Promise<ChatCompletionResult> {
     const msg: UserChatMessage = {
         id: crypto.randomUUID(),
+        sessionId: '',
         role: 'user',
         content: prompt,
         mode: 'assistant',
@@ -643,6 +644,7 @@ export async function streamCompletion(
 ): Promise<ChatCompletionResult> {
     const msg: UserChatMessage = {
         id: crypto.randomUUID(),
+        sessionId: '',
         role: 'user',
         content: prompt,
         mode: 'assistant',
