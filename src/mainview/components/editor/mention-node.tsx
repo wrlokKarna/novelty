@@ -113,7 +113,7 @@ export function MentionInputElement(
                         {entities.map((entity) => (
                             <InlineComboboxItem
                                 key={`${entity.type}:${entity.id}`}
-                                value={entity.name}
+                                value={`${entity.name} ${entity.type} ${entity.id}`}
                                 onClick={() =>
                                     onSelectItem(
                                         editor,
@@ -124,10 +124,14 @@ export function MentionInputElement(
                                         search
                                     )
                                 }
+                                className="plate-combobox-item-mention"
                             >
-                                <span>{entity.type}</span>
-                                {' — '}
-                                {entity.name}
+                                <span className="plate-combobox-item-name">
+                                    {entity.name}
+                                </span>
+                                <span className="plate-combobox-item-type">
+                                    {entity.type}
+                                </span>
                             </InlineComboboxItem>
                         ))}
                     </InlineComboboxGroup>

@@ -24,7 +24,15 @@ export const editorPlugins = [
     BasicMarksPlugin,
     ListPlugin,
     CodeBlockPlugin,
-    TextAlignPlugin,
+    TextAlignPlugin.configure({
+        inject: {
+            nodeProps: {
+                nodeKey: 'textAlign',
+                styleKey: 'textAlign',
+            },
+            targetPlugins: ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'],
+        },
+    }),
     SlashPlugin.configure({
         options: {
             triggerQuery: (editor: SlateEditor) =>

@@ -22,7 +22,7 @@ import {
     IconStrikethrough,
     IconUnderline,
 } from '@tabler/icons-react';
-import { KEYS } from 'platejs';
+import { KEYS, type TElement } from 'platejs';
 import {
     useEditorReadOnly,
     useEditorRef,
@@ -41,11 +41,14 @@ import {
 } from '../components/editor/transforms';
 import { EditorToolbarRight } from './EditorToolbarRight';
 
+export type AlignmentType = 'left' | 'center' | 'justify' | 'right';
+
+type AlignedElement = TElement & {
+    textAlign?: AlignmentType;
+};
 export type IconComponent = React.ForwardRefExoticComponent<
     IconProps & React.RefAttributes<SVGSVGElement>
 >;
-
-export type AlignmentType = 'left' | 'center' | 'justify' | 'right';
 
 const TEXT_COLORS = [
     { label: 'Default', value: '' },
@@ -127,8 +130,9 @@ function getActiveBackgroundColor(editor: PlateEditor): string | undefined {
 function getCurrentAlignment(editor: PlateEditor): AlignmentType {
     if (!editor.selection) return 'left';
 
-    const entry = editor.api.block({ at: editor.selection }) as
-        [{ textAlign?: AlignmentType }, unknown] | undefined;
+    const entry = editor.api.block<AlignedElement>({
+        at: editor.selection,
+    });
 
     return entry?.[0]?.textAlign ?? 'left';
 }
@@ -137,36 +141,13 @@ function isAlignmentActive(editor: PlateEditor, align: AlignmentType): boolean {
     return getCurrentAlignment(editor) === align;
 }
 
-function applyAlignmentDomFallback(align: AlignmentType): void {
-    const anchor = window.getSelection()?.anchorNode;
-    const elementEl =
-        anchor instanceof HTMLElement
-            ? anchor.closest<HTMLElement>('[data-slate-node="element"]')
-            : anchor?.parentElement?.closest<HTMLElement>(
-                  '[data-slate-node="element"]'
-              );
-
-    if (elementEl) {
-        elementEl.setAttribute('data-text-align', align);
-        elementEl.style.textAlign = align;
-    }
-}
-
 function setAlignment(editor: PlateEditor, align: AlignmentType): void {
     if (!editor.selection) return;
 
-    editor.tf.setNodes(
-        {
-            textAlign: align,
-            'data-text-align': align,
-        },
-        {
-            at: editor.selection,
-            block: true,
-        }
-    );
-
-    applyAlignmentDomFallback(align);
+    editor.tf.setNodes<TElement>({ textAlign: align } as Partial<TElement>, {
+        at: editor.selection,
+        match: (n) => editor.api.isBlock(n),
+    });
 }
 
 export interface ToolbarButtonConfig {
