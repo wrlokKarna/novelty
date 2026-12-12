@@ -1143,7 +1143,7 @@ select {
         font-weight: 700;
         line-height: 1.25;
         letter-spacing: -0.02em;
-        color: var(--editor-heading, var(--editor-text));
+        color: #bbbebf;
     }
 
     h2 {
@@ -1152,7 +1152,7 @@ select {
         font-weight: 600;
         line-height: 1.3;
         letter-spacing: -0.015em;
-        color: var(--editor-heading, var(--editor-text));
+        color: #bbbebf;
     }
 
     h3 {
@@ -1161,7 +1161,7 @@ select {
         font-weight: 600;
         line-height: 1.35;
         letter-spacing: -0.01em;
-        color: var(--editor-heading, var(--editor-text));
+        color: #bbbebf;
     }
 
     blockquote {
