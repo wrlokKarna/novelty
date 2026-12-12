@@ -308,7 +308,7 @@ function WorkspaceWrapper({
                           style={{
                               ...panelStyle,
                               minWidth: '172px',
-                              maxHeight: `${Math.min(280, window.innerHeight - addMenuPos.top - 16)}px`,
+                              //maxHeight: `${Math.min(280, window.innerHeight - addMenuPos.top - 16)}px`,
                               overflowY: 'auto',
                           }}
                       >
