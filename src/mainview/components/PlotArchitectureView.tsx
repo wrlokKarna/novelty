@@ -10,6 +10,7 @@ import {
 } from '@tabler/icons-react';
 import WorkspaceWrapper, {
     DEFAULT_VIEW_CONTROLS,
+    type SortOption,
     type ViewControlsState,
 } from '@/mainview/ui/layout/WorkspaceWrapper';
 import type { StoryAct, StorySequence } from '@/shared/types';
@@ -151,6 +152,11 @@ const BEAT_TYPES: StoryBeatType[] = [
     'final-image',
     'custom',
 ];
+const BEAT_EXTRA_SORT_FIELDS: SortOption[] = [
+    { key: 'order', label: 'Order' },
+    { key: 'startDate', label: 'Start date' },
+    { key: 'endDate', label: 'End date' },
+];
 
 const THREAD_ORDER_KEY = (projectId: string) =>
     `novelty_plot_threads_creation_order_v1:${projectId}`;
@@ -244,8 +250,24 @@ type SortableItemMeta = {
     type: string;
     dateCreated: number;
     dateModified: number;
+    order?: number;
+    startDate?: number;
+    endDate?: number;
     defaultIndex: number;
 };
+
+function compareOptionalDate(
+    aVal: number | undefined,
+    bVal: number | undefined,
+    dir: number
+): number {
+    const aHas = Boolean(aVal && Number.isFinite(aVal));
+    const bHas = Boolean(bVal && Number.isFinite(bVal));
+    if (!aHas && !bHas) return 0;
+    if (!aHas) return 1;
+    if (!bHas) return -1;
+    return dir * ((aVal as number) - (bVal as number));
+}
 
 function sortAndGroupItems<T>(
     items: T[],
@@ -279,6 +301,20 @@ function sortAndGroupItems<T>(
                 return dir * (a.meta.dateCreated - b.meta.dateCreated);
             case 'dateModified':
                 return dir * (a.meta.dateModified - b.meta.dateModified);
+            case 'order':
+                return (
+                    dir *
+                    ((a.meta.order ?? a.meta.defaultIndex) -
+                        (b.meta.order ?? b.meta.defaultIndex))
+                );
+            case 'startDate':
+                return compareOptionalDate(
+                    a.meta.startDate,
+                    b.meta.startDate,
+                    dir
+                );
+            case 'endDate':
+                return compareOptionalDate(a.meta.endDate, b.meta.endDate, dir);
             default:
                 return dir * (a.meta.defaultIndex - b.meta.defaultIndex);
         }
@@ -668,14 +704,17 @@ export default function PlotArchitectureView(props: Props) {
                     label: formatBeatLabel(bt),
                 }))
               : null;
+    const extraSortFields =
+        view === 'beats' ? BEAT_EXTRA_SORT_FIELDS : undefined;
 
     return (
         <WorkspaceWrapper
             tabType="plot"
             tabName={VIEW_NAMES[view]}
             showAdd={true}
-            addTitle={options ? 'Add (hover for types)' : 'Add Act'}
+            addTitle={options ? 'Hover to choose type' : 'Add Act'}
             addOptions={options}
+            extraSortFields={extraSortFields}
             onAddDefault={() => void handleAddDefault()}
             onAddOption={(key) => void handleOptionClick(key)}
             viewControls={viewControls}
@@ -803,6 +842,7 @@ function ActsTab({
                     act.updatedAt ?? act.createdAt,
                     idx
                 ),
+                order: act.orderIndex ?? idx,
                 defaultIndex: idx,
             })),
         [baseSortedActs, viewControls]
@@ -2122,6 +2162,13 @@ function BeatsTab({
                     beat.updatedAt ?? beat.createdAt,
                     idx
                 ),
+                order: beat.dateOrder ?? beat.orderIndex ?? idx,
+                startDate: beat.inStoryDate
+                    ? parseTimestamp(`${beat.inStoryDate}T00:00:00Z`, 0)
+                    : 0,
+                endDate: beat.endInStoryDate
+                    ? parseTimestamp(`${beat.endInStoryDate}T00:00:00Z`, 0)
+                    : 0,
                 defaultIndex: idx,
             })),
         [baseSorted, viewControls]

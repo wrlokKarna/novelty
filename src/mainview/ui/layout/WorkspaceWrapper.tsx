@@ -12,7 +12,14 @@ import styles from './WorkspaceWrapper.module.css';
 
 export type ViewDisplayMode = 'card' | 'list';
 export type SortField =
-    'default' | 'name' | 'type' | 'dateCreated' | 'dateModified';
+    | 'default'
+    | 'name'
+    | 'type'
+    | 'dateCreated'
+    | 'dateModified'
+    | 'order'
+    | 'startDate'
+    | 'endDate';
 export type GroupField =
     'none' | 'name' | 'type' | 'dateCreated' | 'dateModified';
 export type SortDirection = 'asc' | 'desc';
@@ -36,7 +43,12 @@ export type AddOption = {
     label: string;
 };
 
-const SORT_AND_GROUP_FIELDS: {
+export type SortOption = {
+    key: Exclude<SortField, 'default'>;
+    label: string;
+};
+
+const BASE_SORT_AND_GROUP_FIELDS: {
     key: Exclude<GroupField, 'none'>;
     label: string;
 }[] = [
@@ -64,6 +76,7 @@ type Props = {
     showAdd?: boolean;
     addTitle?: string;
     addOptions?: AddOption[] | null;
+    extraSortFields?: SortOption[];
     onAddDefault?: () => void;
     onAddOption?: (key: string) => void;
     viewControls?: ViewControlsState;
@@ -82,6 +95,7 @@ function WorkspaceWrapper({
     showAdd,
     addTitle,
     addOptions,
+    extraSortFields,
     onAddDefault,
     onAddOption,
     viewControls,
@@ -105,6 +119,12 @@ function WorkspaceWrapper({
     const addTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const viewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const submenuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const hasAddDropdown = Boolean(addOptions && addOptions.length > 0);
+    const sortFields: SortOption[] = [
+        ...BASE_SORT_AND_GROUP_FIELDS,
+        ...(extraSortFields ?? []),
+    ];
 
     useEffect(() => {
         return () => {
@@ -137,7 +157,7 @@ function WorkspaceWrapper({
     }, [addMenuOpen, viewMenuOpen]);
 
     const handleAddEnter = () => {
-        if (!addOptions || addOptions.length === 0) return;
+        if (!hasAddDropdown) return;
         if (addTimerRef.current) clearTimeout(addTimerRef.current);
         setViewMenuOpen(false);
         setActiveSubmenu(null);
@@ -186,7 +206,11 @@ function WorkspaceWrapper({
         if (triggerEl) {
             const rect = triggerEl.getBoundingClientRect();
             const estimatedHeight =
-                key === 'view' ? 76 : key === 'sort' ? 140 : 186;
+                key === 'view'
+                    ? 76
+                    : key === 'sort'
+                      ? sortFields.length * 32 + 12
+                      : 186;
             const top = Math.max(
                 8,
                 Math.min(
@@ -286,7 +310,7 @@ function WorkspaceWrapper({
     );
 
     const addMenuPortal =
-        addOptions && addOptions.length > 0 && addMenuOpen && addMenuPos
+        hasAddDropdown && addOptions && addMenuOpen && addMenuPos
             ? createPortal(
                   <div
                       style={{
@@ -584,7 +608,7 @@ function WorkspaceWrapper({
                                   )}
 
                                   {activeSubmenu === 'sort' &&
-                                      SORT_AND_GROUP_FIELDS.map((field) => {
+                                      sortFields.map((field) => {
                                           const isSelected =
                                               viewControls.sortBy === field.key;
                                           const id = `sort-${field.key}`;
@@ -606,9 +630,7 @@ function WorkspaceWrapper({
                                                   }
                                                   onClick={() => {
                                                       onUpdateViewControls({
-                                                          sortBy: isSelected
-                                                              ? 'default'
-                                                              : field.key,
+                                                          sortBy: field.key,
                                                       });
                                                       setViewMenuOpen(false);
                                                       setActiveSubmenu(null);
@@ -656,7 +678,7 @@ function WorkspaceWrapper({
                                                   background: '#2e3038',
                                               }}
                                           />
-                                          {SORT_AND_GROUP_FIELDS.map(
+                                          {BASE_SORT_AND_GROUP_FIELDS.map(
                                               (field) => {
                                                   const isSelected =
                                                       viewControls.groupBy ===
@@ -686,9 +708,7 @@ function WorkspaceWrapper({
                                                               onUpdateViewControls(
                                                                   {
                                                                       groupBy:
-                                                                          isSelected
-                                                                              ? 'none'
-                                                                              : field.key,
+                                                                          field.key,
                                                                   }
                                                               );
                                                               setViewMenuOpen(
@@ -772,12 +792,22 @@ function WorkspaceWrapper({
                                     <button
                                         type="button"
                                         disabled={busy}
-                                        onClick={() => onAddDefault?.()}
+                                        onClick={
+                                            hasAddDropdown
+                                                ? undefined
+                                                : () => onAddDefault?.()
+                                        }
                                         title={addTitle ?? 'Add'}
                                         style={triggerBtnStyle(addMenuOpen)}
                                     >
                                         <IconPlus size={13} stroke={2.2} />
                                         <span>Add</span>
+                                        {hasAddDropdown && (
+                                            <IconChevronDown
+                                                size={12}
+                                                stroke={2}
+                                            />
+                                        )}
                                     </button>
                                 </div>
                             )}
