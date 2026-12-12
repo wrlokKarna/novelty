@@ -15,7 +15,7 @@ import {
 } from 'platejs/react';
 import { FormattingToolbar } from '../ui/FormattingToolbar';
 import { BubbleToolbar } from './editor/BubbleToolbar';
-import { slateToHtml, toEditorValue } from './editor/htmlSerializer';
+import { htmlDeserialize, plateValueToHtml } from './editor/htmlSerializer';
 import { editorPlugins } from './editor/plugins';
 
 interface RichTextEditorProps {
@@ -31,12 +31,14 @@ interface RichTextEditorProps {
     onTogglePreview?: () => void;
     showPreview?: boolean;
     toolbarPortalTarget?: HTMLElement | null;
+    debounceMs?: number;
 }
 
 export interface RichTextEditorHandle {
     insertContent: (html: string) => void;
     replaceSelection: (html: string) => void;
     getSelectedText: () => string;
+    flush: () => Promise<string>;
 }
 
 function reportCursorPosition(
@@ -51,18 +53,11 @@ function reportCursorPosition(
 
     const text = editor.api.string({
         anchor: start,
-        focus: selection.anchor,
+        focus: selection.focus,
     });
     const lines = text.split('\n');
 
     notify(lines.length, lines[lines.length - 1].length + 1);
-}
-
-function deserialize(editor: PlateEditor, html: string) {
-    const source = toEditorValue(html);
-    if (!source) return editor.api.create.value();
-
-    return editor.api.html.deserialize({ element: source });
 }
 
 interface EditorBodyProps extends RichTextEditorProps {
@@ -81,13 +76,12 @@ function EditorBody({
     onTogglePreview,
     showPreview,
     toolbarPortalTarget,
+    debounceMs = 200,
     forwardedRef,
 }: EditorBodyProps) {
-    const value = toEditorValue(initialContent);
-
     const editor = usePlateEditor({
         plugins: editorPlugins,
-        value,
+        value: (ed) => htmlDeserialize(initialContent, ed),
     });
 
     const onChangeRef = useRef(onChange);
@@ -96,21 +90,67 @@ function EditorBody({
     const onCursorPositionRef = useRef(onCursorPosition);
     onCursorPositionRef.current = onCursorPosition;
 
-    const lastSynced = useRef(value);
+    const lastSyncedHtml = useRef<string>(initialContent ?? '');
+    const serializeSeqRef = useRef(0);
+    const isMountedRef = useRef(true);
+    const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const clearPendingDebounce = useCallback(() => {
+        if (debounceTimerRef.current !== null) {
+            clearTimeout(debounceTimerRef.current);
+            debounceTimerRef.current = null;
+        }
+    }, []);
+
+    const serializeAndEmit = useCallback(
+        async (value: Value, seq: number): Promise<string> => {
+            const html = await plateValueToHtml(value);
+
+            if (!isMountedRef.current || seq !== serializeSeqRef.current) {
+                return lastSyncedHtml.current;
+            }
+
+            if (html !== lastSyncedHtml.current) {
+                lastSyncedHtml.current = html;
+                onChangeRef.current(html);
+            }
+
+            return html;
+        },
+        []
+    );
 
     useEffect(() => {
-        const incoming = toEditorValue(initialContent);
-        if (incoming === lastSynced.current) return;
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+            serializeSeqRef.current += 1;
+            clearPendingDebounce();
+        };
+    }, [clearPendingDebounce]);
 
-        lastSynced.current = incoming;
-        editor.tf.setValue(incoming || undefined);
-    }, [editor, initialContent]);
+    useEffect(() => {
+        const nextHtml = initialContent ?? '';
+        if (nextHtml === lastSyncedHtml.current) return;
 
-    const handleChange = useCallback(({ value }: { value: Value }) => {
-        const html = slateToHtml(value);
-        lastSynced.current = html;
-        onChangeRef.current(html);
-    }, []);
+        clearPendingDebounce();
+        serializeSeqRef.current += 1;
+        lastSyncedHtml.current = nextHtml;
+        editor.tf.setValue(htmlDeserialize(nextHtml, editor));
+    }, [clearPendingDebounce, editor, initialContent]);
+
+    const handleChange = useCallback(
+        ({ value }: { editor: PlateEditor; value: Value }) => {
+            clearPendingDebounce();
+            const seq = ++serializeSeqRef.current;
+
+            debounceTimerRef.current = setTimeout(() => {
+                debounceTimerRef.current = null;
+                void serializeAndEmit(value, seq);
+            }, debounceMs);
+        },
+        [clearPendingDebounce, debounceMs, serializeAndEmit]
+    );
 
     const handleSelectionChange = useCallback(
         ({ editor: currentEditor }: { editor: PlateEditor }) => {
@@ -124,7 +164,11 @@ function EditorBody({
         forwardedRef,
         () => ({
             insertContent(html: string) {
-                const nodes = deserialize(editor, html);
+                if (!html.trim()) return;
+
+                const nodes = htmlDeserialize(html, editor);
+                if (nodes.length === 0) return;
+
                 editor.tf.insertNodes(nodes, { select: true });
                 editor.tf.focus();
             },
@@ -132,30 +176,28 @@ function EditorBody({
                 const { selection } = editor;
                 const expanded =
                     !!selection && !RangeApi.isCollapsed(selection);
-                const nodes = deserialize(editor, html);
 
-                if (!selection || nodes.length === 0) {
+                if (!html.trim()) {
                     if (expanded) editor.tf.delete();
-                    if (nodes.length > 0) {
-                        editor.tf.insertNodes(nodes, { select: true });
-                    }
+                    editor.tf.focus();
+                    return;
+                }
+
+                const nodes = htmlDeserialize(html, editor);
+                if (nodes.length === 0) {
+                    if (expanded) editor.tf.delete();
+                    editor.tf.focus();
+                    return;
+                }
+
+                if (!selection) {
+                    editor.tf.insertNodes(nodes, { select: true });
                     editor.tf.focus();
                     return;
                 }
 
                 if (expanded) {
                     editor.tf.delete();
-
-                    const block = editor.api.block();
-                    if (block && editor.api.isEmpty(block[0])) {
-                        editor.tf.removeNodes({ at: block[1] });
-                        editor.tf.insertNodes(nodes, {
-                            at: block[1],
-                            select: true,
-                        });
-                        editor.tf.focus();
-                        return;
-                    }
                 }
 
                 editor.tf.insertNodes(nodes, { select: true });
@@ -168,8 +210,14 @@ function EditorBody({
                 const [start, end] = RangeApi.edges(selection);
                 return editor.api.string({ anchor: start, focus: end });
             },
+            async flush() {
+                clearPendingDebounce();
+                const seq = ++serializeSeqRef.current;
+                const currentValue = editor.children as Value;
+                return serializeAndEmit(currentValue, seq);
+            },
         }),
-        [editor]
+        [clearPendingDebounce, editor, serializeAndEmit]
     );
 
     return (

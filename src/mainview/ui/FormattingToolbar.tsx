@@ -148,6 +148,7 @@ function setAlignment(editor: PlateEditor, align: AlignmentType): void {
         at: editor.selection,
         match: (n) => editor.api.isBlock(n),
     });
+    editor.tf.focus();
 }
 
 export interface ToolbarButtonConfig {
@@ -376,7 +377,8 @@ function ColorPickerPopover({
 
             {open && !disabled && (
                 <div
-                    role="menu"
+                    role="dialog"
+                    aria-label="Text and highlight colors"
                     style={{
                         position: 'absolute',
                         top: '100%',
@@ -735,10 +737,6 @@ export function FormattingToolbar({
             }}
         >
             {toolbarConfig.map((item, idx) => {
-                // dev note: needs refactor
-                if (item.id === KEYS.codeBlock) {
-                    return;
-                }
                 if (item.kind === 'dropdown') {
                     return (
                         <ToolbarDropdown
@@ -778,7 +776,9 @@ export function FormattingToolbar({
                                     ? undefined
                                     : () => {
                                           item.action(editor);
-                                          editor.tf.focus();
+                                          requestAnimationFrame(() => {
+                                              editor.tf.focus();
+                                          });
                                       }
                             }
                             title={item.title}

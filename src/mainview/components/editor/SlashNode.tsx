@@ -1,5 +1,4 @@
 import * as React from 'react';
-
 import {
     IconArticle,
     IconBlockquote,
@@ -12,7 +11,6 @@ import {
 } from '@tabler/icons-react';
 import { KEYS, type TComboboxInputElement } from 'platejs';
 import { PlateElement, type PlateElementProps } from 'platejs/react';
-
 import {
     InlineCombobox,
     InlineComboboxContent,

@@ -1103,13 +1103,7 @@ select {
     flex: 1;
     overflow: auto;
     padding: 0 16px 16px 16px;
-    background-color: var(--editor-bg);
     background-color: var(--app-bg);
-    /*
-	scrollbar-color: #d1d1d1 transparent;
-	scrollbar-color: #d1d1d1 transparent;
-	scrollbar-color: #9F9F9F transparent;
-	*/
 }
 
 .empty-editor {
@@ -1143,39 +1137,31 @@ select {
         }
     }
 
-    .editor-container {
-        font-family: var(--font-sans, system-ui, sans-serif);
-    }
-
-    .editor-content p {
-        font-family: inherit;
-        font-size: 1rem;
-        font-weight: 400;
-        line-height: 1.65;
-    }
-
-    .editor-content h1 {
-        font-family: inherit;
-        font-size: 1.875rem;
+    h1 {
+        margin: 0.75em 0 0.35em 0;
+        font-size: 1.75rem;
         font-weight: 700;
         line-height: 1.25;
         letter-spacing: -0.02em;
+        color: var(--editor-heading, var(--editor-text));
     }
 
-    .editor-content h2 {
-        font-family: inherit;
-        font-size: 1.5rem;
+    h2 {
+        margin: 0.7em 0 0.3em 0;
+        font-size: 1.45rem;
         font-weight: 600;
         line-height: 1.3;
         letter-spacing: -0.015em;
+        color: var(--editor-heading, var(--editor-text));
     }
 
-    .editor-content h3 {
-        font-family: inherit;
-        font-size: 1.25rem;
+    h3 {
+        margin: 0.65em 0 0.25em 0;
+        font-size: 1.2rem;
         font-weight: 600;
         line-height: 1.35;
         letter-spacing: -0.01em;
+        color: var(--editor-heading, var(--editor-text));
     }
 
     blockquote {
@@ -1230,24 +1216,24 @@ select {
         color: var(--editor-heading);
     }
 
-    /* Plate renders marks as spans classed `slate-<mark>`. */
-    .slate-bold {
+    /* Plate renders marks as spans classed `plate-<mark>`. */
+    .plate-bold {
         font-weight: 700;
     }
 
-    .slate-italic {
+    .plate-italic {
         font-style: italic;
     }
 
-    .slate-underline {
+    .plate-underline {
         text-decoration: underline;
     }
 
-    .slate-strikethrough {
+    .plate-strikethrough {
         text-decoration: line-through;
     }
 
-    .slate-code {
+    .plate-code {
         font-family: var(--mono);
         font-size: 0.9em;
         background-color: var(--editor-code-bg);
@@ -1256,26 +1242,26 @@ select {
         padding: 2px 4px;
     }
 
-    .slate-highlight {
+    .plate-highlight {
         background-color: #f7e07a;
         color: #202022;
     }
+}
 
-    .editor-container [data-text-align='left'] {
-        text-align: left;
-    }
+.plate-editor-content [data-text-align='left'] {
+    text-align: left;
+}
 
-    .editor-container [data-text-align='center'] {
-        text-align: center;
-    }
+.plate-editor-content [data-text-align='center'] {
+    text-align: center;
+}
 
-    .editor-container [data-text-align='right'] {
-        text-align: right;
-    }
+.plate-editor-content [data-text-align='right'] {
+    text-align: right;
+}
 
-    .editor-container [data-text-align='justify'] {
-        text-align: justify;
-    }
+.plate-editor-content [data-text-align='justify'] {
+    text-align: justify;
 }
 
 .plate-combobox-input-wrap {
@@ -1361,13 +1347,16 @@ select {
     font-size: 0.875rem;
     line-height: 1.25rem;
     cursor: pointer;
+    user-select: none;
     transition:
         background-color 150ms ease,
         color 150ms ease;
 }
 
 .plate-combobox-item[data-active-item='true'],
-.plate-combobox-item:hover {
+.plate-combobox-item:hover,
+.plate-combobox-item-mention[data-active-item='true'],
+.plate-combobox-item-mention:hover {
     background-color: var(--editor-slash-hover);
 }
 
@@ -1397,6 +1386,11 @@ select {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.mention {
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 .plate-combobox-item-type {
@@ -5525,13 +5519,23 @@ textarea {
     opacity: 0.5;
     cursor: not-allowed;
 }
+.plate-editor-content,
+.plate-editor {
+    ul {
+        list-style-type: disc;
+        margin: 0 0 0.5em 0;
+        padding-left: 1.5em;
+        text-indent: 0;
+    }
 
-.editor-container {
-    .editor-width-cap {
-        .slate-editor {
-            ul {
-                list-style: initial;
-            }
-        }
+    ol {
+        list-style-type: decimal;
+        margin: 0 0 0.5em 0;
+        padding-left: 1.5em;
+        text-indent: 0;
+    }
+
+    li {
+        text-indent: 0;
     }
 }

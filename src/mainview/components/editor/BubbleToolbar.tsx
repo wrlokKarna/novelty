@@ -11,51 +11,56 @@ import {
     IconH3,
     IconItalic,
 } from '@tabler/icons-react';
-import { KEYS, type SlateEditor } from 'platejs';
+import { KEYS } from 'platejs';
+import type { PlateEditor } from 'platejs/react';
 import {
     useEditorId,
+    useEditorReadOnly,
     useEditorRef,
     useEventEditorValue,
     useSelectionVersion,
 } from 'platejs/react';
+import { isBlockActive, setHeadingType } from './transforms';
 
 type BubbleItem = {
     title: string;
     icon: typeof IconBold;
-    isActive: (editor: SlateEditor) => boolean;
-    toggle: (editor: SlateEditor) => void;
+    isActive: (editor: PlateEditor) => boolean;
+    toggle: (editor: PlateEditor) => void;
 };
 
 const bubbleItems: BubbleItem[] = [
     {
         icon: IconBold,
-        isActive: (editor) => !!editor.api.mark(KEYS.bold),
+        isActive: (editor) =>
+            !!editor.selection && !!editor.api.mark(KEYS.bold),
         title: 'Bold',
         toggle: (editor) => editor.tf.toggleMark(KEYS.bold),
     },
     {
         icon: IconItalic,
-        isActive: (editor) => !!editor.api.mark(KEYS.italic),
+        isActive: (editor) =>
+            !!editor.selection && !!editor.api.mark(KEYS.italic),
         title: 'Italic',
         toggle: (editor) => editor.tf.toggleMark(KEYS.italic),
     },
     {
         icon: IconH1,
-        isActive: (editor) => editor.api.some({ match: { type: KEYS.h1 } }),
+        isActive: (editor) => isBlockActive(editor, KEYS.h1),
         title: 'Heading 1',
-        toggle: (editor) => editor.tf.toggleBlock(KEYS.h1),
+        toggle: (editor) => setHeadingType(editor, KEYS.h1),
     },
     {
         icon: IconH2,
-        isActive: (editor) => editor.api.some({ match: { type: KEYS.h2 } }),
+        isActive: (editor) => isBlockActive(editor, KEYS.h2),
         title: 'Heading 2',
-        toggle: (editor) => editor.tf.toggleBlock(KEYS.h2),
+        toggle: (editor) => setHeadingType(editor, KEYS.h2),
     },
     {
         icon: IconH3,
-        isActive: (editor) => editor.api.some({ match: { type: KEYS.h3 } }),
+        isActive: (editor) => isBlockActive(editor, KEYS.h3),
         title: 'Heading 3',
-        toggle: (editor) => editor.tf.toggleBlock(KEYS.h3),
+        toggle: (editor) => setHeadingType(editor, KEYS.h3),
     },
 ];
 
@@ -67,6 +72,7 @@ export function BubbleToolbar() {
     const editor = useEditorRef();
     const editorId = useEditorId();
     const focusedEditorId = useEventEditorValue('focus');
+    const readOnly = useEditorReadOnly();
 
     const state = useFloatingToolbarState({
         editorId,
@@ -92,16 +98,19 @@ export function BubbleToolbar() {
     // Re-render active states when the selection moves.
     useSelectionVersion();
 
+    const isHidden = hidden || readOnly;
+
     return (
         <div
             ref={ref}
+            {...floatingProps}
             style={{
                 ...floatingProps.style,
                 alignItems: 'center',
                 background: '#222',
                 border: '1px solid #444',
                 borderRadius: '6px',
-                display: hidden ? 'none' : 'flex',
+                display: isHidden ? 'none' : 'flex',
                 gap: '2px',
                 padding: '4px',
                 position: 'absolute',
@@ -110,13 +119,17 @@ export function BubbleToolbar() {
             onMouseDown={(event) => event.preventDefault()}
         >
             {bubbleItems.map(({ icon: Icon, isActive, title, toggle }) => {
-                const active = isActive(editor);
+                const active = !isHidden && isActive(editor);
                 return (
                     <button
                         key={title}
                         type="button"
                         title={title}
-                        onClick={() => toggle(editor)}
+                        onClick={() => {
+                            if (isHidden) return;
+                            toggle(editor);
+                            editor.tf.focus();
+                        }}
                         style={{
                             background: 'transparent',
                             border: 'none',

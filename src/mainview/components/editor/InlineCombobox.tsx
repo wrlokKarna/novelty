@@ -1,9 +1,5 @@
 import * as React from 'react';
-
-import type { PointRef, TElement } from 'platejs';
-
 import {
-    type ComboboxItemProps,
     Combobox,
     ComboboxGroup,
     ComboboxGroupLabel,
@@ -14,13 +10,15 @@ import {
     Portal,
     useComboboxContext,
     useComboboxStore,
+    type ComboboxItemProps,
 } from '@ariakit/react';
 import { filterWords } from '@platejs/combobox';
 import {
-    type UseComboboxInputResult,
     useComboboxInput,
     useHTMLInputCursorState,
+    type UseComboboxInputResult,
 } from '@platejs/combobox/react';
+import type { PointRef, TElement } from 'platejs';
 import { useComposedRef, useEditorRef } from 'platejs/react';
 
 /**
@@ -142,9 +140,12 @@ export const InlineCombobox = ({
         ref: inputRef,
         onCancelInput: (cause) => {
             if (cause !== 'backspace') {
-                editor.tf.insertText(trigger + value, {
-                    at: insertPointRef.current?.current ?? undefined,
-                });
+                const insertAt = insertPointRef.current?.current;
+                if (insertAt) {
+                    editor.tf.insertText(trigger + value, { at: insertAt });
+                } else {
+                    editor.tf.insertText(trigger + value);
+                }
             }
             if (cause === 'arrowLeft' || cause === 'arrowRight') {
                 editor.tf.move({
@@ -230,6 +231,13 @@ export const InlineComboboxInput = ({
 
     const ref = useComposedRef(propRef, contextRef);
 
+    React.useEffect(() => {
+        const frame = requestAnimationFrame(() => {
+            contextRef.current?.focus({ preventScroll: true });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [contextRef]);
+
     /**
      * To create an auto-resizing input, we render a visually hidden span
      * containing the input value and position the input element on top of it.
@@ -245,6 +253,7 @@ export const InlineComboboxInput = ({
 
                 <Combobox
                     ref={ref}
+                    autoFocus
                     className={
                         className
                             ? `plate-combobox-input ${className}`
@@ -327,13 +336,12 @@ export const InlineComboboxItem = ({
 
     const store = useComboboxContext()!;
 
-    // Optimization: Do not subscribe to value if filter is false
-    const search = filter && store.useState('value');
+    // Always subscribe to value unconditionally to satisfy React hook rules.
+    const storeValue = store.useState('value');
+    const search = filter ? storeValue : '';
 
     const visible = React.useMemo(
-        () =>
-            !filter ||
-            filter({ group, keywords, label, value }, search as string),
+        () => !filter || filter({ group, keywords, label, value }, search),
         [filter, group, keywords, label, value, search]
     );
 
@@ -348,7 +356,9 @@ export const InlineComboboxItem = ({
             }
             onClick={(event) => {
                 removeInput(focusEditor);
-                onClick?.(event);
+                queueMicrotask(() => {
+                    onClick?.(event);
+                });
             }}
             {...props}
         />

@@ -1,8 +1,27 @@
+import { toggleCodeBlock as toggleCodeBlockTransform } from '@platejs/code-block';
 import { toggleList } from '@platejs/list-classic';
 import { KEYS } from 'platejs';
 import { type PlateEditor } from 'platejs/react';
 
+function ensureBlockSelection(editor: PlateEditor): boolean {
+    if (editor.selection) return true;
+
+    const entry = editor.api.block() ?? editor.api.node([0]);
+    if (!entry) return false;
+
+    const endPoint = editor.api.end(entry[1]);
+    if (endPoint) {
+        editor.tf.select(endPoint);
+    } else {
+        editor.tf.select(entry[1]);
+    }
+
+    return Boolean(editor.selection);
+}
+
 export function applyBlockCommand(editor: PlateEditor, type: string) {
+    if (!ensureBlockSelection(editor)) return;
+
     switch (type) {
         case KEYS.ulClassic:
             return toggleBulletedList(editor);
@@ -19,14 +38,21 @@ export function applyBlockCommand(editor: PlateEditor, type: string) {
 
 export const isBlockActive = (editor: PlateEditor, type: string): boolean => {
     if (!editor.selection) return false;
-    const entry = editor.api.block({ at: editor.selection, highest: true });
-    return entry ? entry[0].type === type : false;
+
+    try {
+        return editor.api.some({
+            at: editor.selection,
+            match: { type },
+        });
+    } catch {
+        return false;
+    }
 };
 
 export const setHeadingType = (editor: PlateEditor, type: string): void => {
     if (!editor.selection) return;
 
-    const entry = editor.api.block({ at: editor.selection, highest: true });
+    const entry = editor.api.block({ at: editor.selection });
     if (!entry) return;
 
     const [, path] = entry;
@@ -39,22 +65,23 @@ export const setHeadingType = (editor: PlateEditor, type: string): void => {
 };
 
 export const toggleBlockquote = (editor: PlateEditor): void => {
+    if (!ensureBlockSelection(editor)) return;
     editor.tf.toggleBlock(KEYS.blockquote);
 };
 
 export const toggleCodeBlock = (editor: PlateEditor): void => {
-    editor.tf.toggleBlock(KEYS.codeBlock);
+    toggleCodeBlockTransform(editor);
 };
+
 export const isListActive = (
     editor: PlateEditor,
     listType: string
 ): boolean => {
-    const selection = editor.selection;
-    if (!selection) return false;
+    if (!editor.selection) return false;
 
     try {
         return editor.api.some({
-            at: selection,
+            at: editor.selection,
             match: { type: listType },
         });
     } catch {
@@ -66,16 +93,12 @@ const toggleListOnCurrentBlock = (
     editor: PlateEditor,
     listType: typeof KEYS.ulClassic | typeof KEYS.olClassic
 ): void => {
-    const blockEntry = editor.api.block({
-        at: editor.selection ?? undefined,
-    });
+    if (!editor.selection) return;
 
+    const blockEntry = editor.api.block({ at: editor.selection });
     if (!blockEntry) return;
 
-
-    editor.tf.withoutNormalizing(() => {
-        toggleList(editor, { type: listType });
-    });
+    toggleList(editor, { type: listType });
 };
 
 export const toggleBulletedList = (editor: PlateEditor): void => {

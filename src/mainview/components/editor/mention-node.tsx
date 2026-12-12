@@ -22,9 +22,15 @@ type EntityOption = {
         'Chapter' | 'Character' | 'Location' | 'Organization' | 'Item' | 'Lore';
 };
 
+type CompendiumMentionElement = TMentionElement & {
+    key?: string;
+};
+
 const onSelectItem = getMentionOnSelectItem();
 
-export function MentionElement(props: PlateElementProps<TMentionElement>) {
+export function MentionElement(
+    props: PlateElementProps<CompendiumMentionElement>
+) {
     const { element } = props;
 
     const selected = useSelected();
@@ -37,6 +43,8 @@ export function MentionElement(props: PlateElementProps<TMentionElement>) {
             attributes={{
                 ...props.attributes,
                 contentEditable: false,
+                'data-mention-key': element.key,
+                'data-mention-value': element.value,
             }}
             className={`mention ${selected && focused ? 'selected' : ''}`}
         >
@@ -100,7 +108,6 @@ export function MentionInputElement(
             <InlineCombobox
                 element={element}
                 trigger="@"
-                showTrigger={false}
                 value={search}
                 setValue={setSearch}
             >
@@ -110,30 +117,36 @@ export function MentionInputElement(
                     <InlineComboboxEmpty>No entities found</InlineComboboxEmpty>
 
                     <InlineComboboxGroup>
-                        {entities.map((entity) => (
-                            <InlineComboboxItem
-                                key={`${entity.type}:${entity.id}`}
-                                value={`${entity.name} ${entity.type} ${entity.id}`}
-                                onClick={() =>
-                                    onSelectItem(
-                                        editor,
-                                        {
-                                            key: `${entity.type}:${entity.id}`,
-                                            text: entity.name,
-                                        },
-                                        search
-                                    )
-                                }
-                                className="plate-combobox-item-mention"
-                            >
-                                <span className="plate-combobox-item-name">
-                                    {entity.name}
-                                </span>
-                                <span className="plate-combobox-item-type">
-                                    {entity.type}
-                                </span>
-                            </InlineComboboxItem>
-                        ))}
+                        {entities.map((entity) => {
+                            const entityKey = `${entity.type}:${entity.id}`;
+
+                            return (
+                                <InlineComboboxItem
+                                    key={entityKey}
+                                    value={entity.name}
+                                    label={entity.name}
+                                    keywords={[entity.type]}
+                                    onClick={() =>
+                                        onSelectItem(
+                                            editor,
+                                            {
+                                                key: entityKey,
+                                                text: entity.name,
+                                            },
+                                            search
+                                        )
+                                    }
+                                    className="plate-combobox-item-mention"
+                                >
+                                    <span className="plate-combobox-item-name">
+                                        {entity.name}
+                                    </span>
+                                    <span className="plate-combobox-item-type">
+                                        {entity.type}
+                                    </span>
+                                </InlineComboboxItem>
+                            );
+                        })}
                     </InlineComboboxGroup>
                 </InlineComboboxContent>
             </InlineCombobox>
