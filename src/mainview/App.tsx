@@ -58,6 +58,20 @@ import type { RichTextEditorHandle } from './components/RichTextEditor';
 import RichTextEditor from './components/RichTextEditor';
 import { type ProjectDialogActiveTab } from './constants/layout_tabs';
 import { useSettings } from './contexts/SettingsContext';
+import {
+    ProjectManager,
+    SettingsDialog,
+    UIDialog,
+    WorkshopDialog,
+} from './dialogs';
+import BulkExtractDialog, {
+    type BulkExtractResult,
+} from './dialogs/BulkExtractDialog';
+import OpenFileDialog, { type RecentFile } from './dialogs/OpenFileDialog';
+import TemplateFieldMappingDialog, {
+    type MappingResult,
+} from './dialogs/TemplateFieldMappingDialog';
+import TimelineDialog from './dialogs/variants/TimelineDialog';
 import { useChapters } from './hooks/data/useChapters';
 import { useCompendium } from './hooks/data/useCompendium';
 import { usePlotStructure } from './hooks/data/usePlotStructure';
@@ -76,22 +90,8 @@ import {
     templatesDb,
     threadsDb,
 } from './services/db';
-import { filesService } from './services/files';
-import {
-    ProjectManager,
-    SettingsDialog,
-    UIDialog,
-    WorkshopDialog,
-} from './dialogs';
-import BulkExtractDialog, {
-    type BulkExtractResult,
-} from './dialogs/BulkExtractDialog';
-import OpenFileDialog, { type RecentFile } from './dialogs/OpenFileDialog';
-import TemplateFieldMappingDialog, {
-    type MappingResult,
-} from './dialogs/TemplateFieldMappingDialog';
-import TimelineDialog from './dialogs/variants/TimelineDialog';
 import type { ParsedEntry } from './services/entryParser';
+import { filesService } from './services/files';
 import type { ExtractionSource } from './services/textExtractor';
 import { treeEdgeKey, type TreeEdge } from './templates/tree';
 import { DEFAULT_TEMPLATE_COLUMNS } from './types/index';
@@ -339,7 +339,8 @@ function App() {
 
         let cancelled = false;
 
-        seriesDb.get(seriesId)
+        seriesDb
+            .get(seriesId)
             .then((series) => {
                 if (!cancelled) {
                     setCurrentProjectSeries(series ?? null);
@@ -1025,8 +1026,8 @@ function App() {
         if (!dataEl) return;
 
         const id = dataEl.getAttribute('data-item-id');
-        const type = (dataEl.getAttribute('data-item-type') ||
-            explorerTab) as 'chapters' | CompendiumCategory;
+        const type = (dataEl.getAttribute('data-item-type') || explorerTab) as
+            'chapters' | CompendiumCategory;
         const name =
             dataEl.getAttribute('data-item-name') ||
             dataEl.textContent?.trim() ||
@@ -1497,7 +1498,9 @@ function App() {
             case 'lore':
                 return <IconBook size={14} className={styles.tabIcon} />;
             case 'plot-architecture':
-                return <IconLayoutColumns size={14} className={styles.tabIcon} />;
+                return (
+                    <IconLayoutColumns size={14} className={styles.tabIcon} />
+                );
             default:
                 return <IconFileText size={14} className={styles.tabIcon} />;
         }
@@ -1953,9 +1956,7 @@ function App() {
                         entry = await compendiumDb.locations.get(tab.id);
                         break;
                     case 'organization':
-                        entry = await compendiumDb.organizations.get(
-                            tab.id
-                        );
+                        entry = await compendiumDb.organizations.get(tab.id);
                         break;
                     case 'item':
                         entry = await compendiumDb.items.get(tab.id);
@@ -1971,9 +1972,7 @@ function App() {
                     }));
                 }
             } else if (tab.type === 'file' && tab.filePath) {
-                const content = await filesService.readContent(
-                    tab.filePath
-                );
+                const content = await filesService.readContent(tab.filePath);
                 if (content !== undefined && content !== null) {
                     setTabContents((prev) => ({ ...prev, [tab.id]: content }));
                 }
@@ -2297,9 +2296,7 @@ function App() {
     // Newly created chapters open permanently (non-italic); once closed and reopened, single-click opens in italics
     async function handleNewChapter() {
         if (!currentProject) return;
-        const chapterList = await chaptersDb.list(
-            currentProject.id
-        );
+        const chapterList = await chaptersDb.list(currentProject.id);
 
         let maxChapterNum = 0;
         let maxOrderIndex = -1;
@@ -3785,33 +3782,80 @@ function App() {
                         if (ch) void openChapterTab(ch);
                     }}
                     onAssignChapterAct={async (chapterId, actId) => {
-                        await chaptersDb.update({ id: chapterId, data: { actId } as any });
+                        await chaptersDb.update({
+                            id: chapterId,
+                            data: { actId } as any,
+                        });
                         await refreshChapters();
                     }}
                     onAssignSequenceChapter={async (sequenceId, chapterId) => {
-                        const chapter = chapters.find((c) => c.id === chapterId);
-                        await updateSequence(sequenceId, { chapterId, actId: chapter?.actId ?? null } as any);
+                        const chapter = chapters.find(
+                            (c) => c.id === chapterId
+                        );
+                        await updateSequence(sequenceId, {
+                            chapterId,
+                            actId: chapter?.actId ?? null,
+                        } as any);
                     }}
                     onAssignSceneChapter={async (sceneId, chapterId) => {
-                        const chapter = chapters.find((c) => c.id === chapterId);
-                        await updateScene(sceneId, { chapterId, actId: chapter?.actId ?? null } as any);
+                        const chapter = chapters.find(
+                            (c) => c.id === chapterId
+                        );
+                        await updateScene(sceneId, {
+                            chapterId,
+                            actId: chapter?.actId ?? null,
+                        } as any);
                     }}
                     onOpenMention={(name, category, id) => {
                         if (category === 'Chapter') {
-                            const chapterId = id ?? chapters.find((c) => c.title.toLowerCase() === name.toLowerCase())?.id;
+                            const chapterId =
+                                id ??
+                                chapters.find(
+                                    (c) =>
+                                        c.title.toLowerCase() ===
+                                        name.toLowerCase()
+                                )?.id;
                             const ch = chapters.find((c) => c.id === chapterId);
                             if (ch) void openChapterTab(ch);
                             return;
                         }
-                        const cat = category.toLowerCase() as CompendiumCategory;
-                        const entryId = id ?? (
-                            cat === 'character' ? characters.find((x) => x.name.toLowerCase() === name.toLowerCase())?.id :
-                            cat === 'location' ? locations.find((x) => x.name.toLowerCase() === name.toLowerCase())?.id :
-                            cat === 'organization' ? organizations.find((x) => x.name.toLowerCase() === name.toLowerCase())?.id :
-                            cat === 'item' ? items.find((x) => x.name.toLowerCase() === name.toLowerCase())?.id :
-                            loreEntries.find((x) => x.name.toLowerCase() === name.toLowerCase())?.id
-                        );
-                        if (entryId) void handleOpenCompendiumEntry(entryId, cat, { permanent: true });
+                        const cat =
+                            category.toLowerCase() as CompendiumCategory;
+                        const entryId =
+                            id ??
+                            (cat === 'character'
+                                ? characters.find(
+                                      (x) =>
+                                          x.name.toLowerCase() ===
+                                          name.toLowerCase()
+                                  )?.id
+                                : cat === 'location'
+                                  ? locations.find(
+                                        (x) =>
+                                            x.name.toLowerCase() ===
+                                            name.toLowerCase()
+                                    )?.id
+                                  : cat === 'organization'
+                                    ? organizations.find(
+                                          (x) =>
+                                              x.name.toLowerCase() ===
+                                              name.toLowerCase()
+                                      )?.id
+                                    : cat === 'item'
+                                      ? items.find(
+                                            (x) =>
+                                                x.name.toLowerCase() ===
+                                                name.toLowerCase()
+                                        )?.id
+                                      : loreEntries.find(
+                                            (x) =>
+                                                x.name.toLowerCase() ===
+                                                name.toLowerCase()
+                                        )?.id);
+                        if (entryId)
+                            void handleOpenCompendiumEntry(entryId, cat, {
+                                permanent: true,
+                            });
                     }}
                     onCreateMentionEntity={async (name, category) => {
                         if (!currentProject) return;
@@ -3819,39 +3863,104 @@ function App() {
                         if (!clean) return;
                         const id = crypto.randomUUID();
                         if (category === 'Chapter') {
-                            await chaptersDb.create({ id, projectId: currentProject.id, title: clean, content: null, filePath: null, orderIndex: chapters.length, status: 'outline', outline: null, povCharacterId: null, wordCountTarget: null, actId: null, sequenceId: null });
+                            await chaptersDb.create({
+                                id,
+                                projectId: currentProject.id,
+                                title: clean,
+                                content: null,
+                                filePath: null,
+                                orderIndex: chapters.length,
+                                status: 'outline',
+                                outline: null,
+                                povCharacterId: null,
+                                wordCountTarget: null,
+                                actId: null,
+                                sequenceId: null,
+                            });
                             await refreshChapters();
                             const createdChapter = await chaptersDb.get(id);
-                            if (createdChapter) await openChapterTab(createdChapter);
+                            if (createdChapter)
+                                await openChapterTab(createdChapter);
                             return;
                         }
-                        const cat = category.toLowerCase() as CompendiumCategory;
+                        const cat =
+                            category.toLowerCase() as CompendiumCategory;
                         let newEntry: any;
                         switch (cat) {
                             case 'character':
-                                newEntry = await compendiumDb.characters.create({ id, projectId: currentProject.id, name: clean, filePath: null, templateData: null });
-                                setCharacters((prev) => [...prev, newEntry as Character]);
+                                newEntry = await compendiumDb.characters.create(
+                                    {
+                                        id,
+                                        projectId: currentProject.id,
+                                        name: clean,
+                                        filePath: null,
+                                        templateData: null,
+                                    }
+                                );
+                                setCharacters((prev) => [
+                                    ...prev,
+                                    newEntry as Character,
+                                ]);
                                 break;
                             case 'location':
-                                newEntry = await compendiumDb.locations.create({ id, projectId: currentProject.id, name: clean, filePath: null, templateData: null });
-                                setLocations((prev) => [...prev, newEntry as Location]);
+                                newEntry = await compendiumDb.locations.create({
+                                    id,
+                                    projectId: currentProject.id,
+                                    name: clean,
+                                    filePath: null,
+                                    templateData: null,
+                                });
+                                setLocations((prev) => [
+                                    ...prev,
+                                    newEntry as Location,
+                                ]);
                                 break;
                             case 'organization':
-                                newEntry = await compendiumDb.organizations.create({ id, projectId: currentProject.id, name: clean, filePath: null, templateData: null });
-                                setOrganizations((prev) => [...prev, newEntry as Organization]);
+                                newEntry =
+                                    await compendiumDb.organizations.create({
+                                        id,
+                                        projectId: currentProject.id,
+                                        name: clean,
+                                        filePath: null,
+                                        templateData: null,
+                                    });
+                                setOrganizations((prev) => [
+                                    ...prev,
+                                    newEntry as Organization,
+                                ]);
                                 break;
                             case 'item':
-                                newEntry = await compendiumDb.items.create({ id, projectId: currentProject.id, name: clean, filePath: null, templateData: null });
+                                newEntry = await compendiumDb.items.create({
+                                    id,
+                                    projectId: currentProject.id,
+                                    name: clean,
+                                    filePath: null,
+                                    templateData: null,
+                                });
                                 setItems((prev) => [...prev, newEntry as Item]);
                                 break;
                             case 'lore':
-                                newEntry = await compendiumDb.lore.create({ id, projectId: currentProject.id, name: clean, filePath: null, templateData: null });
-                                setLoreEntries((prev) => [...prev, newEntry as LoreEntry]);
+                                newEntry = await compendiumDb.lore.create({
+                                    id,
+                                    projectId: currentProject.id,
+                                    name: clean,
+                                    filePath: null,
+                                    templateData: null,
+                                });
+                                setLoreEntries((prev) => [
+                                    ...prev,
+                                    newEntry as LoreEntry,
+                                ]);
                                 break;
                         }
                         if (newEntry?.id) {
-                            setCompendiumEntries((prev) => ({ ...prev, [newEntry.id]: newEntry }));
-                            await handleOpenCompendiumEntry(newEntry.id, cat, { permanent: true });
+                            setCompendiumEntries((prev) => ({
+                                ...prev,
+                                [newEntry.id]: newEntry,
+                            }));
+                            await handleOpenCompendiumEntry(newEntry.id, cat, {
+                                permanent: true,
+                            });
                         }
                     }}
                     onCreateAct={(data) => createAct(data)}
@@ -3938,9 +4047,7 @@ function App() {
                                 id: chapter.id,
                                 data: { [field]: value } as any,
                             });
-                            const updated = await chaptersDb.get(
-                                chapter.id
-                            );
+                            const updated = await chaptersDb.get(chapter.id);
                             if (updated) {
                                 setChapters((prev) =>
                                     prev.map((c) =>
@@ -3964,9 +4071,7 @@ function App() {
                                 id: chapter.id,
                                 data: { status: 'draft' } as any,
                             });
-                            const updated = await chaptersDb.get(
-                                chapter.id
-                            );
+                            const updated = await chaptersDb.get(chapter.id);
                             if (updated) {
                                 setChapters((prev) =>
                                     prev.map((c) =>
@@ -4032,8 +4137,7 @@ function App() {
                                 id,
                                 data: { [field]: value } as any,
                             });
-                            const updated =
-                                await plotDb.scenes.get(id);
+                            const updated = await plotDb.scenes.get(id);
                             if (updated)
                                 setStoryScenes((prev: any) =>
                                     prev.map((s: any) =>
@@ -4132,8 +4236,7 @@ function App() {
                                 id,
                                 data: { [field]: value } as any,
                             });
-                            const updated =
-                                await plotDb.sequences.get(id);
+                            const updated = await plotDb.sequences.get(id);
                             if (updated)
                                 setStorySequences((prev) =>
                                     prev.map((s) => (s.id === id ? updated : s))
@@ -4387,7 +4490,7 @@ function App() {
         );
     }
 
-    // Shared Pinned Unified Top Bar for Chapter Editor â€” hides Preview (Eye) and Book icons when status === 'outline'
+    // Shared Pinned Unified Top Bar for Chapter Editor — hides Preview (Eye) and Book icons when status === 'outline'
     function renderUnifiedChapterHeaderBar(
         currentTab: FileTab,
         options: {
@@ -4995,6 +5098,15 @@ function App() {
         if (linkedPair) {
             const leftIsChapter = linkedPair.source.type === 'chapter';
             const rightIsChapter = linkedPair.target.type === 'chapter';
+            const usesWorkspaceWrapper = (tab: FileTab) =>
+                tab.type === 'plot-architecture' ||
+                tab.type === 'character' ||
+                tab.type === 'location' ||
+                tab.type === 'organization' ||
+                tab.type === 'item' ||
+                tab.type === 'lore';
+            const leftUsesWrapper = usesWorkspaceWrapper(linkedPair.source);
+            const rightUsesWrapper = usesWorkspaceWrapper(linkedPair.target);
 
             return (
                 <div className={styles.tabContentContainer}>
@@ -5002,11 +5114,20 @@ function App() {
                         <div
                             ref={leftScrollRef}
                             className={`${styles.leftPane} ${
-                                leftIsChapter ? styles.splitEditorPaneShell : ''
+                                leftIsChapter || leftUsesWrapper
+                                    ? styles.splitEditorPaneShell
+                                    : ''
                             }`}
                             style={{
                                 flex: `0 0 ${tileSplitRatio}%`,
                                 width: `${tileSplitRatio}%`,
+                                ...(leftUsesWrapper
+                                    ? {
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          overflow: 'hidden',
+                                      }
+                                    : {}),
                             }}
                             onMouseDownCapture={() => {
                                 setFocusedTileSide('left');
@@ -5023,7 +5144,7 @@ function App() {
                                         portalSetter: setLeftTileToolbarTarget,
                                     }
                                 )
-                            ) : (
+                            ) : leftUsesWrapper ? null : (
                                 <div className={styles.paneHeaderRow}>
                                     {renderPaneTitle(linkedPair.source)}
                                     <div className={styles.paneHeaderActions}>
@@ -5049,7 +5170,20 @@ function App() {
                                 </div>
                             )}
 
-                            <div className={styles.splitEditorScrollBody}>
+                            <div
+                                className={styles.splitEditorScrollBody}
+                                style={
+                                    leftUsesWrapper
+                                        ? {
+                                              flex: 1,
+                                              minHeight: 0,
+                                              overflow: 'hidden',
+                                              display: 'flex',
+                                              flexDirection: 'column',
+                                          }
+                                        : undefined
+                                }
+                            >
                                 {renderSingleTabWorkspace(
                                     linkedPair.source,
                                     leftIsChapter ? leftTileToolbarTarget : null
@@ -5088,10 +5222,19 @@ function App() {
                         <div
                             ref={rightScrollRef}
                             className={`${styles.rightPane} ${
-                                rightIsChapter
+                                rightIsChapter || rightUsesWrapper
                                     ? styles.splitEditorPaneShell
                                     : ''
                             }`}
+                            style={
+                                rightUsesWrapper
+                                    ? {
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          overflow: 'hidden',
+                                      }
+                                    : undefined
+                            }
                             onMouseDownCapture={() => {
                                 setFocusedTileSide('right');
                                 if (activeTabId !== linkedPair.target.id) {
@@ -5107,7 +5250,7 @@ function App() {
                                         portalSetter: setRightTileToolbarTarget,
                                     }
                                 )
-                            ) : (
+                            ) : rightUsesWrapper ? null : (
                                 <div className={styles.paneHeaderRow}>
                                     {renderPaneTitle(linkedPair.target)}
                                     <div className={styles.paneHeaderActions}>
@@ -5133,7 +5276,20 @@ function App() {
                                 </div>
                             )}
 
-                            <div className={styles.splitEditorScrollBody}>
+                            <div
+                                className={styles.splitEditorScrollBody}
+                                style={
+                                    rightUsesWrapper
+                                        ? {
+                                              flex: 1,
+                                              minHeight: 0,
+                                              overflow: 'hidden',
+                                              display: 'flex',
+                                              flexDirection: 'column',
+                                          }
+                                        : undefined
+                                }
+                            >
                                 {renderSingleTabWorkspace(
                                     linkedPair.target,
                                     rightIsChapter
@@ -5384,22 +5540,28 @@ function App() {
                         <>
                             <button
                                 className={`tb-btn ${activeTabId === getPlotArchTabId('acts') ? 'active' : ''}`}
-                                onClick={() => togglePlotArchitectureTab('acts')}
-                                title="Plot Architecture â€” Acts"
+                                onClick={() =>
+                                    togglePlotArchitectureTab('acts')
+                                }
+                                title="Plot Architecture — Acts"
                             >
                                 Acts
                             </button>
                             <button
                                 className={`tb-btn ${activeTabId === getPlotArchTabId('threads') ? 'active' : ''}`}
-                                onClick={() => togglePlotArchitectureTab('threads')}
-                                title="Plot Architecture â€” Plot Threads"
+                                onClick={() =>
+                                    togglePlotArchitectureTab('threads')
+                                }
+                                title="Plot Architecture — Plot Threads"
                             >
                                 Threads
                             </button>
                             <button
                                 className={`tb-btn ${activeTabId === getPlotArchTabId('beats') ? 'active' : ''}`}
-                                onClick={() => togglePlotArchitectureTab('beats')}
-                                title="Plot Architecture â€” Story Beats"
+                                onClick={() =>
+                                    togglePlotArchitectureTab('beats')
+                                }
+                                title="Plot Architecture — Story Beats"
                             >
                                 Beats
                             </button>
@@ -6179,9 +6341,13 @@ function App() {
                                                         (s: any) => s.id === id
                                                     );
                                                 if (isScene) {
-                                                    await plotDb.scenes.remove(id);
+                                                    await plotDb.scenes.remove(
+                                                        id
+                                                    );
                                                 } else {
-                                                    await plotDb.sequences.remove(id);
+                                                    await plotDb.sequences.remove(
+                                                        id
+                                                    );
                                                 }
                                             }
                                             setStoryScenes((prev: any) =>
@@ -6221,7 +6387,9 @@ function App() {
                                                 await plotDb.scenes.remove(id);
                                             }
                                             for (const id of chapterSeqIds) {
-                                                await plotDb.sequences.remove(id);
+                                                await plotDb.sequences.remove(
+                                                    id
+                                                );
                                             }
                                             setStoryScenes((prev: any) =>
                                                 prev.filter(
@@ -6352,31 +6520,37 @@ function App() {
                                                 continue;
                                             }
 
-                                            const scene = await plotDb.scenes.create({
-                                                id: crypto.randomUUID(),
-                                                projectId: chapter.projectId,
-                                                chapterId: chapter.id,
-                                                actId: chapter.actId,
-                                                sequenceId: null,
-                                                title:
-                                                    sceneData.title ||
-                                                    'New Scene',
-                                                summary:
-                                                    sceneData.summary || null,
-                                                setting:
-                                                    sceneData.setting || null,
-                                                charactersPresent: cp,
-                                                keyEvents: ke,
-                                                conflict:
-                                                    sceneData.conflict || null,
-                                                duration:
-                                                    sceneData.duration || null,
-                                                status: 'outline',
-                                                orderIndex:
-                                                    createdScenes.length,
-                                                displayOrder:
-                                                    nextDisplayOrder++,
-                                            } as any);
+                                            const scene =
+                                                await plotDb.scenes.create({
+                                                    id: crypto.randomUUID(),
+                                                    projectId:
+                                                        chapter.projectId,
+                                                    chapterId: chapter.id,
+                                                    actId: chapter.actId,
+                                                    sequenceId: null,
+                                                    title:
+                                                        sceneData.title ||
+                                                        'New Scene',
+                                                    summary:
+                                                        sceneData.summary ||
+                                                        null,
+                                                    setting:
+                                                        sceneData.setting ||
+                                                        null,
+                                                    charactersPresent: cp,
+                                                    keyEvents: ke,
+                                                    conflict:
+                                                        sceneData.conflict ||
+                                                        null,
+                                                    duration:
+                                                        sceneData.duration ||
+                                                        null,
+                                                    status: 'outline',
+                                                    orderIndex:
+                                                        createdScenes.length,
+                                                    displayOrder:
+                                                        nextDisplayOrder++,
+                                                } as any);
                                             if (scene)
                                                 createdScenes.push(scene);
                                         }
@@ -6418,22 +6592,24 @@ function App() {
                                                 continue;
                                             }
 
-                                            const seq = await plotDb.sequences.create({
-                                                id: crypto.randomUUID(),
-                                                projectId: chapter.projectId,
-                                                chapterId: chapter.id,
-                                                actId: chapter.actId,
-                                                title:
-                                                    seqData.title ||
-                                                    'New Sequence',
-                                                summary:
-                                                    seqData.summary || null,
-                                                status: 'outline',
-                                                orderIndex:
-                                                    createdSequences.length,
-                                                displayOrder:
-                                                    nextDisplayOrder++,
-                                            } as any);
+                                            const seq =
+                                                await plotDb.sequences.create({
+                                                    id: crypto.randomUUID(),
+                                                    projectId:
+                                                        chapter.projectId,
+                                                    chapterId: chapter.id,
+                                                    actId: chapter.actId,
+                                                    title:
+                                                        seqData.title ||
+                                                        'New Sequence',
+                                                    summary:
+                                                        seqData.summary || null,
+                                                    status: 'outline',
+                                                    orderIndex:
+                                                        createdSequences.length,
+                                                    displayOrder:
+                                                        nextDisplayOrder++,
+                                                } as any);
                                             if (seq) {
                                                 createdSequences.push(seq);
                                                 const sceneIndices =
@@ -6448,16 +6624,19 @@ function App() {
                                                     if (
                                                         createdScenes[sceneIdx]
                                                     ) {
-                                                        await plotDb.scenes.update({
-                                                            id: createdScenes[
-                                                                sceneIdx
-                                                            ].id,
-                                                            data: {
-                                                                sequenceId:
-                                                                    seq.id,
-                                                                orderIndex: i,
-                                                            } as any,
-                                                        });
+                                                        await plotDb.scenes.update(
+                                                            {
+                                                                id: createdScenes[
+                                                                    sceneIdx
+                                                                ].id,
+                                                                data: {
+                                                                    sequenceId:
+                                                                        seq.id,
+                                                                    orderIndex:
+                                                                        i,
+                                                                } as any,
+                                                            }
+                                                        );
                                                         createdScenes[
                                                             sceneIdx
                                                         ] = {
@@ -6561,9 +6740,7 @@ function App() {
                         setIsScratchOpen(false);
                         setActiveTabId(newTab.id);
                         const content =
-                            await filesService.readContent(
-                                absolutePath
-                            );
+                            await filesService.readContent(absolutePath);
                         if (content !== undefined && content !== null) {
                             setTabContents((prev) => ({
                                 ...prev,

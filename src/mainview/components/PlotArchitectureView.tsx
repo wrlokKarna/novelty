@@ -3,15 +3,15 @@ import {
     IconArrowRight,
     IconChevronDown,
     IconChevronRight,
-    IconLayoutGrid,
-    IconLayoutList,
     IconPlus,
-    IconRefresh,
     IconSearch,
     IconTrash,
     IconX,
 } from '@tabler/icons-react';
-import WorkspaceWrapper from '@/mainview/ui/layout/WorkspaceWrapper';
+import WorkspaceWrapper, {
+    DEFAULT_VIEW_CONTROLS,
+    type ViewControlsState,
+} from '@/mainview/ui/layout/WorkspaceWrapper';
 import type { StoryAct, StorySequence } from '@/shared/types';
 import type { Chapter } from '@/shared/types/project';
 import type { Character } from '@/shared/types/project/compendium';
@@ -107,35 +107,6 @@ type Props = {
         chapterId: string
     ) => Promise<unknown> | void;
 };
-
-type ViewDisplayMode = 'card' | 'list';
-type SortField = 'default' | 'name' | 'type' | 'dateCreated' | 'dateModified';
-type GroupField = 'none' | 'name' | 'type' | 'dateCreated' | 'dateModified';
-type SortDirection = 'asc' | 'desc';
-
-type ViewControlsState = {
-    viewMode: ViewDisplayMode;
-    sortBy: SortField;
-    groupBy: GroupField;
-    sortOrder: SortDirection;
-};
-
-const DEFAULT_VIEW_CONTROLS: ViewControlsState = {
-    viewMode: 'card',
-    sortBy: 'default',
-    groupBy: 'none',
-    sortOrder: 'asc',
-};
-
-const SORT_AND_GROUP_FIELDS: {
-    key: Exclude<GroupField, 'none'>;
-    label: string;
-}[] = [
-    { key: 'name', label: 'Name' },
-    { key: 'type', label: 'Type' },
-    { key: 'dateCreated', label: 'Date created' },
-    { key: 'dateModified', label: 'Date modified' },
-];
 
 const VIEW_NAMES: Record<PlotArchitectureViewTab, string> = {
     acts: 'Acts',
@@ -533,11 +504,6 @@ function ThreadNameInput({
 export default function PlotArchitectureView(props: Props) {
     const { view, projectId } = props;
     const [busy, setBusy] = useState(false);
-    const [isHovered, setIsHovered] = useState(false);
-    const [viewMenuOpen, setViewMenuOpen] = useState(false);
-    const [activeSubmenu, setActiveSubmenu] = useState<
-        'view' | 'sort' | 'group' | null
-    >(null);
 
     const [viewControls, setViewControls] = useState<ViewControlsState>(() => {
         try {
@@ -580,10 +546,6 @@ export default function PlotArchitectureView(props: Props) {
         });
     };
 
-    const addBtnContRef = useRef<HTMLDivElement | null>(null);
-    const viewMenuRef = useRef<HTMLDivElement | null>(null);
-    const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const submenuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const mention = useMentionRegistry(projectId);
     const run = async (fn: () => Promise<unknown> | void) => {
         setBusy(true);
@@ -592,89 +554,6 @@ export default function PlotArchitectureView(props: Props) {
         } finally {
             setBusy(false);
         }
-    };
-
-    // Ensure the WorkspaceWrapper header bar (THREADS / BEATS / ACTS + buttons) stays pinned at the top while scrolling
-    useLayoutEffect(() => {
-        const cont = addBtnContRef.current;
-        if (!cont) return;
-        let el: HTMLElement | null = cont.parentElement;
-        while (el && el !== document.body) {
-            const rect = el.getBoundingClientRect();
-            if (rect.height > 24 && rect.height < 90 && rect.width > 240) {
-                el.style.position = 'sticky';
-                el.style.top = '0px';
-                el.style.zIndex = '40';
-                el.style.backgroundColor = '#141416';
-                break;
-            }
-            el = el.parentElement;
-        }
-    }, [view]);
-
-    useEffect(() => {
-        return () => {
-            if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-            if (submenuTimerRef.current) clearTimeout(submenuTimerRef.current);
-        };
-    }, []);
-
-    useEffect(() => {
-        if (!viewMenuOpen) {
-            setActiveSubmenu(null);
-            return;
-        }
-        const onDown = (e: MouseEvent) => {
-            if (
-                viewMenuRef.current &&
-                !viewMenuRef.current.contains(e.target as Node)
-            ) {
-                setViewMenuOpen(false);
-                setActiveSubmenu(null);
-            }
-        };
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setViewMenuOpen(false);
-                setActiveSubmenu(null);
-            }
-        };
-        window.addEventListener('mousedown', onDown);
-        window.addEventListener('keydown', onKey);
-        return () => {
-            window.removeEventListener('mousedown', onDown);
-            window.removeEventListener('keydown', onKey);
-        };
-    }, [viewMenuOpen]);
-
-    const handleAddMouseEnter = () => {
-        if (!options) return;
-        if (closeTimerRef.current) {
-            clearTimeout(closeTimerRef.current);
-            closeTimerRef.current = null;
-        }
-        setIsHovered(true);
-    };
-
-    const handleAddMouseLeave = () => {
-        if (!options) return;
-        closeTimerRef.current = setTimeout(() => {
-            setIsHovered(false);
-        }, 150);
-    };
-
-    const handleSubmenuEnter = (key: 'view' | 'sort' | 'group') => {
-        if (submenuTimerRef.current) {
-            clearTimeout(submenuTimerRef.current);
-            submenuTimerRef.current = null;
-        }
-        setActiveSubmenu(key);
-    };
-
-    const handleSubmenuLeave = () => {
-        submenuTimerRef.current = setTimeout(() => {
-            setActiveSubmenu(null);
-        }, 140);
     };
 
     const mentionProps = {
@@ -789,439 +668,20 @@ export default function PlotArchitectureView(props: Props) {
                     label: formatBeatLabel(bt),
                 }))
               : null;
-    const showAdd = true;
 
     return (
         <WorkspaceWrapper
             tabType="plot"
             tabName={VIEW_NAMES[view]}
-            headerRight={
-                <div className={styles.addBtnCont} ref={addBtnContRef}>
-                    {showAdd && (
-                        <div
-                            className={styles.addDropdownWrap}
-                            onMouseEnter={handleAddMouseEnter}
-                            onMouseLeave={handleAddMouseLeave}
-                        >
-                            <button
-                                type="button"
-                                className={styles.addTriggerBtn}
-                                disabled={busy}
-                                onClick={() => void handleAddDefault()}
-                                title={
-                                    options
-                                        ? 'Add (hover for types)'
-                                        : 'Add Act'
-                                }
-                            >
-                                <IconPlus size={13} stroke={2.2} />
-                                <span>Add</span>
-                            </button>
-                            {options && isHovered && (
-                                <div className={styles.threadSelectorBridge}>
-                                    <div
-                                        className={styles.threadSelector}
-                                        role="group"
-                                        aria-label={`${VIEW_NAMES[view]} options`}
-                                    >
-                                        {options.map((o) => (
-                                            <button
-                                                key={o.key}
-                                                type="button"
-                                                className={styles.optionPill}
-                                                onClick={() =>
-                                                    void handleOptionClick(
-                                                        o.key
-                                                    )
-                                                }
-                                            >
-                                                <span>{o.label}</span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* View / Sort / Group Dropdown Button */}
-                    <div className={styles.viewMenuWrap} ref={viewMenuRef}>
-                        <button
-                            type="button"
-                            className={`${styles.viewTriggerBtn} ${viewMenuOpen ? styles.viewTriggerBtnActive : ''}`}
-                            onClick={() => setViewMenuOpen((prev) => !prev)}
-                            aria-expanded={viewMenuOpen}
-                            aria-haspopup="menu"
-                            title="View, Sort & Group options"
-                        >
-                            {viewControls.viewMode === 'list' ? (
-                                <IconLayoutList size={13} stroke={2} />
-                            ) : (
-                                <IconLayoutGrid size={13} stroke={2} />
-                            )}
-                            <span>View</span>
-                            <IconChevronDown size={12} stroke={2} />
-                        </button>
-
-                        {viewMenuOpen && (
-                            <div
-                                className={styles.viewMenuPanel}
-                                role="menu"
-                                aria-label="View options"
-                            >
-                                {/* 1. View (List, Card) */}
-                                <div
-                                    className={styles.viewMenuItemWrap}
-                                    onMouseEnter={() =>
-                                        handleSubmenuEnter('view')
-                                    }
-                                    onMouseLeave={handleSubmenuLeave}
-                                >
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        aria-haspopup="menu"
-                                        aria-expanded={activeSubmenu === 'view'}
-                                        className={`${styles.viewMenuItem} ${activeSubmenu === 'view' ? styles.viewMenuItemHovered : ''}`}
-                                        onClick={() =>
-                                            setActiveSubmenu((prev) =>
-                                                prev === 'view' ? null : 'view'
-                                            )
-                                        }
-                                    >
-                                        <span className={styles.viewMenuLabel}>
-                                            View
-                                        </span>
-                                        <IconChevronRight
-                                            size={13}
-                                            className={styles.viewMenuChevron}
-                                        />
-                                    </button>
-
-                                    {activeSubmenu === 'view' && (
-                                        <div
-                                            className={styles.viewSubmenuBridge}
-                                            onMouseEnter={() =>
-                                                handleSubmenuEnter('view')
-                                            }
-                                            onMouseLeave={handleSubmenuLeave}
-                                        >
-                                            <div
-                                                className={
-                                                    styles.viewSubmenuPanel
-                                                }
-                                                role="menu"
-                                            >
-                                                <button
-                                                    type="button"
-                                                    role="menuitemradio"
-                                                    aria-checked={
-                                                        viewControls.viewMode ===
-                                                        'list'
-                                                    }
-                                                    className={`${styles.viewMenuItem} ${viewControls.viewMode === 'list' ? styles.viewMenuItemSelected : ''}`}
-                                                    onClick={() => {
-                                                        updateControls({
-                                                            viewMode: 'list',
-                                                        });
-                                                        setViewMenuOpen(false);
-                                                    }}
-                                                >
-                                                    <span
-                                                        className={
-                                                            styles.viewMenuLabel
-                                                        }
-                                                    >
-                                                        List
-                                                    </span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    role="menuitemradio"
-                                                    aria-checked={
-                                                        viewControls.viewMode ===
-                                                        'card'
-                                                    }
-                                                    className={`${styles.viewMenuItem} ${viewControls.viewMode === 'card' ? styles.viewMenuItemSelected : ''}`}
-                                                    onClick={() => {
-                                                        updateControls({
-                                                            viewMode: 'card',
-                                                        });
-                                                        setViewMenuOpen(false);
-                                                    }}
-                                                >
-                                                    <span
-                                                        className={
-                                                            styles.viewMenuLabel
-                                                        }
-                                                    >
-                                                        Card
-                                                    </span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* 2. Sort (Name, Type, Date created, Date modified) */}
-                                <div
-                                    className={styles.viewMenuItemWrap}
-                                    onMouseEnter={() =>
-                                        handleSubmenuEnter('sort')
-                                    }
-                                    onMouseLeave={handleSubmenuLeave}
-                                >
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        aria-haspopup="menu"
-                                        aria-expanded={activeSubmenu === 'sort'}
-                                        className={`${styles.viewMenuItem} ${activeSubmenu === 'sort' ? styles.viewMenuItemHovered : ''}`}
-                                        onClick={() =>
-                                            setActiveSubmenu((prev) =>
-                                                prev === 'sort' ? null : 'sort'
-                                            )
-                                        }
-                                    >
-                                        <span className={styles.viewMenuLabel}>
-                                            Sort
-                                        </span>
-                                        <IconChevronRight
-                                            size={13}
-                                            className={styles.viewMenuChevron}
-                                        />
-                                    </button>
-
-                                    {activeSubmenu === 'sort' && (
-                                        <div
-                                            className={styles.viewSubmenuBridge}
-                                            onMouseEnter={() =>
-                                                handleSubmenuEnter('sort')
-                                            }
-                                            onMouseLeave={handleSubmenuLeave}
-                                        >
-                                            <div
-                                                className={
-                                                    styles.viewSubmenuPanel
-                                                }
-                                                role="menu"
-                                            >
-                                                {SORT_AND_GROUP_FIELDS.map(
-                                                    (field) => {
-                                                        const isSelected =
-                                                            viewControls.sortBy ===
-                                                            field.key;
-                                                        return (
-                                                            <button
-                                                                key={field.key}
-                                                                type="button"
-                                                                role="menuitemradio"
-                                                                aria-checked={
-                                                                    isSelected
-                                                                }
-                                                                className={`${styles.viewMenuItem} ${isSelected ? styles.viewMenuItemSelected : ''}`}
-                                                                onClick={() => {
-                                                                    updateControls(
-                                                                        {
-                                                                            sortBy: isSelected
-                                                                                ? 'default'
-                                                                                : field.key,
-                                                                        }
-                                                                    );
-                                                                    setViewMenuOpen(
-                                                                        false
-                                                                    );
-                                                                }}
-                                                            >
-                                                                <span
-                                                                    className={
-                                                                        styles.viewMenuLabel
-                                                                    }
-                                                                >
-                                                                    {
-                                                                        field.label
-                                                                    }
-                                                                </span>
-                                                            </button>
-                                                        );
-                                                    }
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* 3. Group (Name, Type, Date created, Date modified) */}
-                                <div
-                                    className={styles.viewMenuItemWrap}
-                                    onMouseEnter={() =>
-                                        handleSubmenuEnter('group')
-                                    }
-                                    onMouseLeave={handleSubmenuLeave}
-                                >
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        aria-haspopup="menu"
-                                        aria-expanded={
-                                            activeSubmenu === 'group'
-                                        }
-                                        className={`${styles.viewMenuItem} ${activeSubmenu === 'group' ? styles.viewMenuItemHovered : ''}`}
-                                        onClick={() =>
-                                            setActiveSubmenu((prev) =>
-                                                prev === 'group'
-                                                    ? null
-                                                    : 'group'
-                                            )
-                                        }
-                                    >
-                                        <span className={styles.viewMenuLabel}>
-                                            Group
-                                        </span>
-                                        <IconChevronRight
-                                            size={13}
-                                            className={styles.viewMenuChevron}
-                                        />
-                                    </button>
-
-                                    {activeSubmenu === 'group' && (
-                                        <div
-                                            className={styles.viewSubmenuBridge}
-                                            onMouseEnter={() =>
-                                                handleSubmenuEnter('group')
-                                            }
-                                            onMouseLeave={handleSubmenuLeave}
-                                        >
-                                            <div
-                                                className={
-                                                    styles.viewSubmenuPanel
-                                                }
-                                                role="menu"
-                                            >
-                                                <button
-                                                    type="button"
-                                                    role="menuitemradio"
-                                                    aria-checked={
-                                                        viewControls.groupBy ===
-                                                        'none'
-                                                    }
-                                                    className={`${styles.viewMenuItem} ${viewControls.groupBy === 'none' ? styles.viewMenuItemSelected : ''}`}
-                                                    onClick={() => {
-                                                        updateControls({
-                                                            groupBy: 'none',
-                                                        });
-                                                        setViewMenuOpen(false);
-                                                    }}
-                                                >
-                                                    <span
-                                                        className={
-                                                            styles.viewMenuLabel
-                                                        }
-                                                    >
-                                                        None
-                                                    </span>
-                                                </button>
-                                                <div
-                                                    className={
-                                                        styles.viewMenuDivider
-                                                    }
-                                                />
-                                                {SORT_AND_GROUP_FIELDS.map(
-                                                    (field) => {
-                                                        const isSelected =
-                                                            viewControls.groupBy ===
-                                                            field.key;
-                                                        return (
-                                                            <button
-                                                                key={field.key}
-                                                                type="button"
-                                                                role="menuitemradio"
-                                                                aria-checked={
-                                                                    isSelected
-                                                                }
-                                                                className={`${styles.viewMenuItem} ${isSelected ? styles.viewMenuItemSelected : ''}`}
-                                                                onClick={() => {
-                                                                    updateControls(
-                                                                        {
-                                                                            groupBy:
-                                                                                isSelected
-                                                                                    ? 'none'
-                                                                                    : field.key,
-                                                                        }
-                                                                    );
-                                                                    setViewMenuOpen(
-                                                                        false
-                                                                    );
-                                                                }}
-                                                            >
-                                                                <span
-                                                                    className={
-                                                                        styles.viewMenuLabel
-                                                                    }
-                                                                >
-                                                                    {
-                                                                        field.label
-                                                                    }
-                                                                </span>
-                                                            </button>
-                                                        );
-                                                    }
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className={styles.viewMenuDivider} />
-
-                                {/* 4. Ascending / Descending (applies to View, Sort, and Group) */}
-                                <button
-                                    type="button"
-                                    role="menuitemradio"
-                                    aria-checked={
-                                        viewControls.sortOrder === 'asc'
-                                    }
-                                    className={`${styles.viewMenuItem} ${viewControls.sortOrder === 'asc' ? styles.viewMenuItemSelected : ''}`}
-                                    onClick={() => {
-                                        updateControls({ sortOrder: 'asc' });
-                                        setViewMenuOpen(false);
-                                    }}
-                                >
-                                    <span className={styles.viewMenuLabel}>
-                                        Ascending
-                                    </span>
-                                </button>
-                                <button
-                                    type="button"
-                                    role="menuitemradio"
-                                    aria-checked={
-                                        viewControls.sortOrder === 'desc'
-                                    }
-                                    className={`${styles.viewMenuItem} ${viewControls.sortOrder === 'desc' ? styles.viewMenuItemSelected : ''}`}
-                                    onClick={() => {
-                                        updateControls({ sortOrder: 'desc' });
-                                        setViewMenuOpen(false);
-                                    }}
-                                >
-                                    <span className={styles.viewMenuLabel}>
-                                        Descending
-                                    </span>
-                                </button>
-                            </div>
-                        )}
-                    </div>
-
-                    <button
-                        type="button"
-                        className={styles['icon-btn']}
-                        disabled={busy}
-                        onClick={() => void run(() => props.onRefresh())}
-                        title="Refresh"
-                    >
-                        <IconRefresh size={16} />
-                    </button>
-                </div>
-            }
+            showAdd={true}
+            addTitle={options ? 'Add (hover for types)' : 'Add Act'}
+            addOptions={options}
+            onAddDefault={() => void handleAddDefault()}
+            onAddOption={(key) => void handleOptionClick(key)}
+            viewControls={viewControls}
+            onUpdateViewControls={updateControls}
+            onRefresh={() => void run(() => props.onRefresh())}
+            busy={busy}
         >
             <div className={styles['plot-architecture-view']}>
                 {view === 'acts' && (

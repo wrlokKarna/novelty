@@ -3,24 +3,14 @@
 .plot-architecture-view {
     display: flex;
     flex-direction: column;
-    min-height: calc(100% - 20px);
-    margin: 10px 14px;
-    background: #141416;
-    border: 1px solid #26262a;
-    border-radius: 8px;
-    padding: 0 18px 14px 18px;
+    min-height: 100%;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 8px 0 14px 0;
     box-sizing: border-box;
     color: #e0e0e0;
-}
-
-/* Pin WorkspaceWrapper header bar at the top when scrolling Beats, Threads, or Acts */
-div:has(> .addBtnCont),
-header:has(> .addBtnCont),
-div:has(> div > .addBtnCont) {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background-color: #141416;
 }
 
 .plot-arch-header {
@@ -46,270 +36,6 @@ div:has(> div > .addBtnCont) {
     color: #2b7de9;
     letter-spacing: 0.3px;
     flex-shrink: 0;
-}
-
-/* ======= Clean Hover-Only Header Option Strip ======= */
-.addBtnCont {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-    min-width: 0;
-    background: transparent;
-    border: none;
-    padding: 0;
-    overflow: visible;
-}
-
-/* Wraps ONLY the + Add button and its dropdown so right: 0 stays flush with + Add */
-.addDropdownWrap {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-}
-
-/* Override WorkspaceWrapper.headerRight generic button sizing */
-.addBtnCont .addTriggerBtn,
-.addBtnCont .viewTriggerBtn,
-.addBtnCont .optionPill {
-    width: auto;
-    min-width: 0;
-    height: 26px;
-    padding: 0 10px;
-    font-size: 12px;
-    line-height: 1;
-}
-
-/* Invisible hover bridge: directly touches the bottom of + Add with no dead gap */
-.threadSelectorBridge {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    padding-top: 6px;
-    z-index: 50;
-}
-
-.threadSelector {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    max-width: min(720px, 70vw);
-    min-width: 0;
-    padding: 6px;
-    background: #17181b;
-    border: 1px solid #2e3038;
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    animation: cleanOptionsSlide 0.14s ease-out;
-}
-
-.threadSelector::-webkit-scrollbar {
-    display: none;
-}
-
-@keyframes cleanOptionsSlide {
-    from {
-        opacity: 0;
-        transform: translateY(-4px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* Plain text by default; grey pill border + blue text on hover, no background fill, no sticky selection */
-.addBtnCont .optionPill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    width: auto;
-    height: 26px;
-    padding: 0 9px;
-    background: #1b1c20;
-    border: 1px solid #2e3038;
-    border-radius: 999px;
-    color: #9ca3af;
-    font-size: 11.5px;
-    font-weight: 500;
-    line-height: 1;
-    white-space: nowrap;
-    flex-shrink: 0;
-    cursor: pointer;
-    box-shadow: none;
-    transition:
-        background-color 0.15s ease,
-        border-color 0.15s ease,
-        color 0.15s ease,
-        transform 0.12s ease;
-}
-
-.addBtnCont .optionPill:hover,
-.addBtnCont .addTriggerBtn:hover,
-.addBtnCont .viewTriggerBtn:hover,
-.addBtnCont .viewTriggerBtnActive {
-    background: rgba(37, 99, 235, 0.22);
-    border-color: #3b82f6;
-    color: #93c5fd;
-    font-weight: 600;
-    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.15);
-}
-
-.addBtnCont .optionPill:focus,
-.addBtnCont .addTriggerBtn:focus,
-.addBtnCont .viewTriggerBtn:focus {
-    outline: none;
-}
-
-/* + Add & View Buttons */
-.addBtnCont .addTriggerBtn,
-.addBtnCont .viewTriggerBtn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    width: auto;
-    min-width: 0;
-    height: 26px;
-    padding: 0 10px;
-    background: #1e2025;
-    border: 1px solid #32353f;
-    border-radius: 999px;
-    color: #e5e7eb;
-    font-size: 12px;
-    font-weight: 500;
-    white-space: nowrap;
-    flex-shrink: 0;
-    cursor: pointer;
-    box-shadow: none;
-    transition:
-        border-color 0.15s ease,
-        color 0.15s ease,
-        background-color 0.15s ease;
-}
-
-/* ======= View / Sort / Group Dropdown Menu ======= */
-.viewMenuWrap {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-}
-
-.viewMenuPanel {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    min-width: 164px;
-    padding: 4px;
-    background: #1c1d21;
-    border: 1px solid #30323a;
-    border-radius: 8px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    z-index: 60;
-    animation: cleanOptionsSlide 0.12s ease-out;
-}
-
-.viewMenuItemWrap {
-    position: relative;
-    width: 100%;
-}
-
-/* High specificity (.addBtnCont .viewMenuItem) removes the small square button box from WorkspaceWrapper */
-.addBtnCont .viewMenuItem {
-    width: 100%;
-    min-width: 0;
-    height: 30px;
-    padding: 0 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background: transparent;
-    border: none;
-    border-radius: 5px;
-    box-shadow: none;
-    color: #d4d4d8;
-    font-size: 12.5px;
-    font-weight: 400;
-    line-height: 1;
-    text-align: left;
-    cursor: pointer;
-    transition:
-        color 0.12s ease,
-        background-color 0.12s ease;
-}
-
-/* Blue background on hover */
-.addBtnCont .viewMenuItem:hover,
-.addBtnCont .viewMenuItemHovered {
-    background: rgba(37, 99, 235, 0.24);
-    border: none;
-    color: #93c5fd;
-}
-
-.addBtnCont .viewMenuItem:hover .viewMenuChevron,
-.addBtnCont .viewMenuItemHovered .viewMenuChevron {
-    color: #93c5fd;
-}
-
-/* Permanent blue background when selected */
-.addBtnCont .viewMenuItemSelected,
-.addBtnCont .viewMenuItemSelected:hover {
-    background: #2563eb;
-    border: none;
-    color: #ffffff;
-    font-weight: 500;
-}
-
-.addBtnCont .viewMenuItem:focus {
-    outline: none;
-}
-
-.viewMenuLabel {
-    flex: 1;
-    min-width: 0;
-    white-space: nowrap;
-}
-
-.viewMenuChevron {
-    color: #9ca3af;
-    flex-shrink: 0;
-    transition: color 0.12s ease;
-}
-
-.viewMenuDivider {
-    height: 1px;
-    margin: 4px 6px;
-    background: #2e3038;
-}
-
-/* Flyout Submenu (opens cleanly to the left so it never clips on screen edge) */
-.viewSubmenuBridge {
-    position: absolute;
-    top: -4px;
-    right: 100%;
-    padding-right: 6px;
-    z-index: 70;
-}
-
-.viewSubmenuPanel {
-    min-width: 156px;
-    padding: 4px;
-    background: #1c1d21;
-    border: 1px solid #30323a;
-    border-radius: 8px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    animation: cleanOptionsSlide 0.12s ease-out;
 }
 
 /* ======= Group Sections & Compact List View ======= */
@@ -355,10 +81,12 @@ div:has(> div > .addBtnCont) {
     font-weight: 600;
 }
 
-.group-items {
+.group-items,
+.group-section .compact-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
+    padding-left: 20px;
 }
 
 .compact-list {
@@ -441,7 +169,7 @@ div:has(> div > .addBtnCont) {
     flex-direction: column;
     flex: 1;
     gap: 10px;
-    padding-top: 10px;
+    padding-top: 6px;
     padding-right: 4px;
 }
 
