@@ -1,7 +1,7 @@
 import { db } from "@/bun/electrobun/db";
 import { mcpServer } from "@/bun/services/mcp/server";
 import * as plotthreadDB from '../../../database/tables/plotThreads.js'
-import type { PlotThreadType } from "@/shared/types/project/manuscript";
+import type { NewPlotThread, PlotThreadType } from "@/shared/types/project/manuscript";
 import z from "zod";
 
 mcpServer.registerTool(
@@ -15,7 +15,7 @@ mcpServer.registerTool(
       threadType: z
         .string()
         .optional()
-        .describe('The thread type of the plot thread'),
+        .describe('The thread type can be (main, subplot, character-arc, mystery, romance, thematic) and consider even if the text of the thread types does not include "-" between texts and can be are lowercase or uppercase of the plot thread'),
       description: z
         .string()
         .optional()
@@ -39,7 +39,7 @@ mcpServer.registerTool(
       description: description ?? null,
     };
 
-    const result = await plotthreadDB.createThread(db, newPlotThread);
+    const result = await plotthreadDB.createThread(db, newPlotThread as NewPlotThread);
 
     return {
       content: [

@@ -2,7 +2,7 @@ import { db } from "@/bun/electrobun/db";
 import { mcpServer } from "@/bun/services/mcp/server";
 import * as storybeatDB from '../../../database/tables/storyBeats.js'
 import z from "zod";
-import type { StoryBeatType } from "@/shared/types/project/manuscript";
+import type { NewStoryBeat, StoryBeatType } from "@/shared/types/project/manuscript";
 
 mcpServer.registerTool(
   'create_story_beat',
@@ -16,7 +16,7 @@ mcpServer.registerTool(
       beatType: z
         .string()
         .optional()
-        .describe('The beat type of the story beat'),
+        .describe('The beat type can be (opening-image, theme-stated, setup, catalyst, debate, break-into-two, b-story, fun-and-games, midpoint, bad-guys-close-in, all-is-lost, dark-night-of-soul, break-into-three, climax, falling-action, finale, final-image, custom) and consider even if the text of the beat types does not include "-" between texts and can be lowercase or uppercase of the story beat'),
       description: z
         .string()
         .optional()
@@ -205,7 +205,7 @@ mcpServer.registerTool(
     if (isMultiUse !== undefined) newStoryBeat.isMultiUse = isMultiUse;
 
     console.log(`[story beat update with] ${id} and ${title}`);
-    const result = await storybeatDB.updateBeat(db, id, newStoryBeat as any);
+    const result = await storybeatDB.updateBeat(db, id, newStoryBeat as NewStoryBeat);
 
     if (!result) {
       return {
