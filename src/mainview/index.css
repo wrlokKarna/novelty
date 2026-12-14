@@ -1737,8 +1737,17 @@ select {
 
 .chat-panel-header-actions {
     display: flex;
-    gap: 8px;
+    gap: 4px;
     align-items: center;
+
+    .system-prompt-btn {
+        padding: 8px 0px 0px 0px;
+        font-size: 13px;
+        background: transparent;
+        color: #8e8e93;
+        cursor: pointer;
+        white-space: nowrap;
+    }
 }
 
 .chat-panel-header h4 {
@@ -1747,7 +1756,7 @@ select {
 }
 
 .chat-panel-header button {
-    padding: 6px;
+    padding: 4px;
     background: transparent;
     border: none;
     color: #8e8e93;
@@ -2746,17 +2755,6 @@ select {
 
 .system-prompt-toggle {
     position: relative;
-}
-
-.system-prompt-btn {
-    padding: 4px 8px;
-    font-size: 13px;
-    background: transparent;
-    border: 1px solid #424242;
-    border-radius: 4px;
-    color: #8e8e93;
-    cursor: pointer;
-    white-space: nowrap;
 }
 
 .system-prompt-btn:hover,

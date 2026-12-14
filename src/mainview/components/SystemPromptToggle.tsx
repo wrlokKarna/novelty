@@ -40,10 +40,26 @@ export default function SystemPromptToggle({
     return (
         <div className="system-prompt-toggle">
             <button
+                title="System Prompt"
                 className={`system-prompt-btn ${isOpen ? 'active' : ''} ${project.systemPrompt ? 'has-prompt' : ''}`}
                 onClick={() => setIsOpen(!isOpen)}
             >
-                System Prompt
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    className="icon icon-tabler icons-tabler-outline icon-tabler-prompt"
+                >
+                    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                    <path d="M5 7l5 5l-5 5" />
+                    <path d="M13 17l6 0" />
+                </svg>
                 {project.systemPrompt ? ' *' : ''}
             </button>
 
