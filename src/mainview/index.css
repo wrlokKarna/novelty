@@ -1103,7 +1103,7 @@ select {
 .editor-container {
     flex: 1;
     overflow: auto;
-    padding: 0 16px 16px 16px;
+    padding: 10px 14px 14px 14px;
     background-color: var(--app-bg);
 }
 
