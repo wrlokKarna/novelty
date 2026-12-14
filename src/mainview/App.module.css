@@ -702,15 +702,16 @@
 }
 
 .chapterPrefixLabel {
-    font-size: 12px;
+    font-size: 11.5px;
     line-height: 1.2;
     font-weight: 600;
-    color: #2b7de9;
+    color: var(--text-accent, #2b7de9);
     letter-spacing: 0.3px;
     white-space: nowrap;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
+    text-transform: uppercase;
 }
 
 .inlineChapterTitleWrapper {

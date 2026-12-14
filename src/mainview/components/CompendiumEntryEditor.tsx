@@ -106,9 +106,11 @@ export default function CompendiumEntryEditor({
             className={`${styles.compendiumEntryEditor} compendium-entry-editor`}
         >
             <div className="entry-header">
-                <span className="entry-category-label">
-                    {category.toUpperCase()}
-                </span>
+                {/*
+                  <span className="entry-category-label">
+                      {category.toUpperCase()}
+                  </span>
+                */}
                 <input
                     type="text"
                     className="entry-name-input"

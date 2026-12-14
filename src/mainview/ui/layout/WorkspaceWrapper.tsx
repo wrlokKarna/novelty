@@ -758,11 +758,12 @@ function WorkspaceWrapper({
                 }}
             >
                 <div className={styles.headerLeft}>
-                    {tabType === 'character' && `${tabType}:${' '}`}
                     {tabNameEditable ? (
                         <input />
                     ) : (
-                        <span className={styles.panelTitle}>{tabName}</span>
+                        <span className={styles.panelTitle}>
+                            {tabType === 'plot' ? `${tabName}` : `${tabType}`}
+                        </span>
                     )}
                 </div>
                 <div className={styles.headerCenter}>{headerCenter}</div>
