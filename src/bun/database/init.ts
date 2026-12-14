@@ -349,6 +349,7 @@ CREATE TABLE IF NOT EXISTS scratch_notes (
 			project_id TEXT REFERENCES projects(id),
 			chapter_id TEXT REFERENCES chapters(id),
 			beat_type TEXT NOT NULL DEFAULT 'custom',
+			field_type TEXT,
 			title TEXT NOT NULL,
 			description TEXT,
 			order_index INTEGER NOT NULL DEFAULT 0,

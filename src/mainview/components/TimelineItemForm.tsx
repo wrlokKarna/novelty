@@ -1,5 +1,9 @@
 import type { CompendiumCategory } from '../../shared/types/project/compendium';
-import type { StoryBeat } from '../../shared/types/project/manuscript';
+import type {
+    StoryBeat,
+    StoryBeatFieldType,
+} from '../../shared/types/project/manuscript';
+import { BEAT_FIELD_TYPE_OPTIONS } from '../templates/beatFieldTypes';
 
 export const ITEM_TYPES = [
     { value: 'milestone', label: 'Milestone' },
@@ -25,6 +29,7 @@ export type ItemFormValues = {
     endDateOrder: number | '';
     eventType: string;
     beatType: string;
+    fieldType: StoryBeatFieldType | '';
     entityId: string;
     chapterId: string;
     isMultiUse: boolean;
@@ -39,6 +44,7 @@ export const EMPTY_ITEM_FORM: ItemFormValues = {
     endDateOrder: '',
     eventType: 'milestone',
     beatType: 'custom',
+    fieldType: '',
     entityId: '',
     chapterId: '',
     isMultiUse: false,
@@ -54,6 +60,7 @@ export function formValuesFromItem(ev: StoryBeat): ItemFormValues {
         endDateOrder: ev.endDateOrder ?? '',
         eventType: ev.eventType,
         beatType: ev.beatType || 'custom',
+        fieldType: ev.fieldType ?? '',
         entityId: ev.entityId || '',
         chapterId: ev.chapterId || '',
         isMultiUse: !!ev.isMultiUse,
@@ -72,6 +79,7 @@ export function formValuesFromPartial(
         endDateOrder: draft.endDateOrder ?? '',
         eventType: draft.eventType ?? 'milestone',
         beatType: draft.beatType ?? 'custom',
+        fieldType: draft.fieldType ?? '',
         entityId: draft.entityId ?? '',
         chapterId: draft.chapterId ?? '',
         isMultiUse: draft.isMultiUse ?? false,
@@ -91,6 +99,7 @@ export function formValuesToPartial(
         endDateOrder: values.endDateOrder === '' ? null : Number(values.endDateOrder),
         eventType: values.eventType,
         beatType: (values.beatType as any) || 'custom',
+        fieldType: values.fieldType || null,
         entityId: values.entityId || null,
         entityType: values.entityId
             ? (entityOptions.find((o) => o.id === values.entityId)?.type ??
@@ -249,6 +258,26 @@ export default function TimelineItemFormFields({
                     />
                 </div>
             )}
+            <div>
+                <label style={labelStyle}>Field Type</label>
+                <select
+                    value={values.fieldType}
+                    onChange={(e) =>
+                        onChange({
+                            fieldType: e.target
+                                .value as ItemFormValues['fieldType'],
+                        })
+                    }
+                    style={inputStyle}
+                >
+                    <option value="">Unassigned</option>
+                    {BEAT_FIELD_TYPE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                            {option.label}
+                        </option>
+                    ))}
+                </select>
+            </div>
             <label
                 style={{
                     ...labelStyle,

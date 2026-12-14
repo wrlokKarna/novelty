@@ -1,4 +1,5 @@
 import type { CompendiumCategory } from '../project/compendium';
+import type { StoryBeatFieldType } from '../project/manuscript';
 
 export type TimeLineChip =
     | CompendiumCategory
@@ -44,6 +45,7 @@ export type TimelineItemDraft = {
     endInStoryDate: string | null;
     endDateOrder: number | null;
     eventType: string;
+    fieldType: StoryBeatFieldType | null;
     entityType: string | null;
     entityId: string | null;
     chapterId: string | null;

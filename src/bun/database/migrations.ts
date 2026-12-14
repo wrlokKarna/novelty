@@ -14,6 +14,7 @@ export const SCHEMA_MIGRATIONS = [
     { table: 'story_beats', name: 'end_date_order', type: 'INTEGER' },
     { table: 'story_beats', name: 'entity_type', type: 'TEXT' },
     { table: 'story_beats', name: 'entity_id', type: 'TEXT' },
+    { table: 'story_beats', name: 'field_type', type: 'TEXT' },
     {
         table: 'story_beats',
         name: 'event_type',
@@ -677,10 +678,46 @@ async function migrateTimelineEventsIntoStoryBeats(sqlite: Database) {
     }
 }
 
+function migrateStoryBeatFieldTypes(sqlite: Database) {
+    try {
+        if (!columnExists(sqlite, 'story_beats', 'field_type')) return;
+
+        // Only backfill until the first story beat has been classified.
+        if (
+            sqlite
+                .query(
+                    'SELECT 1 FROM story_beats WHERE field_type IS NOT NULL LIMIT 1'
+                )
+                .get()
+        ) {
+            return;
+        }
+
+        // Beats linked to a compendium entity inherit that entity's field type.
+        sqlite.exec(`
+            UPDATE story_beats
+            SET field_type = CASE entity_type
+                WHEN 'character' THEN 'characterField'
+                WHEN 'location' THEN 'locationField'
+                WHEN 'organization' THEN 'organizationField'
+                WHEN 'item' THEN 'itemField'
+                WHEN 'lore' THEN 'loreField'
+            END
+            WHERE field_type IS NULL
+              AND entity_type IN (
+                  'character', 'location', 'organization', 'item', 'lore'
+              )
+        `);
+    } catch (err) {
+        console.warn('Failed to backfill story beat field types:', err);
+    }
+}
+
 export default async function runComplexMigrations(sqlite: Database) {
     await migrateTemplateLayouts(sqlite);
     await migrateOutlineScenesToStoryScenes(sqlite);
     await migrateGlobalTemplatesAway(sqlite);
     await migrateSeriesTemplatesToSinglePerCategory(sqlite);
     await migrateTimelineEventsIntoStoryBeats(sqlite);
+    migrateStoryBeatFieldTypes(sqlite);
 }

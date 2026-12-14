@@ -4468,6 +4468,7 @@ function App() {
                         organizations={organizations}
                         items={items}
                         loreEntries={loreEntries}
+                        beats={storyBeats}
                         onUpdate={(field, value) =>
                             handleUpdateCompendiumEntry(
                                 tab.id,

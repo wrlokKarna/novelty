@@ -485,6 +485,7 @@ export default function registerAllTools() {
                 orderIndex: 1,
                 title: title,
                 beatType: (beatType ?? 'custom') as StoryBeatType,
+                fieldType: null,
                 description: description ?? null,
                 inStoryDate: null,
                 dateOrder: 1,
@@ -613,6 +614,17 @@ export default function registerAllTools() {
                     .string()
                     .optional()
                     .describe('Beat type of the story beat'),
+                fieldType: z
+                    .enum([
+                        'characterField',
+                        'locationField',
+                        'organizationField',
+                        'itemField',
+                        'loreField',
+                    ])
+                    .nullable()
+                    .optional()
+                    .describe('Compendium field type the beat is scoped to'),
                 isMultiUse: z
                     .boolean()
                     .optional()
@@ -620,13 +632,22 @@ export default function registerAllTools() {
             }),
         },
 
-        async ({ id, projectId, description, name, beatType, isMultiUse }) => {
+        async ({
+            id,
+            projectId,
+            description,
+            name,
+            beatType,
+            fieldType,
+            isMultiUse,
+        }) => {
             const newStoryBeat: Record<string, unknown> = {};
             if (projectId !== undefined) newStoryBeat.projectId = projectId;
             if (name !== undefined) newStoryBeat.title = name;
             if (description !== undefined) newStoryBeat.description = description;
             if (beatType !== undefined)
                 newStoryBeat.beatType = (beatType ?? 'custom') as StoryBeatType;
+            if (fieldType !== undefined) newStoryBeat.fieldType = fieldType;
             if (isMultiUse !== undefined) newStoryBeat.isMultiUse = isMultiUse;
 
             console.log(`[story beat update with] ${id} and ${name}`);

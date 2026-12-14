@@ -24,6 +24,7 @@ import type {
     StoryScene,
 } from '@/shared/types/project/manuscript';
 import type { PlotArchitectureViewTab } from '@/shared/types/project/templates';
+import { BEAT_FIELD_TYPE_OPTIONS } from '../templates/beatFieldTypes';
 import MentionDescriptionInput, {
     type MentionCategory,
     type MentionEntity,
@@ -643,6 +644,7 @@ export default function PlotArchitectureView(props: Props) {
                     projectId,
                     chapterId: null,
                     beatType: 'custom',
+                    fieldType: null,
                     title: 'New Beat',
                     description: '',
                     orderIndex: props.storyBeats.length,
@@ -679,6 +681,7 @@ export default function PlotArchitectureView(props: Props) {
                     projectId,
                     chapterId: null,
                     beatType: key as StoryBeatType,
+                    fieldType: null,
                     title: formatBeatLabel(key),
                     description: '',
                     orderIndex: props.storyBeats.length,
@@ -2254,6 +2257,31 @@ function BeatsTab({
                     </button>
                 </div>
                 <div className={styles['beat-meta-row']}>
+                    <div className={styles['beat-field']}>
+                        <span className={styles['beat-field-label']}>
+                            Field type
+                        </span>
+                        <select
+                            className={`${styles['beat-order-input']} ${styles['beat-type-select']}`}
+                            value={beat.fieldType ?? ''}
+                            onChange={(e) =>
+                                void run(() =>
+                                    onUpdateBeat(beat.id, {
+                                        fieldType: (e.target.value ||
+                                            null) as StoryBeat['fieldType'],
+                                    })
+                                )
+                            }
+                            title="Compendium field type"
+                        >
+                            <option value="">Unassigned</option>
+                            {BEAT_FIELD_TYPE_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                     <div className={styles['beat-field']}>
                         <span className={styles['beat-field-label']}>
                             Order

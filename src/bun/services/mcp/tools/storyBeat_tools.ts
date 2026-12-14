@@ -37,6 +37,7 @@ mcpServer.registerTool(
       orderIndex: 1,
       title: title,
       beatType: (beatType ?? 'custom') as StoryBeatType,
+      fieldType: null,
       description: description ?? null,
       inStoryDate: null,
       dateOrder: 1,
@@ -167,6 +168,17 @@ mcpServer.registerTool(
         .string()
         .optional()
         .describe('Beat type of the story beat'),
+      fieldType: z
+        .enum([
+          'characterField',
+          'locationField',
+          'organizationField',
+          'itemField',
+          'loreField',
+        ])
+        .nullable()
+        .optional()
+        .describe('Compendium field type the beat is scoped to'),
       isMultiUse: z
         .boolean()
         .optional()
@@ -174,13 +186,22 @@ mcpServer.registerTool(
     }),
   },
 
-  async ({ id, projectId, description, title, beatType, isMultiUse }) => {
+  async ({
+    id,
+    projectId,
+    description,
+    title,
+    beatType,
+    fieldType,
+    isMultiUse,
+  }) => {
     const newStoryBeat: Record<string, unknown> = {};
     if (projectId !== undefined) newStoryBeat.projectId = projectId;
     if (title !== undefined) newStoryBeat.title = title;
     if (description !== undefined) newStoryBeat.description = description;
     if (beatType !== undefined)
       newStoryBeat.beatType = (beatType ?? 'custom') as StoryBeatType;
+    if (fieldType !== undefined) newStoryBeat.fieldType = fieldType;
     if (isMultiUse !== undefined) newStoryBeat.isMultiUse = isMultiUse;
 
     console.log(`[story beat update with] ${id} and ${title}`);

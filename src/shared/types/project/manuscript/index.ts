@@ -66,11 +66,19 @@ export type StoryBeatType =
     | 'final-image'
     | 'custom';
 
+export type StoryBeatFieldType =
+    | 'characterField'
+    | 'locationField'
+    | 'organizationField'
+    | 'itemField'
+    | 'loreField';
+
 export type StoryBeat = {
     id: string;
     projectId: string | null;
     chapterId: string | null;
     beatType: StoryBeatType;
+    fieldType: StoryBeatFieldType | null;
     title: string;
     description: string | null;
     orderIndex: number;

@@ -102,6 +102,7 @@ export default function TimelineItemPanel({
                 endDateOrder: (draft as any).endDateOrder ?? '',
                 eventType: draft.eventType,
                 beatType: (draft as any).beatType || 'custom',
+                fieldType: draft.fieldType ?? '',
                 entityId: draft.entityId || '',
                 chapterId: draft.chapterId || '',
                 isMultiUse: draft.isMultiUse ?? false,
@@ -139,6 +140,10 @@ export default function TimelineItemPanel({
                         : (values.endDateOrder === '' ? null : Number(values.endDateOrder)),
                 eventType: patch.eventType ?? values.eventType,
                 beatType: (patch.beatType as any) ?? (values.beatType as any),
+                fieldType:
+                    patch.fieldType !== undefined
+                        ? patch.fieldType || null
+                        : (draft.fieldType ?? null),
                 entityId:
                     patch.entityId !== undefined
                         ? patch.entityId || null

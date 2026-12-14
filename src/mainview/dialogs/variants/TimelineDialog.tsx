@@ -40,6 +40,7 @@ import type { StoryBeat } from '../../../shared/types/project/manuscript';
 import TimelineItemEditor from '../../components/TimelineItemEditor';
 import TimelineItemPanel from '../../components/TimelineItemPanel';
 import { beatsDb } from '../../services/db';
+import { BEAT_FIELD_TYPE_BY_CATEGORY } from '../../templates/beatFieldTypes';
 import Dialog from '../Dialog';
 import styles from './TimelineDialog.module.css';
 
@@ -312,6 +313,7 @@ export default function TimelineDialog({
                           entityType: data.entityType || null,
                           entityId: data.entityId || null,
                           eventType: data.eventType || 'milestone',
+                          fieldType: data.fieldType ?? null,
                           chapterId: data.chapterId || null,
                           beatType: (data.beatType as any) || 'custom',
                           orderIndex: (data.orderIndex as any) ?? 0,
@@ -765,6 +767,7 @@ function createItemDraft(): TimelineItemDraft {
         endInStoryDate: null,
         endDateOrder: null,
         eventType: 'story_beat',
+        fieldType: null,
         entityType: null,
         entityId: null,
         chapterId: null,
@@ -782,6 +785,7 @@ function draftToPartial(draft: TimelineItemDraft): Partial<StoryBeat> {
         endInStoryDate: (draft as any).endInStoryDate ?? null,
         endDateOrder: (draft as any).endDateOrder ?? null,
         eventType: draft.eventType,
+        fieldType: draft.fieldType,
         entityType: draft.entityType,
         entityId: draft.entityId,
         chapterId: draft.chapterId,
@@ -1576,6 +1580,10 @@ export function NewTimeline({
                             ? (patch as any).endDateOrder
                             : (draft as any).endDateOrder,
                     eventType: patch.eventType ?? draft.eventType,
+                    fieldType:
+                        patch.fieldType !== undefined
+                            ? patch.fieldType
+                            : draft.fieldType,
                     entityType:
                         patch.entityType !== undefined
                             ? patch.entityType
@@ -1619,6 +1627,8 @@ export function NewTimeline({
         } else if (ENTITY_SECTIONS.includes(row.section)) {
             values.entityType = row.section;
             values.entityId = row.id;
+            values.fieldType =
+                BEAT_FIELD_TYPE_BY_CATEGORY[row.section as CompendiumCategory];
         }
 
         const saved = await onSaveItem(values);
@@ -1664,6 +1674,8 @@ export function NewTimeline({
         } else if (ENTITY_SECTIONS.includes(row.section)) {
             values.entityType = row.section;
             values.entityId = row.id;
+            values.fieldType =
+                BEAT_FIELD_TYPE_BY_CATEGORY[row.section as CompendiumCategory];
         }
         openPanel({ kind: 'create', values });
     }
@@ -1987,6 +1999,8 @@ export function NewTimeline({
         } else if (ENTITY_SECTIONS.includes(row.section)) {
             patch.entityType = row.section;
             patch.entityId = row.id;
+            patch.fieldType =
+                BEAT_FIELD_TYPE_BY_CATEGORY[row.section as CompendiumCategory];
         } else if (row.section === 'story beats') {
             patch.eventType = 'story_beat';
             patch.beatType = (item.beatType as any) || 'custom';

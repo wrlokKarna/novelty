@@ -468,6 +468,7 @@ export const storyBeats = sqliteTable('story_beats', {
     projectId: text('project_id').references(() => projects.id),
     chapterId: text('chapter_id').references(() => chapters.id),
     beatType: text('beat_type').notNull().default('custom'),
+    fieldType: text('field_type'),
     title: text('title').notNull(),
     description: text('description'),
     orderIndex: integer('order_index').notNull().default(0),

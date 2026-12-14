@@ -1,5 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { useProject } from '@/mainview/contexts/ProjectContext';
+import {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type KeyboardEvent,
+} from 'react';
 import type { Item, Location } from '../../shared/types';
 import type {
     Character,
@@ -7,11 +12,13 @@ import type {
     LoreEntry,
     Organization,
 } from '../../shared/types/project/compendium';
+import type { StoryBeat } from '../../shared/types/project/manuscript';
 import type {
     EntityTemplate,
     FieldDefinition,
     TemplateLayout,
 } from '../../shared/types/project/templates';
+import { BEAT_FIELD_TYPE_BY_CATEGORY } from '../templates/beatFieldTypes';
 import { isFieldVisible } from '../templates/fieldVisibility';
 import styles from './CompendiumEntryEditor.module.css';
 import TemplateTab from './template/TemplateTab';
@@ -29,6 +36,7 @@ interface CompendiumEntryEditorProps {
     organizations?: Organization[];
     items?: Item[];
     loreEntries?: LoreEntry[];
+    beats?: StoryBeat[];
 }
 
 export default function CompendiumEntryEditor({
@@ -44,6 +52,7 @@ export default function CompendiumEntryEditor({
     organizations,
     items,
     loreEntries,
+    beats,
 }: CompendiumEntryEditorProps) {
     const templateData =
         ((entry as Record<string, unknown>).templateData as Record<
@@ -52,7 +61,11 @@ export default function CompendiumEntryEditor({
         > | null) || {};
     const allFields: FieldDefinition[] = template?.customFields || [];
     const fields = allFields.filter((f) => isFieldVisible(f, templateData));
-    const { beats } = useProject();
+    const fieldTypeForCategory = BEAT_FIELD_TYPE_BY_CATEGORY[category];
+    const visibleBeats = useMemo(
+        () => beats?.filter((beat) => beat.fieldType === fieldTypeForCategory),
+        [beats, fieldTypeForCategory]
+    );
     function handleFieldUpdate(fieldName: string, value: unknown) {
         onUpdate('templateData', { ...templateData, [fieldName]: value });
     }
@@ -60,7 +73,7 @@ export default function CompendiumEntryEditor({
     const [entryLabel, setEntryLabel] = useState(entry.name);
     const TIMELINE_COUNT = 10;
     const [activeDateRadio, setActiveDateRadio] = useState(TIMELINE_COUNT - 1);
-    const buttonRefs = useRef([]);
+    const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
     useEffect(() => {
         setEntryLabel(entry.name);
@@ -72,7 +85,10 @@ export default function CompendiumEntryEditor({
         }
     }, [entryLabel]);
 
-    const handleKeyDown = (e, index) => {
+    const handleKeyDown = (
+        e: KeyboardEvent<HTMLButtonElement>,
+        index: number
+    ) => {
         if (e.key === 'ArrowRight') {
             e.preventDefault();
             const nextIndex = Math.min(index + 1, TIMELINE_COUNT - 1);
@@ -129,7 +145,7 @@ export default function CompendiumEntryEditor({
                             organizations={organizations}
                             items={items}
                             loreEntries={loreEntries}
-                            beats={beats}
+                            beats={visibleBeats ?? []}
                         />
                     </div>
                 </div>
