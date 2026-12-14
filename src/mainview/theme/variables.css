@@ -249,11 +249,11 @@
    6. SHAPE & DENSITY MODIFIERS
    ========================================== */
 [data-shape='sharp'] {
-    --radius-sm: 4px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 16px;
-    --border-radius-large: 16px;
+    --radius-sm: 0px;
+    --radius-md: 0px;
+    --radius-lg: 0px;
+    --radius-xl: 0px;
+    --border-radius-large: 0px;
 }
 
 [data-shape='rounded'] {
@@ -265,11 +265,12 @@
 }
 
 [data-shape='pill'] {
-    --radius-sm: 4px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 16px;
-    --border-radius-large: 16px;
+    --radius-sm: 8px;
+    --radius-sm-md: 14px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
+    --border-radius-large: 32px;
 }
 
 [data-shape] {
