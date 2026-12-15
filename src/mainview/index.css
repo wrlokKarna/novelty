@@ -621,7 +621,8 @@ body {
     border: 1px solid var(--border);
     border-radius: 6px;
     background: transparent;
-    color: var(--text-primary);
+    /*color: var(--text-primary);*/
+    color: var(--text-accent);
     font-family: inherit;
     font-size: 13px;
     cursor: pointer;
@@ -634,7 +635,7 @@ body {
 .panel-empty-action:hover {
     background: var(--accent-subtle);
     border-color: var(--accent-focus);
-    color: var(--accent);
+    /*color: var(--accent);*/
 }
 
 .chapter-title {
