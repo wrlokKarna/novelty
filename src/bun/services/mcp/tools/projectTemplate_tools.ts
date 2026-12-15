@@ -33,7 +33,7 @@ mcpServer.registerTool(
       baseType: compendiumCategoryEnum.describe(
         'The category/base type of the entity'
       ),
-      fieldDefinition: z.array(FieldDefintionSchema).describe("The fields to create the template field definition")
+      fieldDefinition: z.array(FieldDefintionSchema).describe("The field types to create the template field definition")
     }),
   },
 
@@ -60,7 +60,7 @@ mcpServer.registerTool(
       content: [
         {
           type: 'text',
-          text: `Successfully created ${JSON.stringify(result, null, 2)}`,
+          text: `Successfully Created Template Fields"${JSON.stringify(result, null, 2)}".`,
         },
       ],
     };
@@ -72,7 +72,7 @@ mcpServer.registerTool(
   {
     title: 'Update Template fields',
     description:
-      "Updates existing custom template fieldDefinition for a specific Compendium entity base type (character, location, organization, item, or lore) within a project. Requires baseType, the updated fieldDefinition, and either an explicit projectId or the active/current projectId. Use this tool when modifying the schema, field names, data types, or validation rules of reusable entity attributes—not when editing an individual Compendium entry.",
+      "Updates existing custom template fieldDefinition for a specific Compendium entity base type (character, location, organization, item, or lore) within a project. Requires baseType, the updated fieldDefinition, and either an explicit projectId or the active/current projectId. Use this tool when modifying the schema, field names, data types, or validation rules of reusable entity attributes—not when editing an individual Compendium entry. If the template id is unknown, use the list_all_template_fields tool first to retrieve the id.",
     inputSchema: z.object({
       id: z.string().describe("The ID of the template"),
       projectId: z.string().describe('The ID of the project'),
@@ -112,7 +112,7 @@ mcpServer.registerTool(
       content: [
         {
           type: 'text',
-          text: `Successfully updated ${JSON.stringify(result, null, 2)}`,
+          text: `Successfully Updated Template Fields "${JSON.stringify(result, null, 2)}".`,
         },
       ],
     };
@@ -124,7 +124,7 @@ mcpServer.registerTool(
   {
     title: 'Retrieve Template fields',
     description:
-      "Retrieves full details of the custom template fieldDefinition for a specific Compendium entity base type (character, location, organization, item, or lore) within a project. Requires baseType and either an explicit projectId or the active/current projectId. Use this tool when inspecting the schema or available custom attributes for an entity template—not when retrieving an individual Compendium entry.",
+      "Retrieves full details of the custom template fieldDefinition for a specific Compendium entity base type (character, location, organization, item, or lore) within a project. Requires baseType and either an explicit projectId or the active/current projectId. Use this tool when inspecting the schema or available custom attributes for an entity template—not when retrieving an individual Compendium entry. If the template id is unknown, use the list_all_template_fields tool first to retrieve the id.",
     inputSchema: z.object({
       projectId: z.string().describe('The ID of the project'),
       baseType: compendiumCategoryEnum.describe(
@@ -153,7 +153,7 @@ mcpServer.registerTool(
       content: [
         {
           type: 'text',
-          text: `Successfully listed ${JSON.stringify(result, null, 2)}`,
+          text: `Successfully Retreived Template Fields "${JSON.stringify(result, null, 2)}".`,
         },
       ],
     };
@@ -192,7 +192,7 @@ mcpServer.registerTool(
       content: [
         {
           type: 'text',
-          text: `Successfully listed ${JSON.stringify(result, null, 2)}`,
+          text: `Successfully Listed Template Fields "${JSON.stringify(result, null, 2)}".`,
         },
       ],
     };
@@ -204,7 +204,7 @@ mcpServer.registerTool(
   {
     title: 'Delete Template fields',
     description:
-      "Permanently deletes or removes custom template fieldDefinition for a specific Compendium entity base type (character, location, organization, item, or lore) within a project. Requires baseType, the specific field identifier to remove, and either an explicit projectId or the active/current projectId. Use only when explicitly modifying the schema structure of an entity template—not when deleting an individual Compendium entry.",
+      "Permanently deletes or removes custom template fieldDefinition for a specific Compendium entity base type (character, location, organization, item, or lore) within a project. Requires baseType, the specific field identifier to remove, and either an explicit projectId or the active/current projectId. Use only when explicitly modifying the schema structure of an entity template—not when deleting an individual Compendium entry. If the template id is unknown, use the list_all_template_fields tool first to confirm the target before deleting.",
     inputSchema: z.object({
       id: z.string().describe("The ID of the template"),
       projectId: z.string().optional().describe('The ID of the project'),
@@ -226,7 +226,7 @@ mcpServer.registerTool(
         content: [
           {
             type: 'text',
-            text: `Successfully deleted plot thread ${id}, basetype ${baseType}`,
+            text: `Successfully Deleted Template Fields id - ${id}, basetype - ${baseType}.`,
           },
         ],
       };

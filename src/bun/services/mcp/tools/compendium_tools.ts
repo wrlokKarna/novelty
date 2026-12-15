@@ -23,6 +23,11 @@ async function getTemplate(projectId: string, baseType: CompendiumCategory) {
     );
 }
 
+type CompendiumListFields = {
+    id: string,
+    title: string
+}[]
+
 const compendiumCategoryEnum = z.enum([
     'character',
     'location',
@@ -36,7 +41,7 @@ mcpServer.registerTool(
     {
         title: 'Create Compendium',
         description:
-            "Creates a new Compendium entity—such as a character, location, organization, item, or lore entry—within a specific project. Use this tool whenever the user wants to add, generate, or save a new world-building element to their project's Compendium. Requires a valid name,baseType,projectId.",
+            "Creates a new Compendium entity—such as a character, location, organization, item, or lore entry—within a specific project. Use this tool whenever the user wants to add, generate, or save a new world-building element to their project's Compendium. Requires a valid name, baseType, projectId.",
         inputSchema: z.object({
             name: z.string().describe('The primary name of the Compendium'),
             projectId: z.string().describe('The ID of the project'),
@@ -69,7 +74,7 @@ mcpServer.registerTool(
             content: [
                 {
                     type: 'text',
-                    text: `Successfully created ${JSON.stringify(result, null, 2)}".`,
+                    text: `Successfully created Compendium Entity "${JSON.stringify(result, null, 2)}".`,
                 },
             ],
         };
@@ -81,7 +86,7 @@ mcpServer.registerTool(
     {
         title: 'Update Compendium',
         description:
-            'Updates an existing Compendium entity (character, location, organization, item, or lore) within a project. Requires the name,projectId or take current projectId if not provided, entity base type, and id. Use when modifying existing world-building entries. If the entity ID is unknown, use the list compendium tool first to retrieve it.',
+            'Updates an existing Compendium entity (character, location, organization, item, or lore) within a project. Requires the name,projectId or take current projectId if not provided, entity base type, and id. Use when modifying existing world-building entries. If the compendium entity id is unknown, use the list_compendium_entities tool first to retrieve the id.',
         inputSchema: z.object({
             name: z
                 .string()
@@ -128,7 +133,7 @@ mcpServer.registerTool(
             content: [
                 {
                     type: 'text',
-                    text: `Successfully updated ${JSON.stringify(result, null, 2)}.`,
+                    text: `Successfully Updated Compendium Entity "${JSON.stringify(result, null, 2)}".`,
                 },
             ],
         };
@@ -140,7 +145,7 @@ mcpServer.registerTool(
     {
         title: 'Retrive Compendium',
         description:
-            'Retrieves the full details of a specific Compendium entity (character, location, organization, item, or lore) within a project. Requires projectId or take current projectId if not provided, baseType, and either the id or name. Use this when inspecting a single world-building entry.If the entity ID is unknown, use the list compendium entities tool first to retrieve it.',
+            'Retrieves the full details of a specific Compendium entity (character, location, organization, item, or lore) within a project. Requires projectId or take current projectId if not provided, baseType, and either the id or name. Use this when inspecting a single world-building entry. If the compendium entity id is unknown, use the list_compendium_entities tool first to retrieve the id.',
         inputSchema: z.object({
             name: z
                 .string()
@@ -167,13 +172,13 @@ mcpServer.registerTool(
             };
         }
         await stripImageFields([result], projectId, baseType);
-        console.log('Compendium Retreived ', result);
+        console.log('Compendium Retreived Compendium Entity', result);
 
         return {
             content: [
                 {
                     type: 'text',
-                    text: `Successfully listed ${JSON.stringify(result, null, 2)}`,
+                    text: `Successfully Retreived Compendium Entity "${JSON.stringify(result, null, 2)}"`,
                 },
             ],
         };
@@ -198,10 +203,15 @@ mcpServer.registerTool(
             `[calling getCompendium] Project: ${projectId}, Type: ${baseType}`
         );
 
-        const result = await getCompendiumByProjectId(projectId, baseType);
-        await stripImageFields(result, projectId, baseType);
+        const getAllCompendiumDetails = await getCompendiumByProjectId(projectId, baseType);
+        await stripImageFields(getAllCompendiumDetails, projectId, baseType);
 
-        if (!result) {
+        const result: CompendiumListFields = getAllCompendiumDetails ? getAllCompendiumDetails?.map((fields) => ({
+            id: fields.id,
+            title: fields.name,
+        })) : []
+
+        if (!result || result.length === 0) {
             return {
                 content: [
                     {
@@ -216,7 +226,7 @@ mcpServer.registerTool(
             content: [
                 {
                     type: 'text',
-                    text: `Successfully Retreived ${JSON.stringify(result, null, 2)}`,
+                    text: `Successfully Listed Compendium Entities "${JSON.stringify(result, null, 2)}"`,
                 },
             ],
         };
@@ -228,7 +238,7 @@ mcpServer.registerTool(
     {
         title: 'Delete Compendium',
         description:
-            "Permanently deletes a specific Compendium entity (character, location, organization, item, or lore) from a project. Requires projectId, baseType, and either the id or name. Use only when explicitly removing an existing world-building entry—if the ID or exact name is unknown, list the project's entities first to confirm the target before deleting.",
+            "Permanently deletes a specific Compendium entity (character, location, organization, item, or lore) from a project. Requires projectId, baseType, and either the id or name. Use only when explicitly removing an existing world-building entry. If the compendium entity id or exact name is unknown, use the list_compendium_entities tool first to confirm the target before deleting.",
         inputSchema: z.object({
             name: z
                 .string()
@@ -255,7 +265,7 @@ mcpServer.registerTool(
                 content: [
                     {
                         type: 'text',
-                        text: `Successfully Deleted ${baseType}'s "${id}, name ${name}".`,
+                        text: `Successfully Deleted Compendium Entity with id - ${id}, name - ${name}, baseType - ${baseType}.`,
                     },
                 ],
             };

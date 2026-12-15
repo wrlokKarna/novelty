@@ -4,6 +4,11 @@ import * as storybeatDB from '../../../database/tables/storyBeats.js'
 import z from "zod";
 import type { NewStoryBeat, StoryBeatType } from "@/shared/types/project/manuscript";
 
+type StoryBeatListFields = {
+  id: string,
+  title: string
+}[]
+
 mcpServer.registerTool(
   'create_story_beat',
   {
@@ -16,7 +21,7 @@ mcpServer.registerTool(
       beatType: z
         .string()
         .optional()
-        .describe('The beat type can be (opening-image, theme-stated, setup, catalyst, debate, break-into-two, b-story, fun-and-games, midpoint, bad-guys-close-in, all-is-lost, dark-night-of-soul, break-into-three, climax, falling-action, finale, final-image, custom) and consider even if the text of the beat types does not include "-" between texts and can be lowercase or uppercase of the story beat'),
+        .describe('The beat types can be (opening-image, theme-stated, setup, catalyst, debate, break-into-two, b-story, fun-and-games, midpoint, bad-guys-close-in, all-is-lost, dark-night-of-soul, break-into-three, climax, falling-action, finale, final-image, custom) and consider even if the text of the beat types does not include "-" between texts and can be lowercase or uppercase of the story beat'),
       description: z
         .string()
         .optional()
@@ -56,7 +61,7 @@ mcpServer.registerTool(
       content: [
         {
           type: 'text',
-          text: `Successfully created ${JSON.stringify(result, null, 2)}`,
+          text: `Successfully Created Story Beat "${JSON.stringify(result, null, 2)}".`,
         },
       ],
     };
@@ -75,12 +80,17 @@ mcpServer.registerTool(
   },
   async ({ projectId }) => {
     console.log(`[Calling list_story_beats] for Project: ${projectId}`);
-    const result = await storybeatDB.getBeatsByProject(
+    const getAllStoryBeats = await storybeatDB.getBeatsByProject(
       db,
       projectId
     );
 
-    if (!result) {
+    const result: StoryBeatListFields = getAllStoryBeats.map((st) => ({
+      id: st.id,
+      title: st.title
+    }))
+
+    if (!result || result.length === 0) {
       return {
         content: [
           {
@@ -97,7 +107,7 @@ mcpServer.registerTool(
       content: [
         {
           type: 'text',
-          text: `Successfully listed ${JSON.stringify(result, null, 2)}`,
+          text: `Successfully Listed Story Beats "${JSON.stringify(result, null, 2)}".`,
         },
       ],
     };
@@ -109,7 +119,7 @@ mcpServer.registerTool(
   {
     title: 'Retrieve story_beat',
     description:
-      "Retrieves the full details of a specific Story Beat within a project. Requires projectId or take current projectId if not provided and either the story beat's id or title. Use this tool when inspecting a single plot point, scene milestone, or narrative event.If the ID or exact title is unknown, list the project's story beats first.",
+      "Retrieves the full details of a specific Story Beat within a project. Requires projectId or take current projectId if not provided and either the story beat's id or title. Use this tool when inspecting a single plot point, scene milestone, or narrative event. If the story beat id or exact title is unknown, use the list_story_beats tool first to retreive the id.",
     inputSchema: z.object({
       id: z.string().describe('The ID of the story beat'),
       title: z.string().describe('The title of the story beat'),
@@ -139,7 +149,7 @@ mcpServer.registerTool(
       content: [
         {
           type: 'text',
-          text: `Successfully listed ${JSON.stringify(result, null, 2)}`,
+          text: `Successfully Retreived Story Beat "${JSON.stringify(result, null, 2)}".`,
         },
       ],
     };
@@ -150,7 +160,7 @@ mcpServer.registerTool(
   'update_story_beat',
   {
     title: 'Update Story beat',
-    description: "Updates an existing Story Beat within a project. Requires projectId or take current projectId if not provided and either the story beat's id or title. Use this tool when modifying a plot point, scene milestone, or narrative event (such as its beat type, title, or description). If the id or exact title is unknown, use the list story beats tool first to retrieve it.",
+    description: "Updates an existing Story Beat within a project. Requires projectId or take current projectId if not provided and either the story beat's id or title. Use this tool when modifying a plot point, scene milestone, or narrative event (such as its beat type, title, or description). If the story beat id or exact title is unknown, use the list_story_beats tool first to retreive the id.",
     inputSchema: z.object({
       id: z
         .string()
@@ -221,7 +231,7 @@ mcpServer.registerTool(
       content: [
         {
           type: 'text',
-          text: `Successfully updated ${JSON.stringify(result, null, 2)}`,
+          text: `Successfully Updated Story Beat "${JSON.stringify(result, null, 2)}".`,
         },
       ],
     };
@@ -233,7 +243,7 @@ mcpServer.registerTool(
   {
     title: 'Delete Story beat',
     description:
-      "Permanently deletes a specific Story Beat from a project. Requires projectId and either the story beat's id or title. Use only when explicitly removing an existing plot point, scene milestone, or narrative event.If the ID or exact title is unknown, list the project's story beats first to confirm the target before deleting.",
+      "Permanently deletes a specific Story Beat from a project. Requires projectId and either the story beat's id or title. Use only when explicitly removing an existing plot point, scene milestone, or narrative event. If the story beat id or exact title is unknown, use the list_story_beats tool first to confirm the target before deleting.",
     inputSchema: z.object({
       id: z
         .string()
@@ -256,7 +266,7 @@ mcpServer.registerTool(
         content: [
           {
             type: 'text',
-            text: `Successfully deleted story beat ${id}, title ${title}`,
+            text: `Successfully Deleted Story Beat id - ${id}, title - ${title}.`,
           },
         ],
       };

@@ -5,7 +5,7 @@ import z from "zod";
 
 const chapterStatusEnum = z.enum(['outline', 'draft', 'revision', 'done']);
 
-type ChapterToolCallDetails = {
+type ChapterListFields = {
     id: string,
     title: string
 }[]
@@ -61,7 +61,7 @@ mcpServer.registerTool(
             content: [
                 {
                     type: 'text',
-                    text: `Successfully created "${JSON.stringify(result, null, 2)}".`,
+                    text: `Successfully Created Chapter "${JSON.stringify(result, null, 2)}".`,
                 },
             ],
         };
@@ -73,7 +73,7 @@ mcpServer.registerTool(
     {
         title: 'Update Chapter',
         description:
-            "Updates an existing Chapter within a project. Requires projectId or take current projectId if not provided and the chapter's id. Use this tool when modifying a chapter's fields (such as title, summary, status or content). If the chapter id is unknown, use the list chapters tool first to retrieve it.",
+            "Updates an existing Chapter within a project. Requires projectId or take current projectId if not provided and the chapter's id. Use this tool when modifying a chapter's fields (such as title, summary, status or content). If the chapter id is unknown, use the list_chapters tool first to retrieve the id.",
         inputSchema: z.object({
             id: z.string().describe('The id of the chapter'),
             title: z.string().describe('The primary title of the Chapter'),
@@ -128,7 +128,7 @@ mcpServer.registerTool(
             content: [
                 {
                     type: 'text',
-                    text: `Successfully Updated "${JSON.stringify(result, null, 2)}".`,
+                    text: `Successfully Updated Chapter "${JSON.stringify(result, null, 2)}".`,
                 },
             ],
         };
@@ -140,10 +140,10 @@ mcpServer.registerTool(
     {
         title: 'Retreive Chapter',
         description:
-            "Retrieves the full details of a specific Chapter within a project. Requires projectId or take current projectId if not provided, baseType, and either the chapter's id or title. Use this tool when inspecting a single narrative chapter.If the id or exact title is unknown, use the list chapters tool first to retrieve it.",
+            "Retrieves the full details of a specific Chapter within a project. Requires projectId or take current projectId if not provided, baseType, and either the chapter's id or title. Use this tool when inspecting a single narrative chapter. If the id or exact title is unknown, use the list_chapters tool first to retrieve the id.",
         inputSchema: z.object({
             id: z.string().describe('The id of the chapter'),
-            title: z.string().describe('The primary title of the Chapter'),
+            title: z.string().optional().describe('The primary title of the Chapter'),
             projectId: z.string().describe('The Project ID of the Chapter'),
         }),
     },
@@ -172,7 +172,7 @@ mcpServer.registerTool(
             content: [
                 {
                     type: 'text',
-                    text: `Successfully Retreived "${JSON.stringify(result, null, 2)}".`,
+                    text: `Successfully Retreived Chapter "${JSON.stringify(result, null, 2)}".`,
                 },
             ],
         };
@@ -191,13 +191,14 @@ mcpServer.registerTool(
     },
     async ({ projectId }) => {
 
-        const getChapters = await chapterDB.getChaptersByProject(
+        const getAllChapters = await chapterDB.getChaptersByProject(
             db,
             projectId
         );
 
-        const result: ChapterToolCallDetails = getChapters.map((ch) => ({ id: ch.id, title: ch.title }))
-        if (!result) {
+        const result: ChapterListFields = getAllChapters.map((ch) => ({ id: ch.id, title: ch.title }))
+
+        if (!result || result.length === 0) {
             return {
                 content: [
                     {
@@ -214,7 +215,7 @@ mcpServer.registerTool(
             content: [
                 {
                     type: 'text',
-                    text: `Successfully Retreived "${projectId}".`,
+                    text: `Successfully Listed Chapters"${JSON.stringify(result, null, 2)}".`,
                 },
             ],
         };
@@ -226,7 +227,7 @@ mcpServer.registerTool(
     {
         title: 'Delete Chapter',
         description:
-            "Permanently deletes a specific Chapter from a project. Requires projectId or take current projectId if not provided and either the chapter's id or title. Use only when explicitly removing an existing narrative chapter.If the ID or exact title is unknown, list the project's chapters first to confirm the target before deleting.",
+            "Permanently deletes a specific Chapter from a project. Requires projectId or take current projectId if not provided and either the chapter's id or title. Use only when explicitly removing an existing narrative chapter. If the chapter id or exact title is unknown, use the list_chapters tool first to confirm the target before deleting.",
         inputSchema: z.object({
             id: z.string().describe('The id of the chapter'),
             title: z.string().describe('The primary title of the Chapter'),
@@ -248,7 +249,7 @@ mcpServer.registerTool(
                 content: [
                     {
                         type: 'text',
-                        text: `Successfully Deleted chapter with ${id}, title ${title}.`,
+                        text: `Successfully Deleted chapter with id - ${id}, title - ${title}.`,
                     },
                 ],
             };
