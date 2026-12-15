@@ -1,6 +1,6 @@
-import { db } from './client';
 import type { NewProject, Project } from '@/shared/types';
 import type { NewSeries, Series } from '@/shared/types/series';
+import { db } from './client';
 
 export const projectsDb = {
     getCurrent(): Promise<Project | null | undefined> {
@@ -18,7 +18,10 @@ export const projectsDb = {
     create(data: NewProject): Promise<Project> {
         return db()['db:create-project'](data);
     },
-    update(id: string, data: Partial<NewProject>): Promise<Project | undefined> {
+    update(
+        id: string,
+        data: Partial<NewProject>
+    ): Promise<Project | undefined> {
         return db()['db:update-project']({ id, data });
     },
     remove(id: string): Promise<void> {

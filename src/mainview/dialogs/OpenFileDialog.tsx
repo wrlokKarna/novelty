@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IconFile } from '@tabler/icons-react';
 import Dialog from './Dialog';
 import styles from './OpenFileDialog.module.css';

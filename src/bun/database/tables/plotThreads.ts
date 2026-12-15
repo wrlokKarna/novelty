@@ -1,13 +1,12 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { plotThreads, chapterPlotThreads } from '../../../shared/schema';
+import { asc, eq } from 'drizzle-orm';
+import type { SQLiteDB } from '@/shared/types/db';
 import type {
     ChapterPlotThread,
     NewPlotThread,
     PlotThread,
     PlotThreadType,
 } from '@/shared/types/project/manuscript';
-import type { SQLiteDB } from '@/shared/types/db';
+import { chapterPlotThreads, plotThreads } from '../../../shared/schema';
 
 function parseThread(row: typeof plotThreads.$inferSelect): PlotThread {
     return {
@@ -19,7 +18,7 @@ function parseThread(row: typeof plotThreads.$inferSelect): PlotThread {
         color: row.color,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
-        linked_beats: row.linked_beats
+        linked_beats: row.linked_beats,
     };
 }
 
@@ -70,7 +69,8 @@ export async function updateThread(
     if (data.threadType !== undefined) updateData.threadType = data.threadType;
     if (data.color !== undefined) updateData.color = data.color;
     if (data.projectId !== undefined) updateData.projectId = data.projectId;
-    if (data.linked_beats !== undefined) updateData.linked_beats = data.linked_beats;
+    if (data.linked_beats !== undefined)
+        updateData.linked_beats = data.linked_beats;
     await db.update(plotThreads).set(updateData).where(eq(plotThreads.id, id));
     return getThreadById(db, id);
 }

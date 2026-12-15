@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     IconArchive,
     IconArchiveOff,
-    IconTrash,
     IconPencil,
+    IconTrash,
 } from '@tabler/icons-react';
 import type { ChatSession } from '../../shared/types/ai';
 

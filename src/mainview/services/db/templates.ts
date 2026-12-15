@@ -1,12 +1,15 @@
-import { db } from './client';
 import type { CompendiumCategory } from '@/shared/types/project/compendium';
-import type { SeriesTemplate, SeriesTemplateInput } from '@/shared/types/series';
 import type {
     EntityTemplate,
     FieldDefinition,
     ResolvedTemplateInfo,
     TemplateLayout,
 } from '@/shared/types/project/templates';
+import type {
+    SeriesTemplate,
+    SeriesTemplateInput,
+} from '@/shared/types/series';
+import { db } from './client';
 
 type TemplateTarget = {
     projectId: string;
@@ -34,7 +37,10 @@ export const templatesDb = {
     upsertSeries(input: SeriesTemplateInput): Promise<SeriesTemplate> {
         return db()['db:upsert-series-template'](input);
     },
-    removeSeries(seriesId: string, baseType: CompendiumCategory): Promise<void> {
+    removeSeries(
+        seriesId: string,
+        baseType: CompendiumCategory
+    ): Promise<void> {
         return db()['db:delete-series-template']({ seriesId, baseType });
     },
 };

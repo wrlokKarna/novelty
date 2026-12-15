@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
-import { assetsDb } from '../../services/db';
-import styles from './ProjectCard.module.css';
+import { useEffect, useState } from 'react';
 import { IconPencilFilled } from '@tabler/icons-react';
 import type { Project } from '../../../shared/types';
+import { assetsDb } from '../../services/db';
+import styles from './ProjectCard.module.css';
 
 export type CardActionHandlers = {
     onSelect?: (projectId: string) => void;

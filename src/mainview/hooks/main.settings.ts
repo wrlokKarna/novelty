@@ -1,9 +1,9 @@
 import './theme/theme.css';
 import {
-    initTheme,
-    setTheme,
     getStoredTheme,
     getThemeIcon,
+    initTheme,
+    setTheme,
     type AppTheme,
 } from './theme';
 

@@ -1,12 +1,11 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { storyScenes } from '../../../shared/schema';
-import type {
-    StoryScene,
-    NewStoryScene,
-} from '@/shared/types/project/manuscript';
+import { asc, eq } from 'drizzle-orm';
 import type { ChapterStatus } from '@/shared/types';
 import type { SQLiteDB } from '@/shared/types/db';
+import type {
+    NewStoryScene,
+    StoryScene,
+} from '@/shared/types/project/manuscript';
+import { storyScenes } from '../../../shared/schema';
 
 function parseScene(row: typeof storyScenes.$inferSelect): StoryScene {
     return {

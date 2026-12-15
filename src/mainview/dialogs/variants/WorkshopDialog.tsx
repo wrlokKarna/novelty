@@ -1,20 +1,20 @@
-import { useState, useEffect, useRef, useMemo, Fragment } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { IconGridDots, IconLayoutGrid } from '@tabler/icons-react';
+import type { NewProject, Project, ProjectScope } from '../../../shared/types';
+import type { Genre, Tag } from '../../../shared/types/project';
+import type {
+    NewSeries,
+    Series,
+    SeriesArchitecture,
+} from '../../../shared/types/series';
+import ProjectCard from '../../components/cards/ProjectCard';
+import SeriesCard from '../../components/cards/SeriesCard';
+import { groupAndSort } from '../../features/workshop/workshop_utils';
+import { projectsDb, seriesDb, taxonomyDb } from '../../services/db';
 import Dialog from '../Dialog';
 import SubDialog from '../SubDialog';
 import AssetPicker from './AssetPicker';
-import SeriesCard from '../../components/cards/SeriesCard';
-import ProjectCard from '../../components/cards/ProjectCard';
-import { projectsDb, seriesDb, taxonomyDb } from '../../services/db';
 import styles from './WorkshopDialog.module.css';
-import { IconGridDots, IconLayoutGrid } from '@tabler/icons-react';
-import { groupAndSort } from '../../features/workshop/workshop_utils';
-import type { Project, ProjectScope, NewProject } from '../../../shared/types';
-import type { Genre, Tag } from '../../../shared/types/project';
-import type {
-    SeriesArchitecture,
-    Series,
-    NewSeries,
-} from '../../../shared/types/series';
 
 const seriesArchOptions: { value: SeriesArchitecture; label: string }[] = [
     { value: 'duology', label: 'Duology' },

@@ -1,16 +1,16 @@
 import {
-    IconGeneralTab,
-    IconTemplatesTab,
-    IconCoversTab,
-    IconDangerZoneTab,
     IconAboutTab,
     IconAppearanceTab,
     IconAssetsTab,
     IconContextTab,
+    IconCoversTab,
+    IconDangerZoneTab,
+    IconGeneralTab,
     IconProjectsTab,
     IconProvidersTab,
     IconQuotaTab,
     IconStorageTab,
+    IconTemplatesTab,
 } from '../theme/icons';
 
 // ------ <PROJECT_DIALOG_TABS> ----- //

@@ -6326,209 +6326,126 @@ function App() {
                                     mode = 'create',
                                     removedIds = []
                                 ) => {
-                                        const chapter =
-                                            getActiveTab()?.type === 'chapter'
-                                                ? chapters.find(
-                                                      (c) =>
-                                                          c.id === activeTabId
-                                                  )
-                                                : null;
-                                        if (!chapter) return;
+                                    const chapter =
+                                        getActiveTab()?.type === 'chapter'
+                                            ? chapters.find(
+                                                  (c) => c.id === activeTabId
+                                              )
+                                            : null;
+                                    if (!chapter) return;
 
-                                        if (removedIds.length > 0) {
-                                            for (const id of removedIds) {
-                                                const isScene =
-                                                    storyScenes.some(
-                                                        (s: any) => s.id === id
-                                                    );
-                                                if (isScene) {
-                                                    await plotDb.scenes.remove(
-                                                        id
-                                                    );
-                                                } else {
-                                                    await plotDb.sequences.remove(
-                                                        id
-                                                    );
-                                                }
-                                            }
-                                            setStoryScenes((prev: any) =>
-                                                prev.filter(
-                                                    (s: any) =>
-                                                        !removedIds.includes(
-                                                            s.id
-                                                        )
-                                                )
+                                    if (removedIds.length > 0) {
+                                        for (const id of removedIds) {
+                                            const isScene = storyScenes.some(
+                                                (s: any) => s.id === id
                                             );
-                                            setStorySequences((prev) =>
-                                                prev.filter(
-                                                    (s) =>
-                                                        !removedIds.includes(
-                                                            s.id
-                                                        )
-                                                )
-                                            );
-                                        }
-
-                                        if (mode === 'replace') {
-                                            const chapterSceneIds = storyScenes
-                                                .filter(
-                                                    (s: any) =>
-                                                        s.chapterId ===
-                                                        chapter.id
-                                                )
-                                                .map((s: any) => s.id);
-                                            const chapterSeqIds = storySequences
-                                                .filter(
-                                                    (s) =>
-                                                        s.chapterId ===
-                                                        chapter.id
-                                                )
-                                                .map((s) => s.id);
-                                            for (const id of chapterSceneIds) {
+                                            if (isScene) {
                                                 await plotDb.scenes.remove(id);
-                                            }
-                                            for (const id of chapterSeqIds) {
+                                            } else {
                                                 await plotDb.sequences.remove(
                                                     id
                                                 );
                                             }
-                                            setStoryScenes((prev: any) =>
-                                                prev.filter(
-                                                    (s: any) =>
-                                                        !chapterSceneIds.includes(
-                                                            s.id
-                                                        )
-                                                )
-                                            );
-                                            setStorySequences((prev) =>
-                                                prev.filter(
-                                                    (s) =>
-                                                        !chapterSeqIds.includes(
-                                                            s.id
-                                                        )
-                                                )
-                                            );
                                         }
-
-                                        const existingDisplayOrders = [
-                                            ...storyScenes
-                                                .filter(
-                                                    (s: any) =>
-                                                        s.chapterId ===
-                                                            chapter.id &&
-                                                        !s.sequenceId &&
-                                                        !removedIds.includes(
-                                                            s.id
-                                                        )
-                                                )
-                                                .map(
-                                                    (s: any) => s.displayOrder
-                                                ),
-                                            ...storySequences
-                                                .filter(
-                                                    (s) =>
-                                                        s.chapterId ===
-                                                            chapter.id &&
-                                                        !removedIds.includes(
-                                                            s.id
-                                                        )
-                                                )
-                                                .map((s) => s.displayOrder),
-                                        ];
-                                        let nextDisplayOrder =
-                                            existingDisplayOrders.length > 0
-                                                ? Math.max(
-                                                      ...existingDisplayOrders
-                                                  ) + 1
-                                                : 0;
-
-                                        const createdScenes: StoryScene[] = [];
-                                        for (const sceneData of newScenes) {
-                                            const cp = Array.isArray(
-                                                sceneData.charactersPresent
+                                        setStoryScenes((prev: any) =>
+                                            prev.filter(
+                                                (s: any) =>
+                                                    !removedIds.includes(s.id)
                                             )
-                                                ? JSON.stringify(
-                                                      sceneData.charactersPresent
-                                                  )
-                                                : sceneData.charactersPresent ||
-                                                  null;
-                                            const ke = Array.isArray(
-                                                sceneData.keyEvents
+                                        );
+                                        setStorySequences((prev) =>
+                                            prev.filter(
+                                                (s) =>
+                                                    !removedIds.includes(s.id)
                                             )
-                                                ? JSON.stringify(
-                                                      sceneData.keyEvents
-                                                  )
-                                                : sceneData.keyEvents || null;
+                                        );
+                                    }
 
-                                            if (
-                                                mode === 'merge' &&
-                                                sceneData.id
-                                            ) {
-                                                await plotDb.scenes.update({
-                                                    id: sceneData.id,
-                                                    data: {
-                                                        title:
-                                                            sceneData.title ||
-                                                            'New Scene',
-                                                        summary:
-                                                            sceneData.summary ||
-                                                            null,
-                                                        setting:
-                                                            sceneData.setting ||
-                                                            null,
-                                                        charactersPresent: cp,
-                                                        keyEvents: ke,
-                                                        conflict:
-                                                            sceneData.conflict ||
-                                                            null,
-                                                        duration:
-                                                            sceneData.duration ||
-                                                            null,
-                                                    } as any,
-                                                });
-                                                const existing =
-                                                    storyScenes.find(
-                                                        (s: any) =>
-                                                            s.id ===
-                                                            sceneData.id
-                                                    );
-                                                if (existing) {
-                                                    createdScenes.push({
-                                                        ...existing,
-                                                        title:
-                                                            sceneData.title ||
-                                                            existing.title,
-                                                        summary:
-                                                            sceneData.summary ??
-                                                            existing.summary,
-                                                        setting:
-                                                            sceneData.setting ??
-                                                            existing.setting,
-                                                        charactersPresent:
-                                                            cp ??
-                                                            existing.charactersPresent,
-                                                        keyEvents:
-                                                            ke ??
-                                                            existing.keyEvents,
-                                                        conflict:
-                                                            sceneData.conflict ??
-                                                            existing.conflict,
-                                                        duration:
-                                                            sceneData.duration ??
-                                                            existing.duration,
-                                                    });
-                                                }
-                                                continue;
-                                            }
+                                    if (mode === 'replace') {
+                                        const chapterSceneIds = storyScenes
+                                            .filter(
+                                                (s: any) =>
+                                                    s.chapterId === chapter.id
+                                            )
+                                            .map((s: any) => s.id);
+                                        const chapterSeqIds = storySequences
+                                            .filter(
+                                                (s) =>
+                                                    s.chapterId === chapter.id
+                                            )
+                                            .map((s) => s.id);
+                                        for (const id of chapterSceneIds) {
+                                            await plotDb.scenes.remove(id);
+                                        }
+                                        for (const id of chapterSeqIds) {
+                                            await plotDb.sequences.remove(id);
+                                        }
+                                        setStoryScenes((prev: any) =>
+                                            prev.filter(
+                                                (s: any) =>
+                                                    !chapterSceneIds.includes(
+                                                        s.id
+                                                    )
+                                            )
+                                        );
+                                        setStorySequences((prev) =>
+                                            prev.filter(
+                                                (s) =>
+                                                    !chapterSeqIds.includes(
+                                                        s.id
+                                                    )
+                                            )
+                                        );
+                                    }
 
-                                            const scene =
-                                                await plotDb.scenes.create({
-                                                    id: crypto.randomUUID(),
-                                                    projectId:
-                                                        chapter.projectId,
-                                                    chapterId: chapter.id,
-                                                    actId: chapter.actId,
-                                                    sequenceId: null,
+                                    const existingDisplayOrders = [
+                                        ...storyScenes
+                                            .filter(
+                                                (s: any) =>
+                                                    s.chapterId ===
+                                                        chapter.id &&
+                                                    !s.sequenceId &&
+                                                    !removedIds.includes(s.id)
+                                            )
+                                            .map((s: any) => s.displayOrder),
+                                        ...storySequences
+                                            .filter(
+                                                (s) =>
+                                                    s.chapterId ===
+                                                        chapter.id &&
+                                                    !removedIds.includes(s.id)
+                                            )
+                                            .map((s) => s.displayOrder),
+                                    ];
+                                    let nextDisplayOrder =
+                                        existingDisplayOrders.length > 0
+                                            ? Math.max(
+                                                  ...existingDisplayOrders
+                                              ) + 1
+                                            : 0;
+
+                                    const createdScenes: StoryScene[] = [];
+                                    for (const sceneData of newScenes) {
+                                        const cp = Array.isArray(
+                                            sceneData.charactersPresent
+                                        )
+                                            ? JSON.stringify(
+                                                  sceneData.charactersPresent
+                                              )
+                                            : sceneData.charactersPresent ||
+                                              null;
+                                        const ke = Array.isArray(
+                                            sceneData.keyEvents
+                                        )
+                                            ? JSON.stringify(
+                                                  sceneData.keyEvents
+                                              )
+                                            : sceneData.keyEvents || null;
+
+                                        if (mode === 'merge' && sceneData.id) {
+                                            await plotDb.scenes.update({
+                                                id: sceneData.id,
+                                                data: {
                                                     title:
                                                         sceneData.title ||
                                                         'New Scene',
@@ -6546,127 +6463,167 @@ function App() {
                                                     duration:
                                                         sceneData.duration ||
                                                         null,
-                                                    status: 'outline',
-                                                    orderIndex:
-                                                        createdScenes.length,
-                                                    displayOrder:
-                                                        nextDisplayOrder++,
-                                                } as any);
-                                            if (scene)
-                                                createdScenes.push(scene);
+                                                } as any,
+                                            });
+                                            const existing = storyScenes.find(
+                                                (s: any) =>
+                                                    s.id === sceneData.id
+                                            );
+                                            if (existing) {
+                                                createdScenes.push({
+                                                    ...existing,
+                                                    title:
+                                                        sceneData.title ||
+                                                        existing.title,
+                                                    summary:
+                                                        sceneData.summary ??
+                                                        existing.summary,
+                                                    setting:
+                                                        sceneData.setting ??
+                                                        existing.setting,
+                                                    charactersPresent:
+                                                        cp ??
+                                                        existing.charactersPresent,
+                                                    keyEvents:
+                                                        ke ??
+                                                        existing.keyEvents,
+                                                    conflict:
+                                                        sceneData.conflict ??
+                                                        existing.conflict,
+                                                    duration:
+                                                        sceneData.duration ??
+                                                        existing.duration,
+                                                });
+                                            }
+                                            continue;
                                         }
 
-                                        const createdSequences: StorySequence[] =
-                                            [];
-                                        for (const seqData of newSequences) {
-                                            if (
-                                                mode === 'merge' &&
-                                                seqData.id
-                                            ) {
-                                                await plotDb.sequences.update({
-                                                    id: seqData.id,
-                                                    data: {
-                                                        title:
-                                                            seqData.title ||
-                                                            'New Sequence',
-                                                        summary:
-                                                            seqData.summary ||
-                                                            null,
-                                                    } as any,
-                                                });
-                                                const existing =
-                                                    storySequences.find(
-                                                        (s) =>
-                                                            s.id === seqData.id
-                                                    );
-                                                if (existing) {
-                                                    createdSequences.push({
-                                                        ...existing,
-                                                        title:
-                                                            seqData.title ||
-                                                            existing.title,
-                                                        summary:
-                                                            seqData.summary ??
-                                                            existing.summary,
-                                                    });
-                                                }
-                                                continue;
-                                            }
+                                        const scene =
+                                            await plotDb.scenes.create({
+                                                id: crypto.randomUUID(),
+                                                projectId: chapter.projectId,
+                                                chapterId: chapter.id,
+                                                actId: chapter.actId,
+                                                sequenceId: null,
+                                                title:
+                                                    sceneData.title ||
+                                                    'New Scene',
+                                                summary:
+                                                    sceneData.summary || null,
+                                                setting:
+                                                    sceneData.setting || null,
+                                                charactersPresent: cp,
+                                                keyEvents: ke,
+                                                conflict:
+                                                    sceneData.conflict || null,
+                                                duration:
+                                                    sceneData.duration || null,
+                                                status: 'outline',
+                                                orderIndex:
+                                                    createdScenes.length,
+                                                displayOrder:
+                                                    nextDisplayOrder++,
+                                            } as any);
+                                        if (scene) createdScenes.push(scene);
+                                    }
 
-                                            const seq =
-                                                await plotDb.sequences.create({
-                                                    id: crypto.randomUUID(),
-                                                    projectId:
-                                                        chapter.projectId,
-                                                    chapterId: chapter.id,
-                                                    actId: chapter.actId,
+                                    const createdSequences: StorySequence[] =
+                                        [];
+                                    for (const seqData of newSequences) {
+                                        if (mode === 'merge' && seqData.id) {
+                                            await plotDb.sequences.update({
+                                                id: seqData.id,
+                                                data: {
                                                     title:
                                                         seqData.title ||
                                                         'New Sequence',
                                                     summary:
                                                         seqData.summary || null,
-                                                    status: 'outline',
-                                                    orderIndex:
-                                                        createdSequences.length,
-                                                    displayOrder:
-                                                        nextDisplayOrder++,
-                                                } as any);
-                                            if (seq) {
-                                                createdSequences.push(seq);
-                                                const sceneIndices =
-                                                    seqData.sceneIndices || [];
-                                                for (
-                                                    let i = 0;
-                                                    i < sceneIndices.length;
-                                                    i++
-                                                ) {
-                                                    const sceneIdx =
-                                                        sceneIndices[i];
-                                                    if (
-                                                        createdScenes[sceneIdx]
-                                                    ) {
-                                                        await plotDb.scenes.update(
-                                                            {
-                                                                id: createdScenes[
-                                                                    sceneIdx
-                                                                ].id,
-                                                                data: {
-                                                                    sequenceId:
-                                                                        seq.id,
-                                                                    orderIndex:
-                                                                        i,
-                                                                } as any,
-                                                            }
-                                                        );
-                                                        createdScenes[
+                                                } as any,
+                                            });
+                                            const existing =
+                                                storySequences.find(
+                                                    (s) => s.id === seqData.id
+                                                );
+                                            if (existing) {
+                                                createdSequences.push({
+                                                    ...existing,
+                                                    title:
+                                                        seqData.title ||
+                                                        existing.title,
+                                                    summary:
+                                                        seqData.summary ??
+                                                        existing.summary,
+                                                });
+                                            }
+                                            continue;
+                                        }
+
+                                        const seq =
+                                            await plotDb.sequences.create({
+                                                id: crypto.randomUUID(),
+                                                projectId: chapter.projectId,
+                                                chapterId: chapter.id,
+                                                actId: chapter.actId,
+                                                title:
+                                                    seqData.title ||
+                                                    'New Sequence',
+                                                summary:
+                                                    seqData.summary || null,
+                                                status: 'outline',
+                                                orderIndex:
+                                                    createdSequences.length,
+                                                displayOrder:
+                                                    nextDisplayOrder++,
+                                            } as any);
+                                        if (seq) {
+                                            createdSequences.push(seq);
+                                            const sceneIndices =
+                                                seqData.sceneIndices || [];
+                                            for (
+                                                let i = 0;
+                                                i < sceneIndices.length;
+                                                i++
+                                            ) {
+                                                const sceneIdx =
+                                                    sceneIndices[i];
+                                                if (createdScenes[sceneIdx]) {
+                                                    await plotDb.scenes.update({
+                                                        id: createdScenes[
                                                             sceneIdx
-                                                        ] = {
-                                                            ...createdScenes[
-                                                                sceneIdx
-                                                            ],
+                                                        ].id,
+                                                        data: {
                                                             sequenceId: seq.id,
                                                             orderIndex: i,
-                                                        };
-                                                    }
+                                                        } as any,
+                                                    });
+                                                    createdScenes[sceneIdx] = {
+                                                        ...createdScenes[
+                                                            sceneIdx
+                                                        ],
+                                                        sequenceId: seq.id,
+                                                        orderIndex: i,
+                                                    };
                                                 }
                                             }
                                         }
+                                    }
 
-                                        if (mode === 'replace') {
-                                            setStoryScenes(createdScenes);
-                                            setStorySequences(createdSequences);
-                                        } else {
-                                            setStoryScenes((prev: any) => [
-                                                ...prev,
-                                                ...createdScenes,
-                                            ]);
-                                            setStorySequences((prev) => [
-                                                ...prev,
-                                                ...createdSequences,
-                                            ]);
-                                        }
-                                    }}
-                                />
+                                    if (mode === 'replace') {
+                                        setStoryScenes(createdScenes);
+                                        setStorySequences(createdSequences);
+                                    } else {
+                                        setStoryScenes((prev: any) => [
+                                            ...prev,
+                                            ...createdScenes,
+                                        ]);
+                                        setStorySequences((prev) => [
+                                            ...prev,
+                                            ...createdSequences,
+                                        ]);
+                                    }
+                                }}
+                            />
                         </div>
                     </aside>
                 </RightPanel>

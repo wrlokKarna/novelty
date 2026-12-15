@@ -1,5 +1,5 @@
-import { db } from './client';
 import type { Inspiration, NewInspiration } from '@/shared/types/project';
+import { db } from './client';
 
 type InspirationPatch = Partial<
     Omit<Inspiration, 'id' | 'createdAt' | 'updatedAt'>

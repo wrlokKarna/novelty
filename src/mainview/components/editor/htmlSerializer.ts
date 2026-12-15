@@ -1,8 +1,4 @@
-import {
-    createSlateEditor,
-    type TSlateEditor,
-    type Value,
-} from 'platejs';
+import { createSlateEditor, type TSlateEditor, type Value } from 'platejs';
 import { serializeHtml } from 'platejs/static';
 import { editorPlugins } from './plugins';
 

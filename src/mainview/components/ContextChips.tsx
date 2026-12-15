@@ -1,12 +1,12 @@
 import {
-    IconX,
-    IconFiles,
-    IconUsers,
-    IconMapPin2,
-    IconBuildings,
-    IconSwords,
     IconBook,
+    IconBuildings,
+    IconFiles,
+    IconMapPin2,
     IconPaperclip,
+    IconSwords,
+    IconUsers,
+    IconX,
 } from '@tabler/icons-react';
 import type { MentionTarget } from '../../shared/types/ai/chat';
 

@@ -1,35 +1,9 @@
 import {
-    useState,
     useEffect,
     useRef,
+    useState,
     type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { templatesDb } from '../../services/db';
-import { TREE_PRESETS, normalizeTreeFields } from '../../templates/tree';
-import {
-    getSeriesInheritedNames,
-    fullMerge,
-    emptyLayout,
-    WIDTH_BY_TYPE,
-    ROW_SPAN_BY_TYPE,
-    clampSpan,
-    clampRowSpan,
-} from '../../templates/mergeFields';
-import {
-    autoArrangeLayout,
-    applyDrop,
-    compactLayout,
-    withBandPositions,
-    type DropTarget,
-    type PlacedField,
-} from '../../templates/autoArrange';
-
-import { DEFAULT_TEMPLATE_COLUMNS, LAYOUT_VERSION } from '../../types/index';
-import { FieldLayoutGrid } from './layout/FieldLayoutGrid';
-import { LayoutMatrix } from './layout/LayoutMatrix';
-import { LayoutToolbar } from './layout/LayoutToolbar';
-import TemplateField from './TemplateField';
-import styles from './TemplateManagerTab.module.css';
 import type { CompendiumCategory } from '../../../shared/types/project/compendium';
 import type {
     FieldDefinition,
@@ -37,6 +11,31 @@ import type {
     TemplateSpan,
 } from '../../../shared/types/project/templates';
 import type { SeriesTemplate } from '../../../shared/types/series';
+import { templatesDb } from '../../services/db';
+import {
+    applyDrop,
+    autoArrangeLayout,
+    compactLayout,
+    withBandPositions,
+    type DropTarget,
+    type PlacedField,
+} from '../../templates/autoArrange';
+import {
+    clampRowSpan,
+    clampSpan,
+    emptyLayout,
+    fullMerge,
+    getSeriesInheritedNames,
+    ROW_SPAN_BY_TYPE,
+    WIDTH_BY_TYPE,
+} from '../../templates/mergeFields';
+import { normalizeTreeFields, TREE_PRESETS } from '../../templates/tree';
+import { DEFAULT_TEMPLATE_COLUMNS, LAYOUT_VERSION } from '../../types/index';
+import { FieldLayoutGrid } from './layout/FieldLayoutGrid';
+import { LayoutMatrix } from './layout/LayoutMatrix';
+import { LayoutToolbar } from './layout/LayoutToolbar';
+import TemplateField from './TemplateField';
+import styles from './TemplateManagerTab.module.css';
 
 interface TemplateManagerTabProps {
     projectId: string;

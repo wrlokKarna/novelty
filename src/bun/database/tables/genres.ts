@@ -1,8 +1,7 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { genres } from '../../../shared/schema';
-import type { Genre } from '@/shared/types/project';
+import { asc, eq } from 'drizzle-orm';
 import type { SQLiteDB } from '@/shared/types/db';
+import type { Genre } from '@/shared/types/project';
+import { genres } from '../../../shared/schema';
 
 export async function getAllGenres(db: SQLiteDB): Promise<Genre[]> {
     const rows = await db.select().from(genres).orderBy(asc(genres.name));

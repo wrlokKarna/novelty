@@ -1,8 +1,12 @@
-import { eq, and } from 'drizzle-orm';
-
-import { entityTemplates } from '../../../shared/schema';
-import { DEFAULT_TEMPLATE_COLUMNS } from '../../../mainview/types';
-import { normalizeTreeFields } from '../../../mainview/templates/tree';
+import { and, eq } from 'drizzle-orm';
+import type { SQLiteDB } from '@/shared/types/db';
+import type { CompendiumCategory } from '@/shared/types/project/compendium';
+import type {
+    EntityTemplate,
+    FieldDefinition,
+    ResolvedTemplateInfo,
+    TemplateLayout,
+} from '@/shared/types/project/templates';
 // Shared so the server's resolved order and the editor's merged order can never
 // disagree - both call sites use these exact helpers.
 import {
@@ -12,15 +16,10 @@ import {
     normalizeLayout,
     orderByLayout,
 } from '../../../mainview/templates/mergeFields';
+import { normalizeTreeFields } from '../../../mainview/templates/tree';
+import { DEFAULT_TEMPLATE_COLUMNS } from '../../../mainview/types';
+import { entityTemplates } from '../../../shared/schema';
 import { getSeriesTemplateForProject } from './seriesTemplates';
-import type { CompendiumCategory } from '@/shared/types/project/compendium';
-import type {
-    EntityTemplate,
-    FieldDefinition,
-    ResolvedTemplateInfo,
-    TemplateLayout,
-} from '@/shared/types/project/templates';
-import type { SQLiteDB } from '@/shared/types/db';
 
 export type NewEntityTemplate = Omit<EntityTemplate, 'createdAt' | 'updatedAt'>;
 

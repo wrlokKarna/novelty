@@ -1,6 +1,6 @@
-import { IconX, IconFileText, IconNotes } from '@tabler/icons-react';
-import type { FileTab } from '../../shared/types/project/templates';
+import { IconFileText, IconNotes, IconX } from '@tabler/icons-react';
 import { useTabScroll } from '@/mainview/components/UseTabScroll';
+import type { FileTab } from '../../shared/types/project/templates';
 
 interface FileTabsProps {
     tabs: FileTab[];

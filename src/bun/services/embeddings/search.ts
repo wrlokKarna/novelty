@@ -1,5 +1,5 @@
 import type { EmbeddingSettings } from '../../../shared/types/project/settings';
-import { sqliteVecAvailable, rawSqlite } from '../../electrobun/db';
+import { rawSqlite, sqliteVecAvailable } from '../../electrobun/db';
 import { createEmbeddingProvider } from './provider';
 
 export interface SearchOptions {

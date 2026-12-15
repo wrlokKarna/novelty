@@ -1,6 +1,5 @@
+import { existsSync, mkdirSync } from 'fs';
 import type { Database } from 'bun:sqlite';
-import { mkdirSync, existsSync } from 'fs';
-
 import type { TemplateFieldRecord } from '../../shared/types';
 
 export function ensureDirectory(path: string): void {

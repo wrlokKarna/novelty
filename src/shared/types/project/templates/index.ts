@@ -133,4 +133,3 @@ export type FileTab = {
     category?: CompendiumCategory;
     plotView?: PlotArchitectureViewTab;
 };
-

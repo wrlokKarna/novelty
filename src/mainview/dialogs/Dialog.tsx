@@ -13,12 +13,12 @@ import {
     IconMinimize,
     IconSearch,
 } from '@tabler/icons-react';
-import styles from './Dialog.module.css';
+import AppIcon from '../components/AppIcon';
 import {
     DialogSidebarContext,
     type SidebarMode,
 } from '../components/DialogSidebarContext';
-import AppIcon from '../components/AppIcon';
+import styles from './Dialog.module.css';
 
 export interface DialogSearch {
     value: string;

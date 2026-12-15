@@ -1,5 +1,6 @@
 import type { ElectrobunConfig } from 'electrobun';
 import pkg from './package.json' with { type: 'json' };
+
 /*
 import { resolve } from "path";
 import { mkdirSync, copyFileSync, existsSync, cpSync } from "fs";

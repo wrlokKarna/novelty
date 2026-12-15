@@ -1,16 +1,6 @@
+import { existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
-import { mkdirSync, existsSync } from 'fs';
-import { eq, asc, desc, or } from 'drizzle-orm';
-
-import {
-    projects,
-    projectGenres,
-    projectTags,
-    projectThemes,
-    genres,
-    tags,
-    themes,
-} from '../../../shared/schema';
+import { asc, desc, eq, or } from 'drizzle-orm';
 //import { getAllSettings, setSetting } from './../../services/settings/settings';
 import type {
     NewProject,
@@ -23,12 +13,21 @@ import type {
     TargetAgeGroup,
     WorkType,
 } from '@/shared/types';
-import type { SeriesArchitecture } from '@/shared/types/series';
 import type { SQLiteDB } from '@/shared/types/db';
 import type {
     ProjectSettings,
     Settings,
 } from '@/shared/types/project/settings';
+import type { SeriesArchitecture } from '@/shared/types/series';
+import {
+    genres,
+    projectGenres,
+    projects,
+    projectTags,
+    projectThemes,
+    tags,
+    themes,
+} from '../../../shared/schema';
 
 function safeParse(val: string | null) {
     if (!val || val === 'null') return [];

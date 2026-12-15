@@ -1,8 +1,8 @@
-import { BrowserView } from 'electrobun';
 import {
     CallToolResultSchema,
     ListToolsResultSchema,
 } from '@modelcontextprotocol/sdk/types.js';
+import { BrowserView } from 'electrobun';
 import { mcpServer } from '../services/mcp/server';
 
 //import { mcpServer } from './mcp/Server';

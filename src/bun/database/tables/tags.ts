@@ -1,8 +1,7 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { tags } from '../../../shared/schema';
-import type { Tag } from '@/shared/types/project';
+import { asc, eq } from 'drizzle-orm';
 import type { SQLiteDB } from '@/shared/types/db';
+import type { Tag } from '@/shared/types/project';
+import { tags } from '../../../shared/schema';
 
 export async function getAllTags(db: SQLiteDB): Promise<Tag[]> {
     const rows = await db.select().from(tags).orderBy(asc(tags.name));

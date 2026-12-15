@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { sessionsDb } from '@/mainview/services/db';
 import type { ChatSession, NewChatSession } from '../../shared/types/ai';
 
@@ -63,53 +63,41 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
         [projectId]
     );
 
-    const archiveSession = useCallback(
-        async (id: string) => {
-            await sessionsDb.update(id, {
-                isArchived: true,
-            } as Partial<NewChatSession>);
-            setSessions((prev) =>
-                prev.map((s) => (s.id === id ? { ...s, isArchived: true } : s))
-            );
-        },
-        []
-    );
+    const archiveSession = useCallback(async (id: string) => {
+        await sessionsDb.update(id, {
+            isArchived: true,
+        } as Partial<NewChatSession>);
+        setSessions((prev) =>
+            prev.map((s) => (s.id === id ? { ...s, isArchived: true } : s))
+        );
+    }, []);
 
-    const unarchiveSession = useCallback(
-        async (id: string) => {
-            await sessionsDb.update(id, {
-                isArchived: false,
-            } as Partial<NewChatSession>);
-            setSessions((prev) =>
-                prev.map((s) => (s.id === id ? { ...s, isArchived: false } : s))
-            );
-        },
-        []
-    );
+    const unarchiveSession = useCallback(async (id: string) => {
+        await sessionsDb.update(id, {
+            isArchived: false,
+        } as Partial<NewChatSession>);
+        setSessions((prev) =>
+            prev.map((s) => (s.id === id ? { ...s, isArchived: false } : s))
+        );
+    }, []);
 
-    const renameSession = useCallback(
-        async (id: string, title: string) => {
-            await sessionsDb.update(id, {
-                title,
-                isManuallyNamed: true,
-            } as Partial<NewChatSession>);
-            setSessions((prev) =>
-                prev.map((s) =>
-                    s.id === id ? { ...s, title, isManuallyNamed: true } : s
-                )
-            );
-        },
-        []
-    );
+    const renameSession = useCallback(async (id: string, title: string) => {
+        await sessionsDb.update(id, {
+            title,
+            isManuallyNamed: true,
+        } as Partial<NewChatSession>);
+        setSessions((prev) =>
+            prev.map((s) =>
+                s.id === id ? { ...s, title, isManuallyNamed: true } : s
+            )
+        );
+    }, []);
 
-    const deleteSession = useCallback(
-        async (id: string) => {
-            await sessionsDb.remove(id);
-            setSessions((prev) => prev.filter((s) => s.id !== id));
-            setActiveSessionId((prev) => (prev === id ? null : prev));
-        },
-        []
-    );
+    const deleteSession = useCallback(async (id: string) => {
+        await sessionsDb.remove(id);
+        setSessions((prev) => prev.filter((s) => s.id !== id));
+        setActiveSessionId((prev) => (prev === id ? null : prev));
+    }, []);
 
     return {
         sessions,

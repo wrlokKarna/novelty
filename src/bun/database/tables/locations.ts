@@ -1,8 +1,7 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { locations } from '../../../shared/schema';
+import { asc, eq } from 'drizzle-orm';
 import type { Location, NewLocation } from '@/shared/types';
 import type { SQLiteDB } from '@/shared/types/db';
+import { locations } from '../../../shared/schema';
 
 function parseLocation(row: Record<string, unknown>): Location {
     return {

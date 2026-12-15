@@ -28,15 +28,29 @@ export function useChapters(projectId: string | null | undefined) {
 
     const create = useCallback(async (data: NewChapter) => {
         const created = await chaptersDb.create(data);
-        setChapters((prev) => [...prev, created].sort((a, b) => a.orderIndex - b.orderIndex));
+        setChapters((prev) =>
+            [...prev, created].sort((a, b) => a.orderIndex - b.orderIndex)
+        );
         return created;
     }, []);
 
-    const update = useCallback(async (id: string, data: Partial<Omit<Chapter, 'id' | 'createdAt' | 'updatedAt'>>) => {
-        const updated = await chaptersDb.update(id, data);
-        setChapters((prev) => prev.map((c) => (c.id === id ? { ...c, ...data, ...(updated ?? {}) } as Chapter : c)));
-        return updated;
-    }, []);
+    const update = useCallback(
+        async (
+            id: string,
+            data: Partial<Omit<Chapter, 'id' | 'createdAt' | 'updatedAt'>>
+        ) => {
+            const updated = await chaptersDb.update(id, data);
+            setChapters((prev) =>
+                prev.map((c) =>
+                    c.id === id
+                        ? ({ ...c, ...data, ...(updated ?? {}) } as Chapter)
+                        : c
+                )
+            );
+            return updated;
+        },
+        []
+    );
 
     const remove = useCallback(async (id: string) => {
         await chaptersDb.remove(id);

@@ -24,9 +24,9 @@ async function getTemplate(projectId: string, baseType: CompendiumCategory) {
 }
 
 type CompendiumListFields = {
-    id: string,
-    title: string
-}[]
+    id: string;
+    title: string;
+}[];
 
 const compendiumCategoryEnum = z.enum([
     'character',
@@ -203,13 +203,18 @@ mcpServer.registerTool(
             `[calling getCompendium] Project: ${projectId}, Type: ${baseType}`
         );
 
-        const getAllCompendiumDetails = await getCompendiumByProjectId(projectId, baseType);
+        const getAllCompendiumDetails = await getCompendiumByProjectId(
+            projectId,
+            baseType
+        );
         await stripImageFields(getAllCompendiumDetails, projectId, baseType);
 
-        const result: CompendiumListFields = getAllCompendiumDetails ? getAllCompendiumDetails?.map((fields) => ({
-            id: fields.id,
-            title: fields.name,
-        })) : []
+        const result: CompendiumListFields = getAllCompendiumDetails
+            ? getAllCompendiumDetails?.map((fields) => ({
+                  id: fields.id,
+                  title: fields.name,
+              }))
+            : [];
 
         if (!result || result.length === 0) {
             return {
@@ -238,7 +243,7 @@ mcpServer.registerTool(
     {
         title: 'Delete Compendium',
         description:
-            "Permanently deletes a specific Compendium entity (character, location, organization, item, or lore) from a project. Requires projectId, baseType, and either the id or name. Use only when explicitly removing an existing world-building entry. If the compendium entity id or exact name is unknown, use the list_compendium_entities tool first to confirm the target before deleting.",
+            'Permanently deletes a specific Compendium entity (character, location, organization, item, or lore) from a project. Requires projectId, baseType, and either the id or name. Use only when explicitly removing an existing world-building entry. If the compendium entity id or exact name is unknown, use the list_compendium_entities tool first to confirm the target before deleting.',
         inputSchema: z.object({
             name: z
                 .string()

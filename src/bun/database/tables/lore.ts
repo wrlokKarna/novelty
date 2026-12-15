@@ -1,11 +1,10 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { loreEntries } from '../../../shared/schema';
+import { asc, eq } from 'drizzle-orm';
+import type { SQLiteDB } from '@/shared/types/db';
 import type {
     LoreEntry,
     NewLoreEntry,
 } from '@/shared/types/project/compendium';
-import type { SQLiteDB } from '@/shared/types/db';
+import { loreEntries } from '../../../shared/schema';
 
 export async function getLoreEntriesByProject(
     db: SQLiteDB,

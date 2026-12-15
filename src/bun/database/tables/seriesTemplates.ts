@@ -1,15 +1,14 @@
-import { eq, and } from 'drizzle-orm';
-
-import { projects, seriesTemplates } from '../../../shared/schema';
-import { normalizeTreeFields } from '../../../mainview/templates/tree';
-import { normalizeLayout } from '../../../mainview/templates/mergeFields';
-import type { SeriesTemplate } from '@/shared/types/series';
+import { and, eq } from 'drizzle-orm';
+import type { SQLiteDB } from '@/shared/types/db';
 import type { CompendiumCategory } from '@/shared/types/project/compendium';
 import type {
     FieldDefinition,
     TemplateLayout,
 } from '@/shared/types/project/templates';
-import type { SQLiteDB } from '@/shared/types/db';
+import type { SeriesTemplate } from '@/shared/types/series';
+import { normalizeLayout } from '../../../mainview/templates/mergeFields';
+import { normalizeTreeFields } from '../../../mainview/templates/tree';
+import { projects, seriesTemplates } from '../../../shared/schema';
 
 function parseLayout(raw: unknown): TemplateLayout | null {
     if (!raw || typeof raw !== 'string') return null;

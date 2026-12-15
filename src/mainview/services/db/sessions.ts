@@ -1,10 +1,10 @@
-import { db } from './client';
 import type {
     ChatMessage,
     ChatSession,
     NewChatMessage,
     NewChatSession,
 } from '@/shared/types/ai';
+import { db } from './client';
 
 type SessionPatch = Partial<NewChatSession>;
 type SessionUpdateArg = string | { id: string; data: SessionPatch };
@@ -36,9 +36,7 @@ export const sessionsDb = {
         idOrPayload: SessionUpdateArg,
         data?: SessionPatch
     ): Promise<ChatSession | undefined> {
-        return db()['db:update-session'](
-            updateArgs(idOrPayload, data) as any
-        );
+        return db()['db:update-session'](updateArgs(idOrPayload, data) as any);
     },
     remove(id: string): Promise<void> {
         return db()['db:delete-session'](id);
@@ -56,8 +54,6 @@ export const messagesDb = {
         idOrPayload: MessageUpdateArg,
         data?: MessagePatch
     ): Promise<ChatMessage | undefined> {
-        return db()['db:update-message'](
-            updateArgs(idOrPayload, data) as any
-        );
+        return db()['db:update-message'](updateArgs(idOrPayload, data) as any);
     },
 };

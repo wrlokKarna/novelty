@@ -1,10 +1,10 @@
 import './theme/theme.css';
 import {
-    initTheme,
-    toggleTheme,
+    getResolvedTheme,
     getStoredTheme,
     getThemeIcon,
-    getResolvedTheme,
+    initTheme,
+    toggleTheme,
 } from './theme';
 
 initTheme();

@@ -1,11 +1,14 @@
-import { db } from './client';
 import type {
     NewStoryAct,
     NewStorySequence,
     StoryAct,
     StorySequence,
 } from '@/shared/types';
-import type { NewStoryScene, StoryScene } from '@/shared/types/project/manuscript';
+import type {
+    NewStoryScene,
+    StoryScene,
+} from '@/shared/types/project/manuscript';
+import { db } from './client';
 
 type UpdateArg<T> = string | { id: string; data: Partial<T> };
 

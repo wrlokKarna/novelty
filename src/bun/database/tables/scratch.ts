@@ -1,8 +1,7 @@
 import { eq } from 'drizzle-orm';
-
-import { scratchNotes } from '../../../shared/schema';
-import type { ScratchNote } from '@/shared/types/project';
 import type { SQLiteDB } from '@/shared/types/db';
+import type { ScratchNote } from '@/shared/types/project';
+import { scratchNotes } from '../../../shared/schema';
 
 export async function getScratchNote(
     db: SQLiteDB,

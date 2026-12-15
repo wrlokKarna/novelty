@@ -1,8 +1,7 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { items } from '../../../shared/schema';
+import { asc, eq } from 'drizzle-orm';
 import type { Item, NewItem } from '@/shared/types';
 import type { SQLiteDB } from '@/shared/types/db';
+import { items } from '../../../shared/schema';
 
 function parseItem(row: Record<string, unknown>): Item {
     return {

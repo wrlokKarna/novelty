@@ -1,8 +1,8 @@
 import type {
     FieldDefinition,
+    FieldVisibility,
     VisibilityCondition,
     VisibilityOperator,
-    FieldVisibility,
 } from '../../shared/types/project/templates';
 
 export function isFieldVisible(

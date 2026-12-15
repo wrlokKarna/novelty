@@ -1,19 +1,19 @@
-import { useState, useEffect, useCallback } from 'react';
-import type {
-    AnalysisIssue,
-    AnalysisResult,
-    AnalysisContext,
-} from '../services/analysis/plotHoles';
-import { runFullAnalysis } from '../services/analysis/plotHoles';
-import { analyzePacing, type PacingInsight } from '../services/analysis/pacing';
+import { useCallback, useEffect, useState } from 'react';
 import {
-    IconAlertTriangle,
     IconAlertCircle,
-    IconInfoCircle,
-    IconRefresh,
+    IconAlertTriangle,
     IconChevronDown,
     IconChevronRight,
+    IconInfoCircle,
+    IconRefresh,
 } from '@tabler/icons-react';
+import { analyzePacing, type PacingInsight } from '../services/analysis/pacing';
+import type {
+    AnalysisContext,
+    AnalysisIssue,
+    AnalysisResult,
+} from '../services/analysis/plotHoles';
+import { runFullAnalysis } from '../services/analysis/plotHoles';
 
 interface Props {
     context: AnalysisContext;

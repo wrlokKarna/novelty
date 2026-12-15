@@ -7,8 +7,8 @@ import {
     useMemo,
     useState,
 } from 'react';
-import type { Project } from '@/shared/types';
 import { projectsDb } from '@/mainview/services/db';
+import type { Project } from '@/shared/types';
 
 interface ProjectContextValue {
     project: Project | null;

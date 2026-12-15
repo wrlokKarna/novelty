@@ -1,5 +1,8 @@
+import type {
+    NewStoryBeat,
+    StoryBeat,
+} from '@/shared/types/project/manuscript';
 import { db } from './client';
-import type { NewStoryBeat, StoryBeat } from '@/shared/types/project/manuscript';
 
 type BeatPatch = Partial<Omit<StoryBeat, 'id' | 'createdAt' | 'updatedAt'>>;
 type UpdateArg = string | { id: string; data: BeatPatch };

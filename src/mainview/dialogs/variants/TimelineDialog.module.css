@@ -513,8 +513,12 @@
     z-index: 4;
 }
 
-.resizeHandleLeft { left: 0; }
-.resizeHandleRight { right: 0; }
+.resizeHandleLeft {
+    left: 0;
+}
+.resizeHandleRight {
+    right: 0;
+}
 
 .cellDropTarget {
     background: rgba(59, 130, 246, 0.12) !important;
@@ -650,4 +654,3 @@
     overflow: visible;
     position: relative;
 }
-

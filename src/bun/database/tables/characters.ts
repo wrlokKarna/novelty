@@ -1,11 +1,10 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { characters } from '../../../shared/schema';
+import { asc, eq } from 'drizzle-orm';
+import type { SQLiteDB } from '@/shared/types/db';
 import type {
     Character,
     NewCharacter,
 } from '@/shared/types/project/compendium';
-import type { SQLiteDB } from '@/shared/types/db';
+import { characters } from '../../../shared/schema';
 
 function parseCharacter(row: Record<string, unknown>): Character {
     return {

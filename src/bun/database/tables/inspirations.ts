@@ -1,8 +1,7 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { inspirations } from '../../../shared/schema';
-import type { Inspiration, NewInspiration } from '@/shared/types/project';
+import { asc, eq } from 'drizzle-orm';
 import type { SQLiteDB } from '@/shared/types/db';
+import type { Inspiration, NewInspiration } from '@/shared/types/project';
+import { inspirations } from '../../../shared/schema';
 
 function parseInspiration(row: Record<string, unknown>): Inspiration {
     return {

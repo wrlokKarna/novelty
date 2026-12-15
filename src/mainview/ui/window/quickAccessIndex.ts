@@ -1,4 +1,9 @@
-import type { Item, StoryAct, StorySequence, Location } from '../../../shared/types';
+import type {
+    Item,
+    Location,
+    StoryAct,
+    StorySequence,
+} from '../../../shared/types';
 import type { Chapter } from '../../../shared/types/project';
 import type {
     Character,

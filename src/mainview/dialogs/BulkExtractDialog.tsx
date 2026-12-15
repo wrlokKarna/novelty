@@ -1,11 +1,10 @@
-import { useState, useMemo } from 'react';
-import Dialog from './Dialog';
-import TemplateFieldMappingDialog from './TemplateFieldMappingDialog';
-
-import type { ParsedEntry } from '../services/entryParser';
-import type { MappingResult } from './TemplateFieldMappingDialog';
+import { useMemo, useState } from 'react';
 import type { CompendiumCategory } from '../../shared/types/project/compendium';
 import type { FieldDefinition } from '../../shared/types/project/templates';
+import type { ParsedEntry } from '../services/entryParser';
+import Dialog from './Dialog';
+import TemplateFieldMappingDialog from './TemplateFieldMappingDialog';
+import type { MappingResult } from './TemplateFieldMappingDialog';
 
 export interface BulkExtractResult {
     entries: (ParsedEntry & { templateData: Record<string, unknown> })[];

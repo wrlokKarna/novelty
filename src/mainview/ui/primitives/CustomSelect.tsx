@@ -47,11 +47,7 @@ export default function CustomSelect({
     const selectedOption = options.find((opt) => opt.value === value);
 
     return (
-        <div
-            ref={containerRef}
-            className={styles.wrapper}
-            title={title}
-        >
+        <div ref={containerRef} className={styles.wrapper} title={title}>
             <button
                 type="button"
                 className={`${styles.trigger} ${triggerClassName} ${open ? styles.open : ''}`}

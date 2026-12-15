@@ -737,22 +737,25 @@ function TimelineBottomDock({
                                             >
                                                 {item.label}
                                             </button>
-                                            {onDiscardDraft && !item.id.startsWith('db:') && (
-                                                <button
-                                                    type="button"
-                                                    className={
-                                                        styles.unassignedEventDiscard
-                                                    }
-                                                    aria-label={`Discard ${item.label}`}
-                                                    title="Discard draft"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        onDiscardDraft(value);
-                                                    }}
-                                                >
-                                                    <IconX size={11} />
-                                                </button>
-                                            )}
+                                            {onDiscardDraft &&
+                                                !item.id.startsWith('db:') && (
+                                                    <button
+                                                        type="button"
+                                                        className={
+                                                            styles.unassignedEventDiscard
+                                                        }
+                                                        aria-label={`Discard ${item.label}`}
+                                                        title="Discard draft"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            onDiscardDraft(
+                                                                value
+                                                            );
+                                                        }}
+                                                    >
+                                                        <IconX size={11} />
+                                                    </button>
+                                                )}
                                         </div>
                                     );
                                 })}

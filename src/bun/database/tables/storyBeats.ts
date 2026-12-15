@@ -1,18 +1,17 @@
 import { and, asc, eq } from 'drizzle-orm';
-
-import {
-    chapters,
-    characters,
-    organizations,
-    storyBeats,
-} from '../../../shared/schema';
+import type { SQLiteDB } from '@/shared/types/db';
 import type {
     NewStoryBeat,
     StoryBeat,
     StoryBeatFieldType,
     StoryBeatType,
 } from '@/shared/types/project/manuscript';
-import type { SQLiteDB } from '@/shared/types/db';
+import {
+    chapters,
+    characters,
+    organizations,
+    storyBeats,
+} from '../../../shared/schema';
 
 function parseBeat(row: Record<string, unknown>): StoryBeat {
     return {

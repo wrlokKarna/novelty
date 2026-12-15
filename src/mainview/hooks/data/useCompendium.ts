@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { compendiumDb } from '@/mainview/services/db';
-import type { Character, LoreEntry, Organization } from '@/shared/types/project/compendium';
 import type { Item, Location } from '@/shared/types';
+import type {
+    Character,
+    LoreEntry,
+    Organization,
+} from '@/shared/types/project/compendium';
 
 export function useCompendium(projectId: string | null | undefined) {
     const [characters, setCharacters] = useState<Character[]>([]);
@@ -12,7 +16,11 @@ export function useCompendium(projectId: string | null | undefined) {
 
     const refresh = useCallback(async () => {
         if (!projectId) {
-            setCharacters([]); setLocations([]); setOrganizations([]); setItems([]); setLoreEntries([]);
+            setCharacters([]);
+            setLocations([]);
+            setOrganizations([]);
+            setItems([]);
+            setLoreEntries([]);
             return;
         }
         const [chars, locs, orgs, its, lore] = await Promise.all([
@@ -29,11 +37,21 @@ export function useCompendium(projectId: string | null | undefined) {
         setLoreEntries(lore ?? []);
     }, [projectId]);
 
-    useEffect(() => { void refresh(); }, [refresh]);
+    useEffect(() => {
+        void refresh();
+    }, [refresh]);
 
     return {
-        characters, locations, organizations, items, loreEntries,
-        setCharacters, setLocations, setOrganizations, setItems, setLoreEntries,
+        characters,
+        locations,
+        organizations,
+        items,
+        loreEntries,
+        setCharacters,
+        setLocations,
+        setOrganizations,
+        setItems,
+        setLoreEntries,
         refresh,
         db: compendiumDb,
     };

@@ -1,6 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-
+import type {
+    FieldDefinition,
+    TemplateLayout,
+} from '../../shared/types/project/templates';
 import { DEFAULT_TEMPLATE_COLUMNS, LAYOUT_VERSION } from '../types';
+import {
+    applyDrop,
+    autoArrangeLayout,
+    packGridPositions,
+    withBandPositions,
+} from './autoArrange';
 import {
     applyLayout,
     effectiveLayout,
@@ -9,16 +18,6 @@ import {
     normalizeLayout,
     orderByLayout,
 } from './mergeFields';
-import {
-    applyDrop,
-    autoArrangeLayout,
-    packGridPositions,
-    withBandPositions,
-} from './autoArrange';
-import type {
-    FieldDefinition,
-    TemplateLayout,
-} from '../../shared/types/project/templates';
 
 function field(
     name: string,

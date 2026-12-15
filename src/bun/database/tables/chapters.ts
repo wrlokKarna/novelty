@@ -1,9 +1,8 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { chapters, storyScenes, storySequences } from '../../../shared/schema';
-import type { Chapter, NewChapter } from '@/shared/types/project';
+import { asc, eq } from 'drizzle-orm';
 import type { ChapterStatus } from '@/shared/types';
 import type { SQLiteDB } from '@/shared/types/db';
+import type { Chapter, NewChapter } from '@/shared/types/project';
+import { chapters, storyScenes, storySequences } from '../../../shared/schema';
 
 function parseChapter(row: Record<string, unknown>): Chapter {
     return {

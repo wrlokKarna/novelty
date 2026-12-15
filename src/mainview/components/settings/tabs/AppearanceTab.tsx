@@ -689,7 +689,6 @@ export default function AppearanceTab() {
                     </div>
                 </>
             </SettingsCard>
-
         </div>
     );
 }

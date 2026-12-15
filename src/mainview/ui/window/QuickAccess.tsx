@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { IconSearch, IconX } from '@tabler/icons-react';
-import styles from './TitleBar.module.css';
 import { filterQuickAccess, type QuickAccessItem } from './quickAccessIndex';
+import styles from './TitleBar.module.css';
 
 const PANEL_ID = 'quick-access-listbox';
 

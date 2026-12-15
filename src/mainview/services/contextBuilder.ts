@@ -1,6 +1,10 @@
-import { isFieldVisible } from '../templates/fieldVisibility';
-import { isTreeEdge } from '../templates/tree';
-import type { Item, Project, StorySequence, Location } from '../../shared/types';
+import type {
+    Item,
+    Location,
+    Project,
+    StorySequence,
+} from '../../shared/types';
+import type { MentionTarget } from '../../shared/types/ai/chat';
 import type { Chapter } from '../../shared/types/project';
 import type {
     Character,
@@ -9,8 +13,9 @@ import type {
     Organization,
 } from '../../shared/types/project/compendium';
 import type { StoryScene } from '../../shared/types/project/manuscript';
-import type { MentionTarget } from '../../shared/types/ai/chat';
 import type { FieldDefinition } from '../../shared/types/project/templates';
+import { isFieldVisible } from '../templates/fieldVisibility';
+import { isTreeEdge } from '../templates/tree';
 
 function estimateTokens(text: string): number {
     return Math.ceil(text.length / 4);

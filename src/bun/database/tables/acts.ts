@@ -1,6 +1,5 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { storyActs, storySequences, storyScenes } from '@/shared/schema';
+import { asc, eq } from 'drizzle-orm';
+import { storyActs, storyScenes, storySequences } from '@/shared/schema';
 import type {
     ChapterStatus,
     NewStoryAct,

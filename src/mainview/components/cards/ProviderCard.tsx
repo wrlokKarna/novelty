@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     IconBolt,
     IconEye,
@@ -10,17 +10,16 @@ import {
     IconTrash,
     IconX,
 } from '@tabler/icons-react';
+import type { Model, Provider } from '../../../shared/types/ai/provider';
 import { useSettings } from '../../contexts/SettingsContext';
 import {
     checkProviderConnection,
     getModelsFromProvider,
 } from '../../services/ai/ai';
+import { ModelListRenderer } from '../ai/ModelListRenderer';
 //import { div } from 'framer-motion/client';
 
 import styles from './ProviderCard.module.css';
-
-import { ModelListRenderer } from '../ai/ModelListRenderer';
-import type { Model, Provider } from '../../../shared/types/ai/provider';
 
 type DefaultCardProps = {
     cardType?: 'default';

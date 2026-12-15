@@ -659,11 +659,11 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                     db,
                     projectId,
                     baseType as
-                    | 'character'
-                    | 'location'
-                    | 'organization'
-                    | 'item'
-                    | 'lore'
+                        | 'character'
+                        | 'location'
+                        | 'organization'
+                        | 'item'
+                        | 'lore'
                 );
                 return result;
             },
@@ -678,11 +678,11 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                     db,
                     projectId,
                     baseType as
-                    | 'character'
-                    | 'location'
-                    | 'organization'
-                    | 'item'
-                    | 'lore'
+                        | 'character'
+                        | 'location'
+                        | 'organization'
+                        | 'item'
+                        | 'lore'
                 );
                 return result;
             },
@@ -701,11 +701,11 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                     db,
                     projectId,
                     baseType as
-                    | 'character'
-                    | 'location'
-                    | 'organization'
-                    | 'item'
-                    | 'lore',
+                        | 'character'
+                        | 'location'
+                        | 'organization'
+                        | 'item'
+                        | 'lore',
                     customFields,
                     layout
                 );

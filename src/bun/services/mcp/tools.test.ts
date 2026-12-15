@@ -1,5 +1,5 @@
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { mcpServer } from './server';
 import './tools.js';
 
@@ -30,7 +30,7 @@ async function runTest() {
         arguments: {
             projectId: crypto.randomUUID().split('-')[0],
             baseType: 'character',
-            name: 'cena'
+            name: 'cena',
         },
     });
     console.log();

@@ -1,13 +1,11 @@
 import { existsSync } from 'fs';
 import { join } from 'path';
 import { Database } from 'bun:sqlite';
-import { Utils } from 'electrobun';
-
 import { drizzle } from 'drizzle-orm/bun-sqlite';
+import { Utils } from 'electrobun';
 import * as sqliteVec from 'sqlite-vec';
-
-import * as schema from '../../shared/schema';
 import { ensureDirectory } from '@/bun/database/utils';
+import * as schema from '../../shared/schema';
 
 export const dbPath = join(Utils.paths.userData, 'novelty.db');
 export const dbDir = Utils.paths.userData;

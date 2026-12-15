@@ -1,7 +1,6 @@
 import { sql } from 'drizzle-orm';
-
-import { tokenUsage } from '../../../shared/schema';
 import type { SQLiteDB } from '@/shared/types/db';
+import { tokenUsage } from '../../../shared/schema';
 
 export type NewTokenUsage = typeof tokenUsage.$inferInsert;
 

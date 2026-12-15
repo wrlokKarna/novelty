@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
+import type { Project } from '@/shared/types';
 import {
     appendSystemPromptSection,
     buildTitlePrompt,
 } from './chatPromptBuilder';
 import { buildContext } from './contextBuilder';
-import type { Project } from '@/shared/types';
 
 const project = {
     id: 'project-1',

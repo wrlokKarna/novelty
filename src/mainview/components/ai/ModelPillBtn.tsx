@@ -1,11 +1,9 @@
 import React, { useRef } from 'react';
 import { IconCheck } from '@tabler/icons-react';
-
-import { getModelDisplayName } from '../../utils/ai/helper';
-
-import styles from './ModelPillBtn.module.css';
 import type { Model } from '../../../shared/types/ai/provider';
 import type { ModelDisplayMode } from '../../../shared/types/project/settings';
+import { getModelDisplayName } from '../../utils/ai/helper';
+import styles from './ModelPillBtn.module.css';
 
 type ModelPillBtnProps = {
     model: Model;

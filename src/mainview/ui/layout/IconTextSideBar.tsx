@@ -1,6 +1,6 @@
 import React from 'react';
-import styles from './IconTextSideBar.module.css';
 import { useDialogSidebar } from '../../components/DialogSidebarContext';
+import styles from './IconTextSideBar.module.css';
 
 type Props<T extends string> = {
     activeTab: T;

@@ -1,8 +1,7 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { projectReferences } from '../../../shared/schema';
-import type { NewReference, Reference } from '@/shared/types/project';
+import { asc, eq } from 'drizzle-orm';
 import type { SQLiteDB } from '@/shared/types/db';
+import type { NewReference, Reference } from '@/shared/types/project';
+import { projectReferences } from '../../../shared/schema';
 
 export async function getReferencesByProject(
     db: SQLiteDB,

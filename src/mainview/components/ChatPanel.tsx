@@ -54,8 +54,6 @@ import type { FieldDefinition } from '../../shared/types/project/templates';
 import type { SettingsDialogActiveTab } from '../constants/layout_tabs';
 import { getRPC } from '../contexts/RPCContext';
 import { useSettings } from '../contexts/SettingsContext';
-import { messagesDb, sessionsDb } from '../services/db';
-import { filesService } from '../services/files';
 import SettingsDialog from '../dialogs/variants/SettingsDialog';
 import {
     ANALYSIS_COMMANDS,
@@ -82,8 +80,10 @@ import {
     buildTitlePrompt,
 } from '../services/chatPromptBuilder';
 import { checkEmbeddingsAvailable } from '../services/context_engine_requests';
+import { messagesDb, sessionsDb } from '../services/db';
 import { parseAllEntryData, parseEntryData } from '../services/entryParser';
 import type { ParsedEntry } from '../services/entryParser';
+import { filesService } from '../services/files';
 import { getTextSource } from '../services/textExtractor';
 import type { ExtractionSource } from '../services/textExtractor';
 import { getModelDisplayName } from '../utils/ai/helper';

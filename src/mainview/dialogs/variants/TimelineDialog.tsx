@@ -28,8 +28,8 @@ import type { ManuscriptDataType } from '@/shared/types/project/manuscript';
 import type { FileTab } from '@/shared/types/project/templates';
 import type {
     TimelineDataItem,
-    TimelineItemDraft,
     timelineFilterBtn,
+    TimelineItemDraft,
     TimelineLane,
 } from '@/shared/types/timeline';
 import type {
@@ -77,7 +77,6 @@ export default function TimelineDialog({
     manuscriptData,
     compendiumData,
 }: TimelineDialogProps) {
-
     const containerRef = useRef<HTMLDivElement>(null);
     const timelineRef = useRef<Timeline | null>(null);
     const itemsRef = useRef<DataSet<any> | null>(null);
@@ -157,12 +156,15 @@ export default function TimelineDialog({
                 groupId = 'milestones';
             }
 
-            const isRange = ev.endDateOrder !== null && ev.endDateOrder !== undefined;
+            const isRange =
+                ev.endDateOrder !== null && ev.endDateOrder !== undefined;
             return {
                 id: ev.id,
                 content: ev.title,
                 start: dateFromOrder(ev.dateOrder),
-                end: isRange ? dateFromOrder(ev.endDateOrder as number) : undefined,
+                end: isRange
+                    ? dateFromOrder(ev.endDateOrder as number)
+                    : undefined,
                 group: groupId,
                 type: isRange ? ('range' as const) : ('box' as const),
                 className: `event-${ev.eventType}`,
@@ -370,7 +372,8 @@ export default function TimelineDialog({
         if (selectedItem) openEntityForItem(selectedItem);
     }
 
-    const itemTypeColor = (type: string) => EVENT_COLORS[type] || EVENT_COLORS.milestone;
+    const itemTypeColor = (type: string) =>
+        EVENT_COLORS[type] || EVENT_COLORS.milestone;
 
     const [overhaulToggle, SetOverhaulToggle] = useState(true);
 
@@ -711,7 +714,9 @@ function isTimelineItemDraft(value: unknown): value is TimelineItemDraft {
     return typeof draft.id === 'string' && typeof draft.title === 'string';
 }
 
-function normalizeTimelineItemDraft(draft: TimelineItemDraft): TimelineItemDraft {
+function normalizeTimelineItemDraft(
+    draft: TimelineItemDraft
+): TimelineItemDraft {
     return {
         ...createItemDraft(),
         ...draft,
@@ -854,7 +859,10 @@ export function NewTimeline({
     const [panelKey, setPanelKey] = useState(0);
     const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
     const [dragItemId, setDragItemId] = useState<string | null>(null);
-    const [dropTarget, setDropTarget] = useState<{ colIndex: number; rowKey: string } | null>(null);
+    const [dropTarget, setDropTarget] = useState<{
+        colIndex: number;
+        rowKey: string;
+    } | null>(null);
     const [resizeState, setResizeState] = useState<{
         itemId: string;
         edge: 'start' | 'end';
@@ -1282,7 +1290,12 @@ export function NewTimeline({
             if (section === 'story beats') {
                 if (hasStoryBeatLane) continue;
                 hasStoryBeatLane = true;
-                rows.push({ key: 'story beats::all', section, id: 'all', label: 'Story Beats' });
+                rows.push({
+                    key: 'story beats::all',
+                    section,
+                    id: 'all',
+                    label: 'Story Beats',
+                });
                 continue;
             }
 
@@ -1369,8 +1382,7 @@ export function NewTimeline({
             );
             const evEnd = ev.endDateOrder ?? ev.dateOrder;
             const endCol = gridPeriodOrders.findIndex(
-                (range) =>
-                    evEnd >= range.startOrder && evEnd < range.endOrder
+                (range) => evEnd >= range.startOrder && evEnd < range.endOrder
             );
             if (startCol === -1 && endCol === -1) continue;
             const from = startCol === -1 ? 0 : startCol;
@@ -1386,7 +1398,10 @@ export function NewTimeline({
                 }
             };
 
-            if (ev.chapterId && rowIndexByKey.has(`chapters::${ev.chapterId}`)) {
+            if (
+                ev.chapterId &&
+                rowIndexByKey.has(`chapters::${ev.chapterId}`)
+            ) {
                 addTo(`chapters::${ev.chapterId}`);
             }
             if (ev.entityType && ev.entityId) {
@@ -1407,17 +1422,26 @@ export function NewTimeline({
 
         for (const row of displayRows) {
             const rowItems = items.filter((item) => {
-                if (row.section === 'chapters') return item.chapterId === row.id;
-                if (ENTITY_SECTIONS.includes(row.section)) return item.entityType === row.section && item.entityId === row.id;
-                if (row.section === 'story beats') return item.eventType === 'story_beat';
+                if (row.section === 'chapters')
+                    return item.chapterId === row.id;
+                if (ENTITY_SECTIONS.includes(row.section))
+                    return (
+                        item.entityType === row.section &&
+                        item.entityId === row.id
+                    );
+                if (row.section === 'story beats')
+                    return item.eventType === 'story_beat';
                 return false;
             });
-            const unique = Array.from(new Map(rowItems.map((i) => [i.id, i])).values());
+            const unique = Array.from(
+                new Map(rowItems.map((i) => [i.id, i])).values()
+            );
             unique.sort((a, b) => {
-                if (a.dateOrder !== b.dateOrder) return a.dateOrder - b.dateOrder;
+                if (a.dateOrder !== b.dateOrder)
+                    return a.dateOrder - b.dateOrder;
                 const aEnd = a.endDateOrder ?? a.dateOrder;
                 const bEnd = b.endDateOrder ?? b.dateOrder;
-                return (bEnd - b.dateOrder) - (aEnd - a.dateOrder);
+                return bEnd - b.dateOrder - (aEnd - a.dateOrder);
             });
             const slotEnds: number[] = [];
             for (const item of unique) {
@@ -1500,7 +1524,9 @@ export function NewTimeline({
             }
             if (
                 ev.eventType === 'story_beat' &&
-                Array.from(selectedItems).some((k) => k.startsWith('story beats::'))
+                Array.from(selectedItems).some((k) =>
+                    k.startsWith('story beats::')
+                )
             ) {
                 matches.add(ev.id);
             }
@@ -1596,7 +1622,9 @@ export function NewTimeline({
                         patch.chapterId !== undefined
                             ? patch.chapterId
                             : draft.chapterId,
-                    beatType: ((patch as any).beatType as any) ?? (draft as any).beatType,
+                    beatType:
+                        ((patch as any).beatType as any) ??
+                        (draft as any).beatType,
                 } as TimelineItemDraft;
             })
         );
@@ -1887,8 +1915,7 @@ export function NewTimeline({
 
     async function handlePanelSave(values: Partial<StoryBeat>) {
         if (!panelTarget || panelTarget.kind === 'draft') return;
-        const id =
-            panelTarget.kind === 'item' ? panelTarget.itemId : undefined;
+        const id = panelTarget.kind === 'item' ? panelTarget.itemId : undefined;
         const saved = await onSaveItem(values, id);
         if (saved) {
             openPanel({
@@ -1916,7 +1943,10 @@ export function NewTimeline({
     }
 
     function handleDragStartItem(e: React.DragEvent, itemId: string) {
-        if (resizeState) { e.preventDefault(); return; }
+        if (resizeState) {
+            e.preventDefault();
+            return;
+        }
         e.dataTransfer.setData('text/plain', itemId);
         e.dataTransfer.effectAllowed = 'move';
         setDragItemId(itemId);
@@ -1927,25 +1957,47 @@ export function NewTimeline({
         setDropTarget(null);
     }
 
-    function beginResize(e: React.MouseEvent, item: StoryBeat, edge: 'start' | 'end') {
+    function beginResize(
+        e: React.MouseEvent,
+        item: StoryBeat,
+        edge: 'start' | 'end'
+    ) {
         e.preventDefault();
         e.stopPropagation();
         const start = item.dateOrder;
         const end = item.endDateOrder ?? item.dateOrder;
-        setResizeState({ itemId: item.id, edge, startX: e.clientX, originalStart: start, originalEnd: end, currentStart: start, currentEnd: end });
+        setResizeState({
+            itemId: item.id,
+            edge,
+            startX: e.clientX,
+            originalStart: start,
+            originalEnd: end,
+            currentStart: start,
+            currentEnd: end,
+        });
     }
 
     useEffect(() => {
         if (!resizeState) return;
         const onMove = (ev: MouseEvent) => {
-            const deltaCols = Math.round((ev.clientX - resizeState.startX) / COLUMN_WIDTH);
+            const deltaCols = Math.round(
+                (ev.clientX - resizeState.startX) / COLUMN_WIDTH
+            );
             const deltaDays = deltaCols; // approximation at day-order level; column width maps to period but order is day-based
             setResizeState((prev) => {
                 if (!prev) return prev;
                 let currentStart = prev.originalStart;
                 let currentEnd = prev.originalEnd;
-                if (prev.edge === 'start') currentStart = Math.min(prev.originalStart + deltaDays, currentEnd);
-                else currentEnd = Math.max(prev.originalEnd + deltaDays, currentStart);
+                if (prev.edge === 'start')
+                    currentStart = Math.min(
+                        prev.originalStart + deltaDays,
+                        currentEnd
+                    );
+                else
+                    currentEnd = Math.max(
+                        prev.originalEnd + deltaDays,
+                        currentStart
+                    );
                 return { ...prev, currentStart, currentEnd };
             });
         };
@@ -1953,12 +2005,20 @@ export function NewTimeline({
             const s = resizeState;
             setResizeState(null);
             if (!s) return;
-            if (s.currentStart === s.originalStart && s.currentEnd === s.originalEnd) return;
+            if (
+                s.currentStart === s.originalStart &&
+                s.currentEnd === s.originalEnd
+            )
+                return;
             const patch: Partial<StoryBeat> = {
                 dateOrder: s.currentStart,
-                endDateOrder: s.currentEnd === s.currentStart ? null : s.currentEnd,
+                endDateOrder:
+                    s.currentEnd === s.currentStart ? null : s.currentEnd,
                 inStoryDate: periodLabelForOrder(s.currentStart),
-                endInStoryDate: s.currentEnd === s.currentStart ? null : periodLabelForOrder(s.currentEnd),
+                endInStoryDate:
+                    s.currentEnd === s.currentStart
+                        ? null
+                        : periodLabelForOrder(s.currentEnd),
             };
             await onSaveItem(patch, s.itemId);
         };
@@ -1970,13 +2030,21 @@ export function NewTimeline({
         };
     }, [resizeState, onSaveItem]);
 
-    function handleDragOverCell(e: React.DragEvent, colIndex: number, rowKey: string) {
+    function handleDragOverCell(
+        e: React.DragEvent,
+        colIndex: number,
+        rowKey: string
+    ) {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
         setDropTarget({ colIndex, rowKey });
     }
 
-    async function handleDropOnCell(e: React.DragEvent, colIndex: number, row: TimelineLane) {
+    async function handleDropOnCell(
+        e: React.DragEvent,
+        colIndex: number,
+        row: TimelineLane
+    ) {
         e.preventDefault();
         const itemId = e.dataTransfer.getData('text/plain') || dragItemId;
         setDragItemId(null);
@@ -1985,14 +2053,19 @@ export function NewTimeline({
         const item = items.find((i) => i.id === itemId);
         if (!item) return;
 
-        const dateOrder = gridPeriodOrders[colIndex]?.startOrder ?? item.dateOrder;
+        const dateOrder =
+            gridPeriodOrders[colIndex]?.startOrder ?? item.dateOrder;
         const duration = (item.endDateOrder ?? item.dateOrder) - item.dateOrder;
         const patch: Partial<StoryBeat> = {
             dateOrder,
-            endDateOrder: item.endDateOrder == null ? null : dateOrder + Math.max(0, duration),
+            endDateOrder:
+                item.endDateOrder == null
+                    ? null
+                    : dateOrder + Math.max(0, duration),
             inStoryDate: periodLabelForOrder(dateOrder),
         };
-        if (patch.endDateOrder != null) patch.endInStoryDate = periodLabelForOrder(patch.endDateOrder);
+        if (patch.endDateOrder != null)
+            patch.endInStoryDate = periodLabelForOrder(patch.endDateOrder);
 
         if (row.section === 'chapters') {
             patch.chapterId = row.id;
@@ -2203,7 +2276,12 @@ export function NewTimeline({
                                     const firstItem = firstItemByLane.get(
                                         row.key
                                     );
-                                    const rowHeight = (rowLayout.slotsByRow.get(row.key) ?? 1) * (ITEM_SLOT_HEIGHT + ITEM_SLOT_GAP) - ITEM_SLOT_GAP + ITEM_TOP_PAD * 2;
+                                    const rowHeight =
+                                        (rowLayout.slotsByRow.get(row.key) ??
+                                            1) *
+                                            (ITEM_SLOT_HEIGHT + ITEM_SLOT_GAP) -
+                                        ITEM_SLOT_GAP +
+                                        ITEM_TOP_PAD * 2;
                                     return (
                                         <div
                                             key={row.key}
@@ -2264,7 +2342,12 @@ export function NewTimeline({
                                         : undefined,
                                 gridTemplateRows:
                                     displayRows.length > 0
-                                        ? displayRows.map((row) => `${(rowLayout.slotsByRow.get(row.key) ?? 1) * (ITEM_SLOT_HEIGHT + ITEM_SLOT_GAP) - ITEM_SLOT_GAP + ITEM_TOP_PAD * 2}px`).join(' ')
+                                        ? displayRows
+                                              .map(
+                                                  (row) =>
+                                                      `${(rowLayout.slotsByRow.get(row.key) ?? 1) * (ITEM_SLOT_HEIGHT + ITEM_SLOT_GAP) - ITEM_SLOT_GAP + ITEM_TOP_PAD * 2}px`
+                                              )
+                                              .join(' ')
                                         : undefined,
                                 width: 'max-content',
                             }}
@@ -2288,7 +2371,14 @@ export function NewTimeline({
                                                 hideEmptyCellVisuals &&
                                                 isEmptyCell;
 
-                                            const rowHeight = (rowLayout.slotsByRow.get(row.key) ?? 1) * (ITEM_SLOT_HEIGHT + ITEM_SLOT_GAP) - ITEM_SLOT_GAP + ITEM_TOP_PAD * 2;
+                                            const rowHeight =
+                                                (rowLayout.slotsByRow.get(
+                                                    row.key
+                                                ) ?? 1) *
+                                                    (ITEM_SLOT_HEIGHT +
+                                                        ITEM_SLOT_GAP) -
+                                                ITEM_SLOT_GAP +
+                                                ITEM_TOP_PAD * 2;
                                             return (
                                                 <div
                                                     key={cellKey}
@@ -2298,12 +2388,36 @@ export function NewTimeline({
                                                             row
                                                         )
                                                     }
-                                                    onDragOver={(e) => handleDragOverCell(e, colIndex, row.key)}
-                                                    onDragLeave={() => setDropTarget((curr) => curr?.colIndex === colIndex && curr?.rowKey === row.key ? null : curr)}
-                                                    onDrop={(e) => void handleDropOnCell(e, colIndex, row)}
+                                                    onDragOver={(e) =>
+                                                        handleDragOverCell(
+                                                            e,
+                                                            colIndex,
+                                                            row.key
+                                                        )
+                                                    }
+                                                    onDragLeave={() =>
+                                                        setDropTarget((curr) =>
+                                                            curr?.colIndex ===
+                                                                colIndex &&
+                                                            curr?.rowKey ===
+                                                                row.key
+                                                                ? null
+                                                                : curr
+                                                        )
+                                                    }
+                                                    onDrop={(e) =>
+                                                        void handleDropOnCell(
+                                                            e,
+                                                            colIndex,
+                                                            row
+                                                        )
+                                                    }
                                                     title="Click to add item here"
                                                     className={
-                                                        dropTarget?.colIndex === colIndex && dropTarget?.rowKey === row.key
+                                                        dropTarget?.colIndex ===
+                                                            colIndex &&
+                                                        dropTarget?.rowKey ===
+                                                            row.key
                                                             ? styles.cellDropTarget
                                                             : undefined
                                                     }
@@ -2335,36 +2449,118 @@ export function NewTimeline({
                                                             EVENT_COLORS.milestone;
                                                         const isStart =
                                                             ev.dateOrder >=
-                                                                gridPeriodOrders[colIndex].startOrder &&
+                                                                gridPeriodOrders[
+                                                                    colIndex
+                                                                ].startOrder &&
                                                             ev.dateOrder <
-                                                                gridPeriodOrders[colIndex].endOrder;
+                                                                gridPeriodOrders[
+                                                                    colIndex
+                                                                ].endOrder;
                                                         const isRange =
-                                                            ev.endDateOrder !== null &&
-                                                            ev.endDateOrder !== undefined &&
-                                                            ev.endDateOrder !== ev.dateOrder;
-                                                        if (isRange && !isStart) return null;
-                                                        const slot = rowLayout.slotByItemId.get(`${row.key}::${ev.id}`) ?? 0;
-                                                        const top = ITEM_TOP_PAD + slot * (ITEM_SLOT_HEIGHT + ITEM_SLOT_GAP);
-                                                        const resizing = resizeState?.itemId === ev.id ? resizeState : null;
-                                                        const displayStart = resizing ? resizing.currentStart : ev.dateOrder;
-                                                        const displayEnd = resizing ? resizing.currentEnd : (ev.endDateOrder ?? ev.dateOrder);
-                                                        const displayIsRange = displayEnd !== displayStart;
-                                                        const displayStartCol = gridPeriodOrders.findIndex((r) => displayStart >= r.startOrder && displayStart < r.endOrder);
-                                                        const displayEndCol = gridPeriodOrders.findIndex((r) => displayEnd >= r.startOrder && displayEnd < r.endOrder);
-                                                        const renderStartCol = displayStartCol === -1 ? renderCol : displayColIndexes.indexOf(displayStartCol);
-                                                        if (displayIsRange && renderStartCol !== renderCol) return null;
-                                                        const renderEndCol = displayEndCol === -1 ? renderCol : displayColIndexes.indexOf(displayEndCol);
-                                                        const displaySpanCols = displayIsRange && renderEndCol >= renderCol ? renderEndCol - renderCol + 1 : 1;
+                                                            ev.endDateOrder !==
+                                                                null &&
+                                                            ev.endDateOrder !==
+                                                                undefined &&
+                                                            ev.endDateOrder !==
+                                                                ev.dateOrder;
+                                                        if (isRange && !isStart)
+                                                            return null;
+                                                        const slot =
+                                                            rowLayout.slotByItemId.get(
+                                                                `${row.key}::${ev.id}`
+                                                            ) ?? 0;
+                                                        const top =
+                                                            ITEM_TOP_PAD +
+                                                            slot *
+                                                                (ITEM_SLOT_HEIGHT +
+                                                                    ITEM_SLOT_GAP);
+                                                        const resizing =
+                                                            resizeState?.itemId ===
+                                                            ev.id
+                                                                ? resizeState
+                                                                : null;
+                                                        const displayStart =
+                                                            resizing
+                                                                ? resizing.currentStart
+                                                                : ev.dateOrder;
+                                                        const displayEnd =
+                                                            resizing
+                                                                ? resizing.currentEnd
+                                                                : (ev.endDateOrder ??
+                                                                  ev.dateOrder);
+                                                        const displayIsRange =
+                                                            displayEnd !==
+                                                            displayStart;
+                                                        const displayStartCol =
+                                                            gridPeriodOrders.findIndex(
+                                                                (r) =>
+                                                                    displayStart >=
+                                                                        r.startOrder &&
+                                                                    displayStart <
+                                                                        r.endOrder
+                                                            );
+                                                        const displayEndCol =
+                                                            gridPeriodOrders.findIndex(
+                                                                (r) =>
+                                                                    displayEnd >=
+                                                                        r.startOrder &&
+                                                                    displayEnd <
+                                                                        r.endOrder
+                                                            );
+                                                        const renderStartCol =
+                                                            displayStartCol ===
+                                                            -1
+                                                                ? renderCol
+                                                                : displayColIndexes.indexOf(
+                                                                      displayStartCol
+                                                                  );
+                                                        if (
+                                                            displayIsRange &&
+                                                            renderStartCol !==
+                                                                renderCol
+                                                        )
+                                                            return null;
+                                                        const renderEndCol =
+                                                            displayEndCol === -1
+                                                                ? renderCol
+                                                                : displayColIndexes.indexOf(
+                                                                      displayEndCol
+                                                                  );
+                                                        const displaySpanCols =
+                                                            displayIsRange &&
+                                                            renderEndCol >=
+                                                                renderCol
+                                                                ? renderEndCol -
+                                                                  renderCol +
+                                                                  1
+                                                                : 1;
                                                         return (
                                                             <button
                                                                 key={ev.id}
-                                                                draggable={!resizeState}
-                                                                onDragStart={(e) => handleDragStartItem(e, ev.id)}
-                                                                onDragEnd={handleDragEndItem}
+                                                                draggable={
+                                                                    !resizeState
+                                                                }
+                                                                onDragStart={(
+                                                                    e
+                                                                ) =>
+                                                                    handleDragStartItem(
+                                                                        e,
+                                                                        ev.id
+                                                                    )
+                                                                }
+                                                                onDragEnd={
+                                                                    handleDragEndItem
+                                                                }
                                                                 className={`${styles.itemCard} ${styles.itemCardMini} ${
-                                                                    focusedItemId === ev.id ? styles.itemCardFocused : ''
+                                                                    focusedItemId ===
+                                                                    ev.id
+                                                                        ? styles.itemCardFocused
+                                                                        : ''
                                                                 } ${displayIsRange ? styles.itemCardRange : ''} ${
-                                                                    dragItemId === ev.id ? styles.itemCardDragging : ''
+                                                                    dragItemId ===
+                                                                    ev.id
+                                                                        ? styles.itemCardDragging
+                                                                        : ''
                                                                 } ${resizing ? styles.itemCardResizing : ''}`}
                                                                 title={`${
                                                                     ev.title
@@ -2377,40 +2573,101 @@ export function NewTimeline({
                                                                         ? ` - ${ev.endInStoryDate}`
                                                                         : ''
                                                                 } — ${
-                                                                    EVENT_LABELS[ev.eventType] || ev.eventType
+                                                                    EVENT_LABELS[
+                                                                        ev
+                                                                            .eventType
+                                                                    ] ||
+                                                                    ev.eventType
                                                                 }`}
-                                                                onClick={(e) => {
-                                                                    if (resizeState) return;
+                                                                onClick={(
+                                                                    e
+                                                                ) => {
+                                                                    if (
+                                                                        resizeState
+                                                                    )
+                                                                        return;
                                                                     e.stopPropagation();
-                                                                    openPanel({ kind: 'item', itemId: ev.id, startEditing: false });
+                                                                    openPanel({
+                                                                        kind: 'item',
+                                                                        itemId: ev.id,
+                                                                        startEditing: false,
+                                                                    });
                                                                 }}
-                                                                onDoubleClick={(e) => {
-                                                                    if (resizeState) return;
+                                                                onDoubleClick={(
+                                                                    e
+                                                                ) => {
+                                                                    if (
+                                                                        resizeState
+                                                                    )
+                                                                        return;
                                                                     e.stopPropagation();
-                                                                    openPanel({ kind: 'item', itemId: ev.id, startEditing: true });
+                                                                    openPanel({
+                                                                        kind: 'item',
+                                                                        itemId: ev.id,
+                                                                        startEditing: true,
+                                                                    });
                                                                 }}
                                                                 style={{
                                                                     borderLeft: `3px solid ${color}`,
                                                                     width: displayIsRange
                                                                         ? `${Math.max(1, displaySpanCols) * COLUMN_WIDTH - 8}px`
                                                                         : 'calc(100% - 8px)',
-                                                                    position: 'absolute',
-                                                                    zIndex: displayIsRange || resizing ? 3 : 1,
+                                                                    position:
+                                                                        'absolute',
+                                                                    zIndex:
+                                                                        displayIsRange ||
+                                                                        resizing
+                                                                            ? 3
+                                                                            : 1,
                                                                     top,
                                                                     left: '4px',
                                                                     height: ITEM_SLOT_HEIGHT,
                                                                 }}
                                                             >
                                                                 <span
-                                                                    className={styles.resizeHandleLeft}
-                                                                    onMouseDown={(e) => beginResize(e, ev, 'start')}
-                                                                    onClick={(e) => e.stopPropagation()}
+                                                                    className={
+                                                                        styles.resizeHandleLeft
+                                                                    }
+                                                                    onMouseDown={(
+                                                                        e
+                                                                    ) =>
+                                                                        beginResize(
+                                                                            e,
+                                                                            ev,
+                                                                            'start'
+                                                                        )
+                                                                    }
+                                                                    onClick={(
+                                                                        e
+                                                                    ) =>
+                                                                        e.stopPropagation()
+                                                                    }
                                                                 />
-                                                                <span className={styles.itemCardLabel}>{ev.title}</span>
                                                                 <span
-                                                                    className={styles.resizeHandleRight}
-                                                                    onMouseDown={(e) => beginResize(e, ev, 'end')}
-                                                                    onClick={(e) => e.stopPropagation()}
+                                                                    className={
+                                                                        styles.itemCardLabel
+                                                                    }
+                                                                >
+                                                                    {ev.title}
+                                                                </span>
+                                                                <span
+                                                                    className={
+                                                                        styles.resizeHandleRight
+                                                                    }
+                                                                    onMouseDown={(
+                                                                        e
+                                                                    ) =>
+                                                                        beginResize(
+                                                                            e,
+                                                                            ev,
+                                                                            'end'
+                                                                        )
+                                                                    }
+                                                                    onClick={(
+                                                                        e
+                                                                    ) =>
+                                                                        e.stopPropagation()
+                                                                    }
                                                                 />
                                                             </button>
                                                         );
@@ -2505,8 +2762,15 @@ export function NewTimeline({
                 onAutoDetect={onAutoDetect}
                 unassignedItems={[
                     ...items
-                        .filter((item) => item.eventType === 'story_beat' && !item.inStoryDate)
-                        .map((item) => ({ id: `db:${item.id}`, label: item.title?.trim() || 'Untitled Beat' })),
+                        .filter(
+                            (item) =>
+                                item.eventType === 'story_beat' &&
+                                !item.inStoryDate
+                        )
+                        .map((item) => ({
+                            id: `db:${item.id}`,
+                            label: item.title?.trim() || 'Untitled Beat',
+                        })),
                     ...drafts.map((draft) => ({
                         id: draft.id,
                         label: draft.title.trim() || 'Untitled Beat',
@@ -2515,7 +2779,11 @@ export function NewTimeline({
                 selectedDraftId={activeDraftId ?? ''}
                 onSelectDraft={(id) => {
                     if (id.startsWith('db:')) {
-                        openPanel({ kind: 'item', itemId: id.slice(3), startEditing: true });
+                        openPanel({
+                            kind: 'item',
+                            itemId: id.slice(3),
+                            startEditing: true,
+                        });
                         return;
                     }
                     handleSelectDraft(id);
@@ -2531,8 +2799,3 @@ export function NewTimeline({
         </div>
     );
 }
-
-
-
-
-

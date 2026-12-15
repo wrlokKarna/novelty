@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
-import SubDialog from '../SubDialog';
-import { assetsDb } from '../../services/db';
+import { useEffect, useRef, useState } from 'react';
 import { IconCheck, IconPlus } from '@tabler/icons-react';
-import styles from './AssetPicker.module.css';
 import type { Asset } from '../../../shared/types';
+import { assetsDb } from '../../services/db';
+import SubDialog from '../SubDialog';
+import styles from './AssetPicker.module.css';
 
 interface AssetPickerProps {
     open: boolean;

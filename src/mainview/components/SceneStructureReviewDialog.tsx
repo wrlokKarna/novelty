@@ -1,14 +1,14 @@
-import { useState, useCallback } from 'react';
-import Dialog from '../dialogs/Dialog';
+import { useCallback, useState } from 'react';
 import {
-    IconPlus,
-    IconTrash,
-    IconEye,
-    IconEyeOff,
     IconChevronDown,
     IconChevronRight,
+    IconEye,
+    IconEyeOff,
+    IconPlus,
     IconSwords,
+    IconTrash,
 } from '@tabler/icons-react';
+import Dialog from '../dialogs/Dialog';
 
 export interface ReviewScene {
     title: string;

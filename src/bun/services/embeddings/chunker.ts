@@ -1,4 +1,4 @@
-import { countTokens, encode, decode } from './tokenizer';
+import { countTokens, decode, encode } from './tokenizer';
 
 export interface TextChunk {
     text: string;

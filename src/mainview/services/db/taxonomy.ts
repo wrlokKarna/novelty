@@ -1,5 +1,5 @@
-import { db } from './client';
 import type { Genre, Tag, Theme } from '@/shared/types/project';
+import { db } from './client';
 
 export type TaxonomyInput = { name: string; isGlobal?: boolean };
 

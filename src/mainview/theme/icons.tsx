@@ -1,16 +1,16 @@
 import {
+    IconAlbum,
     IconBook2,
-    IconFileText,
-    IconPhoto,
-    IconTrash,
-    IconDatabase,
-    IconSparkles2,
+    IconCategory,
     IconChartBar,
+    IconDatabase,
+    IconFileText,
     IconFolderOpen,
     IconInfoCircle,
-    IconCategory,
+    IconPhoto,
+    IconSparkles2,
     IconTableOptions,
-    IconAlbum,
+    IconTrash,
 } from '@tabler/icons-react';
 
 type Props = {

@@ -1,4 +1,4 @@
-import { db } from './client';
+import type { Item, Location, NewItem, NewLocation } from '@/shared/types';
 import type {
     Character,
     LoreEntry,
@@ -7,7 +7,7 @@ import type {
     NewOrganization,
     Organization,
 } from '@/shared/types/project/compendium';
-import type { Item, Location, NewItem, NewLocation } from '@/shared/types';
+import { db } from './client';
 
 type Patch<T> = Partial<Omit<T, 'id' | 'createdAt' | 'updatedAt'>>;
 type UpdateArg<T> = string | { id: string; data: Patch<T> };
@@ -99,9 +99,7 @@ export const compendiumDb = {
             idOrPayload: UpdateArg<Item>,
             data?: Patch<Item>
         ): Promise<Item | undefined> {
-            return db()['db:update-item'](
-                updateArgs(idOrPayload, data) as any
-            );
+            return db()['db:update-item'](updateArgs(idOrPayload, data) as any);
         },
         remove(id: string): Promise<void> {
             return db()['db:delete-item'](id);

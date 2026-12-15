@@ -133,11 +133,15 @@ export default function TimelineItemPanel({
                 endInStoryDate:
                     patch.endInStoryDate !== undefined
                         ? patch.endInStoryDate || null
-                        : (values.endInStoryDate || null),
+                        : values.endInStoryDate || null,
                 endDateOrder:
                     patch.endDateOrder !== undefined
-                        ? (patch.endDateOrder === '' ? null : Number(patch.endDateOrder))
-                        : (values.endDateOrder === '' ? null : Number(values.endDateOrder)),
+                        ? patch.endDateOrder === ''
+                            ? null
+                            : Number(patch.endDateOrder)
+                        : values.endDateOrder === ''
+                          ? null
+                          : Number(values.endDateOrder),
                 eventType: patch.eventType ?? values.eventType,
                 beatType: (patch.beatType as any) ?? (values.beatType as any),
                 fieldType:
@@ -268,12 +272,16 @@ export default function TimelineItemPanel({
                                         : ''}
                                 </p>
                             </div>
-                            {(item.inStoryDate || item.endInStoryDate || item.endDateOrder !== null) && (
+                            {(item.inStoryDate ||
+                                item.endInStoryDate ||
+                                item.endDateOrder !== null) && (
                                 <div>
                                     <span className={styles.label}>Date</span>
                                     <p>
-                                        {item.inStoryDate || `Order ${item.dateOrder}`}
-                                        {item.endDateOrder !== null && item.endDateOrder !== item.dateOrder
+                                        {item.inStoryDate ||
+                                            `Order ${item.dateOrder}`}
+                                        {item.endDateOrder !== null &&
+                                        item.endDateOrder !== item.dateOrder
                                             ? ` — ${item.endInStoryDate || `Order ${item.endDateOrder}`}`
                                             : ''}
                                     </p>
@@ -281,7 +289,11 @@ export default function TimelineItemPanel({
                             )}
                             <div>
                                 <span className={styles.label}>Usage</span>
-                                <p>{item.isMultiUse ? 'Multi-use' : 'Single-use'}</p>
+                                <p>
+                                    {item.isMultiUse
+                                        ? 'Multi-use'
+                                        : 'Single-use'}
+                                </p>
                             </div>
                             {item.description && (
                                 <div className={styles.wide}>
@@ -377,4 +389,3 @@ export default function TimelineItemPanel({
         </div>
     );
 }
-

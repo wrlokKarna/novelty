@@ -1,8 +1,7 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { themes } from '../../../shared/schema';
-import type { Theme } from '@/shared/types/project';
+import { asc, eq } from 'drizzle-orm';
 import type { SQLiteDB } from '@/shared/types/db';
+import type { Theme } from '@/shared/types/project';
+import { themes } from '../../../shared/schema';
 
 export async function getAllThemes(db: SQLiteDB): Promise<Theme[]> {
     const rows = await db.select().from(themes).orderBy(asc(themes.name));

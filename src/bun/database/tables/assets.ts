@@ -1,7 +1,6 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { assets } from '../../../shared/schema';
+import { asc, eq } from 'drizzle-orm';
 import type { SQLiteDB } from '@/shared/types/db';
+import { assets } from '../../../shared/schema';
 
 type Asset = typeof assets.$inferSelect;
 type NewAsset = typeof assets.$inferInsert;

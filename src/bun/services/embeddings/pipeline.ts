@@ -1,12 +1,12 @@
 import { createHash } from 'crypto';
-import { db, sqliteVecAvailable, rawSqlite } from '../../electrobun/db';
-import { ensureVecTable } from '../../database/utils';
+import { and, eq } from 'drizzle-orm';
 import * as schema from '../../../shared/schema/index';
 import { embeddings } from '../../../shared/schema/index';
-import { eq, and } from 'drizzle-orm';
-import { createEmbeddingProvider } from './provider';
-import { chunkHtml, chunkText, type TextChunk } from './chunker';
 import type { EmbeddingSettings } from '../../../shared/types/project/settings';
+import { ensureVecTable } from '../../database/utils';
+import { db, rawSqlite, sqliteVecAvailable } from '../../electrobun/db';
+import { chunkHtml, chunkText, type TextChunk } from './chunker';
+import { createEmbeddingProvider } from './provider';
 
 const ENTITY_TYPES = [
     'chapter',

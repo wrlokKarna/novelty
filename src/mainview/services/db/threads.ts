@@ -1,9 +1,9 @@
-import { db } from './client';
 import type {
     ChapterPlotThread,
     NewPlotThread,
     PlotThread,
 } from '@/shared/types/project/manuscript';
+import { db } from './client';
 
 export type ChapterThreadLink = {
     plotThreadId: string;

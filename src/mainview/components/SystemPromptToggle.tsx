@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { projectsDb } from '../services/db';
 import type { Project } from '../../shared/types';
+import { projectsDb } from '../services/db';
 
 interface SystemPromptToggleProps {
     project: Project | null;

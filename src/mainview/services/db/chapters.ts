@@ -1,5 +1,5 @@
-import { db } from './client';
 import type { Chapter, NewChapter } from '@/shared/types/project';
+import { db } from './client';
 
 type ChapterPatch = Partial<Omit<Chapter, 'id' | 'createdAt' | 'updatedAt'>>;
 

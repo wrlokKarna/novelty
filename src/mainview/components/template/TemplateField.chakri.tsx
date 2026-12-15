@@ -1,7 +1,6 @@
 import { useState } from 'react';
-
-import styles from './TemplateField.chakri.module.css';
 import type { FieldDefinition } from '../../../shared/types/project/templates';
+import styles from './TemplateField.chakri.module.css';
 
 type Props = {
     field: FieldDefinition;

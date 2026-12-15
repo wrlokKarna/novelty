@@ -1,6 +1,9 @@
-import type { StoryAct, StorySequence, Location } from '../../../shared/types';
+import type { Location, StoryAct, StorySequence } from '../../../shared/types';
 import type { Chapter } from '../../../shared/types/project';
-import type { Character, LoreEntry } from '../../../shared/types/project/compendium';
+import type {
+    Character,
+    LoreEntry,
+} from '../../../shared/types/project/compendium';
 import type {
     PlotThread,
     StoryBeat,
@@ -110,9 +113,7 @@ export function analyzePlotHoles(ctx: AnalysisContext): AnalysisIssue[] {
 
     // 3. Check for chapters with no timeline items
     for (const ch of ctx.chapters) {
-        const hasItems = ctx.timelineItems.some(
-            (ev) => ev.chapterId === ch.id
-        );
+        const hasItems = ctx.timelineItems.some((ev) => ev.chapterId === ch.id);
         if (!hasItems && ch.status !== 'outline') {
             issues.push({
                 id: generateId(),

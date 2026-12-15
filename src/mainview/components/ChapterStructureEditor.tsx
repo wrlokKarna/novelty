@@ -1,16 +1,16 @@
-import { useState, useCallback, useMemo, Fragment } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import {
-    IconPlus,
-    IconTrash,
-    IconGripVertical,
     IconChevronDown,
     IconChevronRight,
+    IconGripVertical,
+    IconPlus,
+    IconTrash,
 } from '@tabler/icons-react';
-import SceneCardEditor from './SceneCardEditor';
-import type { CollapseState } from '../hooks/useCollapseState';
 import type { StorySequence } from '../../shared/types';
 import type { Character } from '../../shared/types/project/compendium';
 import type { StoryScene } from '../../shared/types/project/manuscript';
+import type { CollapseState } from '../hooks/useCollapseState';
+import SceneCardEditor from './SceneCardEditor';
 
 export type DragItemType = 'scene' | 'sequence';
 

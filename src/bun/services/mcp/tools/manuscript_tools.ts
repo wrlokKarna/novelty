@@ -1,33 +1,29 @@
-import * as chapterDB from '../../../database/tables/chapters.js'
-import { db } from "@/bun/electrobun/db";
-import { mcpServer } from "@/bun/services/mcp/server";
-import z from "zod";
+import z from 'zod';
+import { db } from '@/bun/electrobun/db';
+import { mcpServer } from '@/bun/services/mcp/server';
+import * as chapterDB from '../../../database/tables/chapters.js';
 
 const chapterStatusEnum = z.enum(['outline', 'draft', 'revision', 'done']);
 
 type ChapterListFields = {
-    id: string,
-    title: string
-}[]
+    id: string;
+    title: string;
+}[];
 
 mcpServer.registerTool(
     'create_chapter',
     {
         title: 'Create Chapter',
         description:
-            "Creates a new Chapter within a project using the provided chapter fields (such as title, summary, status, or content). Requires projectId. Use this tool when adding a new narrative chapter or story section to an existing project.",
+            'Creates a new Chapter within a project using the provided chapter fields (such as title, summary, status, or content). Requires projectId. Use this tool when adding a new narrative chapter or story section to an existing project.',
         inputSchema: z.object({
             title: z.string().describe('The primary title of the Chapter'),
             projectId: z.string().describe('The Project ID of the Chapter'),
-            status: chapterStatusEnum.describe('Status of the chapter')
+            status: chapterStatusEnum.describe('Status of the chapter'),
         }),
     },
     async ({ projectId, title, status }) => {
-
-        const getChapters = await chapterDB.getChaptersByProject(
-            db,
-            projectId
-        );
+        const getChapters = await chapterDB.getChaptersByProject(db, projectId);
         const newChapter = {
             outline: null,
             title: title,
@@ -42,19 +38,14 @@ mcpServer.registerTool(
             actId: null,
             sequenceId: null,
             createdAt: new Date(),
-            updatedAt: new Date()
-        }
+            updatedAt: new Date(),
+        };
         console.log(
             `[calling createChapters] Project: ${projectId}, Name: ${title}`
         );
 
-        const result = await chapterDB.createChapter(
-            db,
-            newChapter
-        );
-        console.log(
-            `[CRUD: Create] Project: ${projectId}, Name: ${title}`
-        );
+        const result = await chapterDB.createChapter(db, newChapter);
+        console.log(`[CRUD: Create] Project: ${projectId}, Name: ${title}`);
         console.log('Chapter created ', result);
 
         return {
@@ -78,14 +69,11 @@ mcpServer.registerTool(
             id: z.string().describe('The id of the chapter'),
             title: z.string().describe('The primary title of the Chapter'),
             projectId: z.string().describe('The Project ID of the Chapter'),
-            status: chapterStatusEnum.describe('Status of the chapter')
+            status: chapterStatusEnum.describe('Status of the chapter'),
         }),
     },
     async ({ projectId, title, status, id }) => {
-        const getChapters = await chapterDB.getChaptersByProject(
-            db,
-            projectId
-        );
+        const getChapters = await chapterDB.getChaptersByProject(db, projectId);
         const ordIndex = getChapters.findIndex((ch) => ch.id === id);
 
         const newChapter = {
@@ -102,14 +90,10 @@ mcpServer.registerTool(
             actId: null,
             sequenceId: null,
             createdAt: new Date(),
-            updatedAt: new Date()
-        }
+            updatedAt: new Date(),
+        };
 
-        const result = await chapterDB.updateChapter(
-            db,
-            id,
-            newChapter
-        );
+        const result = await chapterDB.updateChapter(db, id, newChapter);
 
         if (!result) {
             return {
@@ -143,17 +127,15 @@ mcpServer.registerTool(
             "Retrieves the full details of a specific Chapter within a project. Requires projectId or take current projectId if not provided, baseType, and either the chapter's id or title. Use this tool when inspecting a single narrative chapter. If the id or exact title is unknown, use the list_chapters tool first to retrieve the id.",
         inputSchema: z.object({
             id: z.string().describe('The id of the chapter'),
-            title: z.string().optional().describe('The primary title of the Chapter'),
+            title: z
+                .string()
+                .optional()
+                .describe('The primary title of the Chapter'),
             projectId: z.string().describe('The Project ID of the Chapter'),
         }),
     },
     async ({ id }) => {
-
-
-        const result = await chapterDB.getChapterById(
-            db,
-            id
-        );
+        const result = await chapterDB.getChapterById(db, id);
 
         if (!result) {
             return {
@@ -190,13 +172,15 @@ mcpServer.registerTool(
         }),
     },
     async ({ projectId }) => {
-
         const getAllChapters = await chapterDB.getChaptersByProject(
             db,
             projectId
         );
 
-        const result: ChapterListFields = getAllChapters.map((ch) => ({ id: ch.id, title: ch.title }))
+        const result: ChapterListFields = getAllChapters.map((ch) => ({
+            id: ch.id,
+            title: ch.title,
+        }));
 
         if (!result || result.length === 0) {
             return {
@@ -232,16 +216,12 @@ mcpServer.registerTool(
             id: z.string().describe('The id of the chapter'),
             title: z.string().describe('The primary title of the Chapter'),
             projectId: z.string().describe('The Project ID of the Chapter'),
-            status: chapterStatusEnum.describe('Status of the chapter')
+            status: chapterStatusEnum.describe('Status of the chapter'),
         }),
     },
     async ({ title, id }) => {
-
         try {
-            await chapterDB.deleteChapter(
-                db,
-                id
-            );
+            await chapterDB.deleteChapter(db, id);
 
             console.log('Chapter Deleted by ID', id);
 
@@ -253,9 +233,7 @@ mcpServer.registerTool(
                     },
                 ],
             };
-        }
-
-        catch (err) {
+        } catch (err) {
             return {
                 content: [
                     {

@@ -472,7 +472,9 @@ export default function registerAllTools() {
                 isMultiUse: z
                     .boolean()
                     .optional()
-                    .describe('Whether the story beat can be used multiple times'),
+                    .describe(
+                        'Whether the story beat can be used multiple times'
+                    ),
             }),
         },
         async ({ title, projectId, beatType, description, isMultiUse }) => {
@@ -628,7 +630,9 @@ export default function registerAllTools() {
                 isMultiUse: z
                     .boolean()
                     .optional()
-                    .describe('Whether the story beat can be used multiple times'),
+                    .describe(
+                        'Whether the story beat can be used multiple times'
+                    ),
             }),
         },
 
@@ -644,7 +648,8 @@ export default function registerAllTools() {
             const newStoryBeat: Record<string, unknown> = {};
             if (projectId !== undefined) newStoryBeat.projectId = projectId;
             if (name !== undefined) newStoryBeat.title = name;
-            if (description !== undefined) newStoryBeat.description = description;
+            if (description !== undefined)
+                newStoryBeat.description = description;
             if (beatType !== undefined)
                 newStoryBeat.beatType = (beatType ?? 'custom') as StoryBeatType;
             if (fieldType !== undefined) newStoryBeat.fieldType = fieldType;
@@ -1459,4 +1464,3 @@ async function deleteCompendium(id: string, baseType?: CompendiumCategory) {
             return null;
     }
 }
-

@@ -1,11 +1,11 @@
 import type {
-    ProjectScope,
-    PointOfView,
     PacingType,
-    WorkType,
+    PointOfView,
+    ProjectScope,
+    ProjectStatus,
     ProjectStructure,
     TargetAgeGroup,
-    ProjectStatus,
+    WorkType,
 } from '../../shared/types';
 import type { SeriesArchitecture } from '../../shared/types/series';
 

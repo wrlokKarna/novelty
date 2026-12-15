@@ -1,15 +1,14 @@
-import type {
-    ReactNode} from 'react';
+import type { ReactNode } from 'react';
 import {
     createContext,
+    useCallback,
     useContext,
-    useState,
     useEffect,
-    useCallback
+    useState,
 } from 'react';
-import { getRPC } from './RPCContext';
-import type { Settings } from '../../shared/types/project/settings';
 import type { Provider } from '../../shared/types/ai/provider';
+import type { Settings } from '../../shared/types/project/settings';
+import { getRPC } from './RPCContext';
 
 interface SettingsContextType {
     settings: Settings | null;

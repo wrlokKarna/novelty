@@ -96,7 +96,8 @@ export function formValuesToPartial(
         inStoryDate: values.inStoryDate || null,
         dateOrder: values.dateOrder,
         endInStoryDate: values.endInStoryDate || null,
-        endDateOrder: values.endDateOrder === '' ? null : Number(values.endDateOrder),
+        endDateOrder:
+            values.endDateOrder === '' ? null : Number(values.endDateOrder),
         eventType: values.eventType,
         beatType: (values.beatType as any) || 'custom',
         fieldType: values.fieldType || null,
@@ -328,4 +329,3 @@ export default function TimelineItemFormFields({
         </div>
     );
 }
-

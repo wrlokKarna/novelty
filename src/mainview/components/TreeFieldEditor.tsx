@@ -1,9 +1,8 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
-
-import type { TreeEdge, TreeRelationPair } from '../templates/tree';
-import { inverseOf, treeEdgeKey, buildTreeGraph } from '../templates/tree';
-import { IconPlus, IconX, IconSearch } from '@tabler/icons-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { IconPlus, IconSearch, IconX } from '@tabler/icons-react';
 import type { CompendiumCategory } from '../../shared/types/project/compendium';
+import type { TreeEdge, TreeRelationPair } from '../templates/tree';
+import { buildTreeGraph, inverseOf, treeEdgeKey } from '../templates/tree';
 
 type EntryRef = {
     id: string;

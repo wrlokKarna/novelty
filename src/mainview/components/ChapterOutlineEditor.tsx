@@ -1,18 +1,21 @@
 import { useState } from 'react';
-
-import { IconPlus, IconTrash, IconArrowRight } from '@tabler/icons-react';
-import { useCollapseState } from '../hooks/useCollapseState';
-import ChapterStructureEditor from './ChapterStructureEditor';
-import type { StructureItem } from './ChapterStructureEditor';
-import type { StoryAct, ChapterStatus, StorySequence } from '../../shared/types';
+import { IconArrowRight, IconPlus, IconTrash } from '@tabler/icons-react';
+import type {
+    ChapterStatus,
+    StoryAct,
+    StorySequence,
+} from '../../shared/types';
 import type { Chapter } from '../../shared/types/project';
 import type { Character } from '../../shared/types/project/compendium';
 import type {
-    PlotThread,
-    ChapterPlotThread,
-    StoryScene,
     ChapterOutlineData,
+    ChapterPlotThread,
+    PlotThread,
+    StoryScene,
 } from '../../shared/types/project/manuscript';
+import { useCollapseState } from '../hooks/useCollapseState';
+import ChapterStructureEditor from './ChapterStructureEditor';
+import type { StructureItem } from './ChapterStructureEditor';
 
 interface Props {
     projectId: string;

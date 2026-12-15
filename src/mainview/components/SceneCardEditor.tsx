@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import {
-    IconPlus,
-    IconTrash,
     IconChevronDown,
     IconChevronRight,
+    IconPlus,
+    IconTrash,
 } from '@tabler/icons-react';
 import type { Character } from '../../shared/types/project/compendium';
 import type { StoryScene } from '../../shared/types/project/manuscript';

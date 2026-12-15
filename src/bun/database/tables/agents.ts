@@ -1,6 +1,5 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { agents, agentRuns } from '@/shared/schema';
+import { asc, eq } from 'drizzle-orm';
+import { agentRuns, agents } from '@/shared/schema';
 import type { SQLiteDB } from '@/shared/types/db';
 
 type Agent = typeof agents.$inferSelect;

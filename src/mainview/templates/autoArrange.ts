@@ -9,10 +9,10 @@ import {
     MAX_COLUMNS,
 } from '../types';
 import {
-    ROW_SPAN_BY_TYPE,
-    WIDTH_BY_TYPE,
     clampRowSpan,
     clampSpan,
+    ROW_SPAN_BY_TYPE,
+    WIDTH_BY_TYPE,
 } from './mergeFields';
 
 // A field with its current rectangle in the band grid. `row`/`col` are the

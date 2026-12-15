@@ -1,6 +1,5 @@
 import type { Provider } from '../../../shared/types/ai/provider';
 import { useSettings } from '../../contexts/SettingsContext';
-
 import ProviderCard from '../cards/ProviderCard';
 
 type Props = {

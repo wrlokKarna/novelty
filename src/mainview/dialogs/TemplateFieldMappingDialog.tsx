@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react';
-import Dialog from './Dialog';
-import type { FieldDefinition } from '../../shared/types/project/templates';
+import { useMemo, useState } from 'react';
 import type { CompendiumCategory } from '../../shared/types/project/compendium';
+import type { FieldDefinition } from '../../shared/types/project/templates';
+import Dialog from './Dialog';
 
 export interface AIFieldInfo {
     name: string;

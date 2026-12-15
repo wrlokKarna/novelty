@@ -1,5 +1,5 @@
-import { db } from './client';
 import type { Asset, NewAsset } from '@/shared/types';
+import { db } from './client';
 
 type AssetPatch = Partial<Omit<Asset, 'id' | 'createdAt' | 'updatedAt'>>;
 type UpdateArg = string | { id: string; data: AssetPatch };

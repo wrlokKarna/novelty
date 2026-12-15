@@ -1,8 +1,7 @@
-import ModelPillBtn from './ModelPillBtn';
-
-import styles from './ModelListRenderer.module.css';
-import type { Settings } from '../../../shared/types/project/settings';
 import type { Model } from '../../../shared/types/ai/provider';
+import type { Settings } from '../../../shared/types/project/settings';
+import styles from './ModelListRenderer.module.css';
+import ModelPillBtn from './ModelPillBtn';
 
 type ModelListRenderer = {
     settings: Settings | null;

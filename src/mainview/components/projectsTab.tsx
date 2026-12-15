@@ -1,5 +1,5 @@
-import styles from './projects.module.css';
 import { useState } from 'react';
+import styles from './projects.module.css';
 
 function ProjectsPage() {
     return <div>Projects Page - use the main app to manage projects</div>;

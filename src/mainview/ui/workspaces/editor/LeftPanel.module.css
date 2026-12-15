@@ -71,12 +71,18 @@
     color: var(--text-secondary);
 }
 
-:global(.app-panel-left.app-panel-left .explorer-item .listActionBtn.edit-btn:hover) {
+:global(
+    .app-panel-left.app-panel-left .explorer-item .listActionBtn.edit-btn:hover
+) {
     color: var(--accent-primary);
     background: transparent;
 }
 
-:global(.app-panel-left.app-panel-left .explorer-item .listActionBtn.delete-btn:hover) {
+:global(
+    .app-panel-left.app-panel-left
+        .explorer-item
+        .listActionBtn.delete-btn:hover
+) {
     color: #ff6b6b;
     background: transparent;
 }

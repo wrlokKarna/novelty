@@ -1,11 +1,10 @@
-import { eq, asc } from 'drizzle-orm';
-
-import { organizations } from '../../../shared/schema';
-import type {
-    Organization,
-    NewOrganization,
-} from '@/shared/types/project/compendium';
+import { asc, eq } from 'drizzle-orm';
 import type { SQLiteDB } from '@/shared/types/db';
+import type {
+    NewOrganization,
+    Organization,
+} from '@/shared/types/project/compendium';
+import { organizations } from '../../../shared/schema';
 
 function parseOrganization(row: Record<string, unknown>): Organization {
     return {
