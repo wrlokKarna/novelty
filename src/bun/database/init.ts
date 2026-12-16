@@ -378,6 +378,21 @@ CREATE TABLE IF NOT EXISTS scratch_notes (
 			created_at INTEGER NOT NULL,
 			updated_at INTEGER NOT NULL
 		);
+
+		CREATE TABLE IF NOT EXISTS story_beat_events (
+			id TEXT PRIMARY KEY,
+			project_id TEXT NOT NULL REFERENCES projects(id),
+			beat_id TEXT NOT NULL REFERENCES story_beats(id),
+			category TEXT NOT NULL,
+			entry_id TEXT NOT NULL,
+			field_name TEXT NOT NULL,
+			field_type TEXT,
+			value TEXT,
+			timestamp TEXT NOT NULL,
+			date_order INTEGER NOT NULL DEFAULT 0,
+			created_at INTEGER NOT NULL,
+			updated_at INTEGER NOT NULL
+		);
 	`);
 
     sqlite.exec(`

@@ -4,6 +4,7 @@ export { compendiumDb } from './compendium';
 export { plotDb } from './plot';
 export { threadsDb } from './threads';
 export { beatsDb } from './beats';
+export { beatEventsDb } from './beatEvents';
 export { sessionsDb, messagesDb } from './sessions';
 export { projectsDb, seriesDb } from './projects';
 export { templatesDb } from './templates';

@@ -12,13 +12,12 @@ import type {
     LoreEntry,
     Organization,
 } from '../../shared/types/project/compendium';
-import type { StoryBeat } from '../../shared/types/project/manuscript';
+import type { StoryBeatEvent } from '../../shared/types/project/manuscript';
 import type {
     EntityTemplate,
     FieldDefinition,
     TemplateLayout,
 } from '../../shared/types/project/templates';
-import { BEAT_FIELD_TYPE_BY_CATEGORY } from '../templates/beatFieldTypes';
 import { isFieldVisible } from '../templates/fieldVisibility';
 import styles from './CompendiumEntryEditor.module.css';
 import TemplateTab from './template/TemplateTab';
@@ -36,7 +35,18 @@ interface CompendiumEntryEditorProps {
     organizations?: Organization[];
     items?: Item[];
     loreEntries?: LoreEntry[];
-    beats?: StoryBeat[];
+    beatEvents?: StoryBeatEvent[];
+}
+
+function formatDateLabel(ts: string) {
+    if (!ts) return 'Unknown date';
+    const d = new Date(`${ts}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return ts;
+    return d.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+    });
 }
 
 export default function CompendiumEntryEditor({
@@ -52,28 +62,107 @@ export default function CompendiumEntryEditor({
     organizations,
     items,
     loreEntries,
-    beats,
+    beatEvents = [],
 }: CompendiumEntryEditorProps) {
-    const templateData =
+    const baseTemplateData =
         ((entry as Record<string, unknown>).templateData as Record<
             string,
             unknown
         > | null) || {};
-    const allFields: FieldDefinition[] = template?.customFields || [];
-    const fields = allFields.filter((f) => isFieldVisible(f, templateData));
-    const fieldTypeForCategory = BEAT_FIELD_TYPE_BY_CATEGORY[category];
-    const visibleBeats = useMemo(
-        () => beats?.filter((beat) => beat.fieldType === fieldTypeForCategory),
-        [beats, fieldTypeForCategory]
+
+    const toTime = (v: unknown) => {
+        if (v instanceof Date) return v.getTime();
+        if (typeof v === 'number') return v;
+        if (typeof v === 'string') {
+            const t = new Date(v).getTime();
+            return Number.isNaN(t) ? 0 : t;
+        }
+        return 0;
+    };
+
+    const entryEvents = useMemo(
+        () =>
+            beatEvents
+                .filter(
+                    (e) => e.category === category && e.entryId === entry.id
+                )
+                .slice()
+                .sort(
+                    (a, b) =>
+                        (a.dateOrder ?? 0) - (b.dateOrder ?? 0) ||
+                        (a.timestamp || '').localeCompare(b.timestamp || '') ||
+                        toTime(a.createdAt) - toTime(b.createdAt)
+                ),
+        [beatEvents, category, entry.id]
     );
+
+    const timelineDates = useMemo(() => {
+        const seen = new Set<string>();
+        const out: { timestamp: string; dateOrder: number }[] = [];
+        for (const ev of entryEvents) {
+            const key = ev.timestamp || `order:${ev.dateOrder}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({ timestamp: ev.timestamp, dateOrder: ev.dateOrder ?? 0 });
+        }
+        return out;
+    }, [entryEvents]);
+
+    const [selectedDateIndex, setSelectedDateIndex] = useState(-1);
+
+    useEffect(() => {
+        // Default to latest date when dates change / entry changes.
+        setSelectedDateIndex(
+            timelineDates.length > 0 ? timelineDates.length - 1 : -1
+        );
+    }, [entry.id, timelineDates.length]);
+
+    const clampedDateIndex =
+        timelineDates.length === 0
+            ? -1
+            : Math.min(
+                  Math.max(selectedDateIndex, 0),
+                  timelineDates.length - 1
+              );
+
+    const selectedDate =
+        clampedDateIndex >= 0 ? timelineDates[clampedDateIndex] : null;
+
+    const resolvedTemplateData = useMemo(() => {
+        if (!selectedDate) return baseTemplateData;
+        const resolved: Record<string, unknown> = { ...baseTemplateData };
+        for (const ev of entryEvents) {
+            const evOrder = ev.dateOrder ?? 0;
+            const selOrder = selectedDate.dateOrder ?? 0;
+            const isOnOrBefore =
+                evOrder < selOrder ||
+                (evOrder === selOrder &&
+                    ev.timestamp <= selectedDate.timestamp);
+            if (isOnOrBefore) {
+                resolved[ev.fieldName] = ev.value;
+            }
+        }
+        return resolved;
+    }, [baseTemplateData, entryEvents, selectedDate]);
+
+    const eventFieldNames = useMemo(
+        () => Array.from(new Set(entryEvents.map((e) => e.fieldName))),
+        [entryEvents]
+    );
+
+    const allFields: FieldDefinition[] = template?.customFields || [];
+    const fields = allFields.filter((f) =>
+        isFieldVisible(f, resolvedTemplateData)
+    );
+
     function handleFieldUpdate(fieldName: string, value: unknown) {
-        onUpdate('templateData', { ...templateData, [fieldName]: value });
+        // Edits update the base compendium value (not historical event records).
+        onUpdate('templateData', { ...baseTemplateData, [fieldName]: value });
     }
 
     const [entryLabel, setEntryLabel] = useState(entry.name);
-    const TIMELINE_COUNT = 10;
-    const [activeDateRadio, setActiveDateRadio] = useState(TIMELINE_COUNT - 1);
     const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+    const trackRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
         setEntryLabel(entry.name);
@@ -85,32 +174,57 @@ export default function CompendiumEntryEditor({
         }
     }, [entryLabel]);
 
+    const selectDate = (index: number) => {
+        if (timelineDates.length === 0) return;
+        const next = Math.min(Math.max(index, 0), timelineDates.length - 1);
+        setSelectedDateIndex(next);
+        buttonRefs.current[next]?.scrollIntoView({
+            block: 'nearest',
+            inline: 'center',
+        });
+    };
+
+    const selectDateRef = useRef(selectDate);
+    selectDateRef.current = selectDate;
+    const clampedDateIndexRef = useRef(clampedDateIndex);
+    clampedDateIndexRef.current = clampedDateIndex;
+
     const handleKeyDown = (
         e: KeyboardEvent<HTMLButtonElement>,
         index: number
     ) => {
         if (e.key === 'ArrowRight') {
             e.preventDefault();
-            const nextIndex = Math.min(index + 1, TIMELINE_COUNT - 1);
-            setActiveDateRadio(nextIndex);
-            buttonRefs.current[nextIndex]?.focus();
+            selectDate(index + 1);
+            buttonRefs.current[
+                Math.min(index + 1, timelineDates.length - 1)
+            ]?.focus();
         } else if (e.key === 'ArrowLeft') {
             e.preventDefault();
-            const prevIndex = Math.max(index - 1, 0);
-            setActiveDateRadio(prevIndex);
-            buttonRefs.current[prevIndex]?.focus();
+            selectDate(index - 1);
+            buttonRefs.current[Math.max(index - 1, 0)]?.focus();
         }
     };
+
+    useEffect(() => {
+        const el = trackRef.current;
+        if (!el) return;
+        const onWheel = (e: globalThis.WheelEvent) => {
+            if (timelineDates.length === 0) return;
+            if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+            e.preventDefault();
+            const dir = e.deltaY > 0 ? 1 : -1;
+            selectDateRef.current(clampedDateIndexRef.current + dir);
+        };
+        el.addEventListener('wheel', onWheel, { passive: false });
+        return () => el.removeEventListener('wheel', onWheel);
+    }, [timelineDates.length]);
+
     return (
         <div
             className={`${styles.compendiumEntryEditor} compendium-entry-editor`}
         >
             <div className="entry-header">
-                {/*
-                  <span className="entry-category-label">
-                      {category.toUpperCase()}
-                  </span>
-                */}
                 <input
                     type="text"
                     className="entry-name-input"
@@ -137,7 +251,7 @@ export default function CompendiumEntryEditor({
                     <div className="entry-fields-column">
                         <TemplateTab
                             tmplFields={fields}
-                            templateData={templateData}
+                            templateData={resolvedTemplateData}
                             columns={columns}
                             layout={layout}
                             onUpdate={handleFieldUpdate}
@@ -147,27 +261,83 @@ export default function CompendiumEntryEditor({
                             organizations={organizations}
                             items={items}
                             loreEntries={loreEntries}
-                            beats={visibleBeats ?? []}
+                            eventFieldNames={eventFieldNames}
                         />
                     </div>
                 </div>
             )}
 
             <div className={styles.entryTimeline}>
-                <div className={styles.timelineBar}>
-                    {Array.from({ length: TIMELINE_COUNT }).map((_, index) => (
-                        <button
-                            key={index}
-                            ref={(el) => {
-                                buttonRefs.current[index] = el;
-                            }}
-                            type="button"
-                            aria-pressed={activeDateRadio === index}
-                            className={`${styles.dateRadio} ${activeDateRadio === index ? styles.active : ''}`}
-                            onClick={() => setActiveDateRadio(index)}
-                            onKeyDown={(e) => handleKeyDown(e, index)}
-                        />
-                    ))}
+                <div className={styles.timelineWrap}>
+                    <button
+                        type="button"
+                        className={styles.timelineNav}
+                        onClick={() => selectDate(clampedDateIndex - 1)}
+                        disabled={
+                            timelineDates.length === 0 || clampedDateIndex <= 0
+                        }
+                        aria-label="Previous date"
+                        title="Previous date"
+                    >
+                        ◀
+                    </button>
+
+                    <div className={styles.timelineCenter}>
+                        <div className={styles.timelineDateLabel}>
+                            {selectedDate
+                                ? formatDateLabel(selectedDate.timestamp)
+                                : 'No dated events'}
+                        </div>
+                        <div ref={trackRef} className={styles.timelineBar}>
+                            {timelineDates.length === 0 ? (
+                                <span className={styles.timelineEmpty}>
+                                    No beat events yet
+                                </span>
+                            ) : (
+                                timelineDates.map((d, index) => (
+                                    <button
+                                        key={`${d.timestamp}-${d.dateOrder}-${index}`}
+                                        ref={(el) => {
+                                            buttonRefs.current[index] = el;
+                                        }}
+                                        type="button"
+                                        aria-pressed={
+                                            clampedDateIndex === index
+                                        }
+                                        className={`${styles.dateRadio} ${
+                                            clampedDateIndex === index
+                                                ? styles.active
+                                                : ''
+                                        }`}
+                                        onClick={() => selectDate(index)}
+                                        onKeyDown={(e) =>
+                                            handleKeyDown(e, index)
+                                        }
+                                        title={formatDateLabel(d.timestamp)}
+                                    >
+                                        <span className={styles.dateDot} />
+                                        <span className={styles.dateText}>
+                                            {formatDateLabel(d.timestamp)}
+                                        </span>
+                                    </button>
+                                ))
+                            )}
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        className={styles.timelineNav}
+                        onClick={() => selectDate(clampedDateIndex + 1)}
+                        disabled={
+                            timelineDates.length === 0 ||
+                            clampedDateIndex >= timelineDates.length - 1
+                        }
+                        aria-label="Next date"
+                        title="Next date"
+                    >
+                        ›
+                    </button>
                 </div>
             </div>
         </div>

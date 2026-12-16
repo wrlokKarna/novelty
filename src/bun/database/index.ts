@@ -21,5 +21,6 @@ export * as usageDB from './tables/usage.js';
 export * as actsDB from './tables/acts.js';
 export * as plotThreadsDB from './tables/plotThreads.js';
 export * as storyBeatsDB from './tables/storyBeats.js';
+export * as storyBeatEventsDB from './tables/storyBeatEvents.js';
 export * as scenesDB from './tables/scenes';
 export * as inspirationsDB from './tables/inspirations.js';

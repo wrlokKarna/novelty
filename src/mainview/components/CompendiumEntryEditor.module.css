@@ -1,28 +1,72 @@
-.timelineBar {
-    width: max-content;
-    height: 32px;
-    margin: auto;
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-    gap: 24px;
-    padding: 0px 12px;
-    background: #17181b;
-    border: 1px solid #2e3038;
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-
-    &:hover {
-        .optionRadio {
-            border-color: #9ca3af;
-        }
-    }
-}
 .entryTimeline {
     margin-top: auto;
     position: sticky;
     bottom: 0px;
     z-index: 100;
+    padding: 8px 0 4px;
+}
+
+.timelineWrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.timelineCenter {
+    flex: 1;
+    min-width: 0;
+}
+
+.timelineDateLabel {
+    text-align: center;
+    font-size: 11px;
+    color: #a1a1aa;
+    margin-bottom: 6px;
+    min-height: 14px;
+}
+
+.timelineNav {
+    width: 28px;
+    height: 28px;
+    border: 1px solid #3a3c44;
+    background: #1b1c20;
+    color: #d4d4d8;
+    border-radius: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.timelineNav:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.timelineBar {
+    width: max-content;
+    max-width: 100%;
+    min-width: 100%;
+    height: 38px;
+    margin: auto;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px;
+    padding: 0px 12px;
+    background: #17181b;
+    border: 1px solid #2e3038;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+
+.timelineEmpty {
+    width: 100%;
+    text-align: center;
+    color: #71717a;
+    font-size: 12px;
 }
 
 .compendiumEntryEditor {
@@ -32,29 +76,49 @@
 }
 
 .dateRadio {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: 1.5px solid #5c606e;
-    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid #3a3c44;
+    background: #1f2025;
+    color: #cfcfd4;
     flex-shrink: 0;
     box-sizing: border-box;
+    cursor: pointer;
     transition:
         border-color 0.15s ease,
         background-color 0.15s ease,
         box-shadow 0.15s ease;
+}
 
-    &:hover {
-        background: rgba(37, 99, 235, 0.22);
-        border-color: #3b82f6;
-        color: #93c5fd;
-        font-weight: 600;
-        box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.15);
-    }
+.dateRadio:hover {
+    border-color: #3b82f6;
+    background: rgba(37, 99, 235, 0.16);
+}
 
-    &.active {
-        border-color: #60a5fa;
-        background: #3b82f6;
-        box-shadow: 0 0 6px rgba(59, 130, 246, 0.75);
-    }
+.dateRadio.active {
+    border-color: #60a5fa;
+    background: rgba(59, 130, 246, 0.22);
+    box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.2);
+}
+
+.dateDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #6b7280;
+    flex-shrink: 0;
+}
+
+.dateRadio.active .dateDot {
+    background: #3b82f6;
+    box-shadow: 0 0 6px rgba(59, 130, 246, 0.75);
+}
+
+.dateText {
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
 }

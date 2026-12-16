@@ -46,9 +46,11 @@ import type {
     ChapterPlotThread,
     NewPlotThread,
     NewStoryBeat,
+    NewStoryBeatEvent,
     NewStoryScene,
     PlotThread,
     StoryBeat,
+    StoryBeatEvent,
     StoryScene,
 } from './project/manuscript';
 import type { ContextSource, Settings } from './project/settings';
@@ -487,6 +489,31 @@ export type SelectorSchema = {
                 response: StoryBeat | undefined;
             };
             'db:delete-story-beat': { params: string; response: void };
+            'db:get-story-beat-events-by-project': {
+                params: string;
+                response: StoryBeatEvent[];
+            };
+            'db:get-story-beat-events-by-beat': {
+                params: string;
+                response: StoryBeatEvent[];
+            };
+            'db:get-story-beat-events-by-entry': {
+                params: {
+                    projectId: string;
+                    category: CompendiumCategory;
+                    entryId: string;
+                };
+                response: StoryBeatEvent[];
+            };
+            'db:create-story-beat-event': {
+                params: NewStoryBeatEvent;
+                response: StoryBeatEvent;
+            };
+            'db:update-story-beat-event': {
+                params: { id: string; data: Partial<NewStoryBeatEvent> };
+                response: StoryBeatEvent | undefined;
+            };
+            'db:delete-story-beat-event': { params: string; response: void };
             'db:save-template': {
                 params: {
                     projectId: string;

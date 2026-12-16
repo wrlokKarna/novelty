@@ -1,4 +1,5 @@
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const series = sqliteTable('series', {
@@ -535,6 +536,29 @@ export const Mcpscenes = sqliteTable('scenes', {
 
 export type Scene = InferSelectModel<typeof Mcpscenes>;
 export type NewScene = InferInsertModel<typeof Mcpscenes>;
+
+export const storyBeatEvents = sqliteTable('story_beat_events', {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+        .notNull()
+        .references(() => projects.id),
+    beatId: text('beat_id')
+        .notNull()
+        .references(() => storyBeats.id),
+    category: text('category').notNull(),
+    entryId: text('entry_id').notNull(),
+    fieldName: text('field_name').notNull(),
+    fieldType: text('field_type'),
+    value: text('value'),
+    timestamp: text('timestamp').notNull(),
+    dateOrder: integer('date_order').notNull().default(0),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+        .notNull()
+        .default(sql`(unixepoch())`),
+    updatedAt: integer('updated_at', { mode: 'timestamp' })
+        .notNull()
+        .default(sql`(unixepoch())`),
+});
 
 // Legacy export: timeline_events were merged into story_beats.
 export const timelineEvents = storyBeats;

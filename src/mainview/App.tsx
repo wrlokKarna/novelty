@@ -39,7 +39,10 @@ import type {
     LoreEntry,
     Organization,
 } from '../shared/types/project/compendium';
-import type { StoryScene } from '../shared/types/project/manuscript';
+import type {
+    StoryBeatEvent,
+    StoryScene,
+} from '../shared/types/project/manuscript';
 import type {
     EntityTemplate,
     FieldDefinition,
@@ -81,6 +84,7 @@ import {
     useThreads,
 } from './hooks/data/useThreadsAndBeats';
 import {
+    beatEventsDb,
     chaptersDb,
     compendiumDb,
     plotDb,
@@ -414,6 +418,26 @@ function App() {
         update: updateBeat,
         remove: removeBeat,
     } = useBeats(currentProject?.id);
+
+    const [storyBeatEvents, setStoryBeatEvents] = useState<StoryBeatEvent[]>(
+        []
+    );
+    const refreshStoryBeatEvents = useCallback(async () => {
+        if (!currentProject?.id) {
+            setStoryBeatEvents([]);
+            return;
+        }
+        try {
+            const list = await beatEventsDb.listByProject(currentProject.id);
+            setStoryBeatEvents(list ?? []);
+        } catch (err) {
+            console.warn('Failed to load story beat events:', err);
+        }
+    }, [currentProject?.id]);
+
+    useEffect(() => {
+        void refreshStoryBeatEvents();
+    }, [refreshStoryBeatEvents]);
     const {
         acts: storyActs,
         sequences: storySequences,
@@ -3769,11 +3793,14 @@ function App() {
                     scenes={storyScenes}
                     plotThreads={plotThreads}
                     storyBeats={storyBeats}
+                    beatEvents={storyBeatEvents}
+                    compendiumFieldsByCategory={resolvedTemplateFields}
                     onRefresh={async () => {
                         await Promise.all([
                             refreshPlotStructure(),
                             refreshPlotThreads(),
                             refreshStoryBeats(),
+                            refreshStoryBeatEvents(),
                             refreshChapters(),
                         ]);
                     }}
@@ -3977,7 +4004,18 @@ function App() {
                     onDeleteThread={(id) => removeThread(id)}
                     onCreateBeat={(data) => createBeat(data)}
                     onUpdateBeat={(id, data) => updateBeat(id, data)}
-                    onDeleteBeat={(id) => removeBeat(id)}
+                    onDeleteBeat={async (id) => {
+                        await removeBeat(id);
+                        await refreshStoryBeatEvents();
+                    }}
+                    onCreateBeatEvent={async (data) => {
+                        await beatEventsDb.create(data);
+                        await refreshStoryBeatEvents();
+                    }}
+                    onDeleteBeatEvent={async (id) => {
+                        await beatEventsDb.remove(id);
+                        await refreshStoryBeatEvents();
+                    }}
                 />
             );
         }
@@ -4468,7 +4506,7 @@ function App() {
                         organizations={organizations}
                         items={items}
                         loreEntries={loreEntries}
-                        beats={storyBeats}
+                        beatEvents={storyBeatEvents}
                         onUpdate={(field, value) =>
                             handleUpdateCompendiumEntry(
                                 tab.id,

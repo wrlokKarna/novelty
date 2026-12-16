@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    type CSSProperties,
+} from 'react';
 import {
     IconArrowRight,
     IconChevronDown,
@@ -15,15 +22,22 @@ import WorkspaceWrapper, {
 } from '@/mainview/ui/layout/WorkspaceWrapper';
 import type { StoryAct, StorySequence } from '@/shared/types';
 import type { Chapter } from '@/shared/types/project';
-import type { Character } from '@/shared/types/project/compendium';
+import type {
+    Character,
+    CompendiumCategory,
+} from '@/shared/types/project/compendium';
 import type {
     PlotThread,
     PlotThreadType,
     StoryBeat,
+    StoryBeatEvent,
     StoryBeatType,
     StoryScene,
 } from '@/shared/types/project/manuscript';
-import type { PlotArchitectureViewTab } from '@/shared/types/project/templates';
+import type {
+    FieldDefinition,
+    PlotArchitectureViewTab,
+} from '@/shared/types/project/templates';
 import { BEAT_FIELD_TYPE_OPTIONS } from '../templates/beatFieldTypes';
 import MentionDescriptionInput, {
     type MentionCategory,
@@ -45,6 +59,8 @@ type Props = {
     scenes: StoryScene[];
     plotThreads: PlotThread[];
     storyBeats: StoryBeat[];
+    beatEvents?: StoryBeatEvent[];
+    compendiumFieldsByCategory?: Record<CompendiumCategory, FieldDefinition[]>;
     onRefresh: () => Promise<void> | void;
     onOpenChapter: (chapterId: string) => void;
     onOpenMention: (
@@ -96,6 +112,10 @@ type Props = {
         data: Partial<Omit<StoryBeat, 'id' | 'createdAt' | 'updatedAt'>>
     ) => Promise<unknown> | void;
     onDeleteBeat: (id: string) => Promise<unknown> | void;
+    onCreateBeatEvent?: (
+        data: Omit<StoryBeatEvent, 'createdAt' | 'updatedAt'>
+    ) => Promise<unknown> | void;
+    onDeleteBeatEvent?: (id: string) => Promise<unknown> | void;
     onAssignChapterAct?: (
         chapterId: string,
         actId: string | null
@@ -2121,6 +2141,66 @@ function ThreadsTab({
     );
 }
 
+function formatDateLabel(ts: string | null | undefined) {
+    if (!ts) return '—';
+    const d = new Date(`${ts}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return ts;
+    return d.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+    });
+}
+
+function dateOrderFromDateString(date: string): number {
+    const d = new Date(`${date}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return 0;
+    const base = new Date('2000-01-01T00:00:00Z');
+    return Math.floor((d.getTime() - base.getTime()) / 86400000);
+}
+
+function isDateWithinBeatRange(beat: StoryBeat, date: string): boolean {
+    if (!beat.inStoryDate) return false;
+    if (!date) return false;
+    // Start-only beat: timestamp must be the start date.
+    if (!beat.endInStoryDate) return date === beat.inStoryDate;
+    // Ranged beat: timestamp can be any date within [start, end].
+    if (date < beat.inStoryDate) return false;
+    if (date > beat.endInStoryDate) return false;
+    return true;
+}
+
+function defaultEventTimestamp(beat: StoryBeat): string {
+    return beat.inStoryDate ?? '';
+}
+
+const CATEGORY_OPTIONS: { value: CompendiumCategory; label: string }[] = [
+    { value: 'character', label: 'Character' },
+    { value: 'location', label: 'Location' },
+    { value: 'organization', label: 'Organization' },
+    { value: 'item', label: 'Item' },
+    { value: 'lore', label: 'Lore' },
+];
+
+function categoryFromBeatFieldType(
+    fieldType: StoryBeat['fieldType']
+): CompendiumCategory {
+    switch (fieldType) {
+        case 'characterField':
+            return 'character';
+        case 'locationField':
+            return 'location';
+        case 'organizationField':
+            return 'organization';
+        case 'itemField':
+            return 'item';
+        case 'loreField':
+            return 'lore';
+        default:
+            return 'character';
+    }
+}
+
 function BeatsTab({
     storyBeats,
     chapters,
@@ -2131,6 +2211,16 @@ function BeatsTab({
     run,
     mention,
     viewControls,
+    beatEvents = [],
+    compendiumFieldsByCategory,
+    onCreateBeatEvent,
+    onDeleteBeatEvent,
+    characters,
+    locations,
+    organizations,
+    items,
+    lore,
+    projectId,
 }: TabCtx) {
     const baseSorted = useMemo(
         () =>
@@ -2199,6 +2289,260 @@ function BeatsTab({
             },
         }));
 
+    const [addingEventBeatId, setAddingEventBeatId] = useState<string | null>(
+        null
+    );
+    const [eventDraft, setEventDraft] = useState<{
+        category: CompendiumCategory;
+        entryId: string;
+        fieldName: string;
+        value: unknown;
+        timestamp: string;
+    }>({
+        category: 'character',
+        entryId: '',
+        fieldName: '',
+        value: '',
+        timestamp: '',
+    });
+
+    const getEntryOptions = (category: CompendiumCategory) => {
+        switch (category) {
+            case 'character':
+                return characters.map((c) => ({ id: c.id, name: c.name }));
+            case 'location':
+                return locations.map((c) => ({ id: c.id, name: c.name }));
+            case 'organization':
+                return organizations.map((c) => ({ id: c.id, name: c.name }));
+            case 'item':
+                return items.map((c) => ({ id: c.id, name: c.name }));
+            case 'lore':
+                return lore.map((c) => ({ id: c.id, name: c.name }));
+            default:
+                return [];
+        }
+    };
+
+    const getFieldDefs = (category: CompendiumCategory): FieldDefinition[] =>
+        (compendiumFieldsByCategory?.[category] ?? []).filter(
+            (f) => f && f.name
+        );
+
+    const defaultValueForField = (field?: FieldDefinition): unknown => {
+        switch (field?.type) {
+            case 'checkbox':
+            case 'toggle':
+                return false;
+            case 'multiselect':
+                return [];
+            case 'number':
+            case 'range':
+                return '';
+            default:
+                return '';
+        }
+    };
+
+    const openAddEvent = (beat: StoryBeat) => {
+        const category = categoryFromBeatFieldType(beat.fieldType);
+        const fields = getFieldDefs(category);
+        const firstField = fields[0];
+        setEventDraft({
+            category,
+            entryId: '',
+            fieldName: firstField?.name ?? '',
+            value: defaultValueForField(firstField),
+            timestamp: defaultEventTimestamp(beat),
+        });
+        setAddingEventBeatId(beat.id);
+    };
+
+    const closeAddEvent = () => setAddingEventBeatId(null);
+
+    const renderEventValueInput = (
+        field: FieldDefinition | undefined,
+        value: unknown,
+        onChange: (v: unknown) => void
+    ) => {
+        const type = field?.type ?? 'text';
+        const commonStyle: CSSProperties = {
+            width: '100%',
+            background: '#18181b',
+            color: '#f4f4f5',
+            border: '1px solid #3f3f46',
+            borderRadius: 6,
+            padding: '6px 8px',
+            fontSize: 12,
+        };
+
+        if (type === 'number' || type === 'range') {
+            return (
+                <input
+                    type="number"
+                    style={commonStyle}
+                    value={
+                        value === undefined || value === null
+                            ? ''
+                            : String(value)
+                    }
+                    min={field?.rangeMin}
+                    max={field?.rangeMax}
+                    step={
+                        field?.rangeStep ?? (type === 'range' ? 1 : undefined)
+                    }
+                    onChange={(e) =>
+                        onChange(
+                            e.target.value === '' ? '' : Number(e.target.value)
+                        )
+                    }
+                />
+            );
+        }
+        if (type === 'date') {
+            return (
+                <input
+                    type="date"
+                    style={commonStyle}
+                    value={typeof value === 'string' ? value : ''}
+                    onChange={(e) => onChange(e.target.value)}
+                />
+            );
+        }
+        if (type === 'select') {
+            return (
+                <select
+                    style={commonStyle}
+                    value={typeof value === 'string' ? value : ''}
+                    onChange={(e) => onChange(e.target.value)}
+                >
+                    <option value="">Select...</option>
+                    {(field?.options ?? []).map((opt) => (
+                        <option key={opt} value={opt}>
+                            {opt}
+                        </option>
+                    ))}
+                </select>
+            );
+        }
+        if (type === 'multiselect') {
+            const selected = Array.isArray(value) ? (value as string[]) : [];
+            return (
+                <select
+                    multiple
+                    style={{ ...commonStyle, minHeight: 72 }}
+                    value={selected}
+                    onChange={(e) => {
+                        const opts = Array.from(e.target.selectedOptions).map(
+                            (o) => o.value
+                        );
+                        onChange(opts);
+                    }}
+                >
+                    {(field?.options ?? []).map((opt) => (
+                        <option key={opt} value={opt}>
+                            {opt}
+                        </option>
+                    ))}
+                </select>
+            );
+        }
+        if (type === 'checkbox' || type === 'toggle') {
+            return (
+                <label
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        color: '#d4d4d8',
+                        fontSize: 12,
+                    }}
+                >
+                    <input
+                        type="checkbox"
+                        checked={Boolean(value)}
+                        onChange={(e) => onChange(e.target.checked)}
+                    />
+                    {Boolean(value) ? 'True' : 'False'}
+                </label>
+            );
+        }
+        if (type === 'textarea' || type === 'richtext') {
+            return (
+                <textarea
+                    style={{
+                        ...commonStyle,
+                        minHeight: 72,
+                        resize: 'vertical',
+                    }}
+                    value={
+                        typeof value === 'string'
+                            ? value
+                            : value == null
+                              ? ''
+                              : JSON.stringify(value)
+                    }
+                    onChange={(e) => onChange(e.target.value)}
+                />
+            );
+        }
+        if (type === 'entitylink') {
+            const categories = field?.entitylinkCategories?.length
+                ? field.entitylinkCategories
+                : ([
+                      'character',
+                      'location',
+                      'organization',
+                      'item',
+                      'lore',
+                  ] as CompendiumCategory[]);
+            const opts = categories.flatMap((cat) =>
+                getEntryOptions(cat).map((ent) => ({ ...ent, cat }))
+            );
+            return (
+                <select
+                    style={commonStyle}
+                    value={typeof value === 'string' ? value : ''}
+                    onChange={(e) => onChange(e.target.value)}
+                >
+                    <option value="">Select entry...</option>
+                    {opts.map((opt) => (
+                        <option key={`${opt.cat}-${opt.id}`} value={opt.id}>
+                            {opt.name} ({opt.cat})
+                        </option>
+                    ))}
+                </select>
+            );
+        }
+        if (type === 'color') {
+            return (
+                <input
+                    type="color"
+                    style={{ ...commonStyle, padding: 2, height: 34 }}
+                    value={
+                        typeof value === 'string' && value ? value : '#3b82f6'
+                    }
+                    onChange={(e) => onChange(e.target.value)}
+                />
+            );
+        }
+
+        return (
+            <input
+                type="text"
+                style={commonStyle}
+                value={
+                    typeof value === 'string'
+                        ? value
+                        : value == null
+                          ? ''
+                          : JSON.stringify(value)
+                }
+                onChange={(e) => onChange(e.target.value)}
+                placeholder="Value"
+            />
+        );
+    };
+
     const renderBeatCard = (beat: StoryBeat) => {
         const duration = formatDurationDays(
             beat.inStoryDate,
@@ -2206,6 +2550,34 @@ function BeatsTab({
         );
         const showEndOrder =
             advancedBeatId === beat.id || beat.endDateOrder != null;
+        const beatEventsForBeat = (beatEvents ?? [])
+            .filter((e) => e.beatId === beat.id)
+            .slice()
+            .sort(
+                (a, b) =>
+                    (a.dateOrder ?? 0) - (b.dateOrder ?? 0) ||
+                    a.timestamp.localeCompare(b.timestamp)
+            );
+        const isAdding = addingEventBeatId === beat.id;
+        const draftFields = getFieldDefs(eventDraft.category);
+        const selectedFieldDef = draftFields.find(
+            (f) => f.name === eventDraft.fieldName
+        );
+        const draftEntries = getEntryOptions(eventDraft.category);
+        const hasStartDate = !!beat.inStoryDate;
+        const hasRange =
+            !!beat.inStoryDate &&
+            !!beat.endInStoryDate &&
+            beat.endInStoryDate !== beat.inStoryDate;
+        const timestampFixed = hasStartDate && !hasRange;
+        const canSaveEvent =
+            !!onCreateBeatEvent &&
+            hasStartDate &&
+            !!eventDraft.entryId &&
+            !!eventDraft.fieldName &&
+            !!eventDraft.timestamp &&
+            isDateWithinBeatRange(beat, eventDraft.timestamp);
+
         return (
             <div key={beat.id} className={styles['beat-card']}>
                 <div className={styles['beat-header']}>
@@ -2416,6 +2788,480 @@ function BeatsTab({
                     placeholder="Description... (Type @ to mention)"
                     {...mention}
                 />
+                <div className={styles['links-section']}>
+                    <div
+                        className={styles['links-toggle']}
+                        style={{ cursor: 'default' }}
+                        aria-expanded={true}
+                    >
+                        <IconChevronDown size={13} />
+                        <span className={styles['links-toggle-label']}>
+                            Events
+                        </span>
+                        <span className={styles['links-count']}>
+                            {beatEventsForBeat.length}
+                        </span>
+                        <span style={{ marginLeft: 'auto' }} />
+                        {onCreateBeatEvent && (
+                            <button
+                                type="button"
+                                className={styles['icon-btn']}
+                                onClick={() =>
+                                    isAdding
+                                        ? closeAddEvent()
+                                        : openAddEvent(beat)
+                                }
+                                disabled={!hasStartDate}
+                                title={
+                                    hasStartDate
+                                        ? isAdding
+                                            ? 'Cancel add event'
+                                            : 'Add event'
+                                        : 'Set a beat start date before adding an event'
+                                }
+                            >
+                                {isAdding ? (
+                                    <IconX size={13} />
+                                ) : (
+                                    <IconPlus size={13} />
+                                )}
+                            </button>
+                        )}
+                    </div>
+
+                    <div className={styles['links-groups']} style={{ gap: 8 }}>
+                        {!hasStartDate && (
+                            <div className={styles['links-empty']}>
+                                Add a start date to this beat to create dated
+                                events.
+                            </div>
+                        )}
+
+                        {isAdding && hasStartDate && (
+                            <div
+                                style={{
+                                    border: '1px solid #2f3138',
+                                    borderRadius: 8,
+                                    padding: 10,
+                                    background: '#17181b',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 8,
+                                }}
+                            >
+                                <div
+                                    style={{
+                                        display: 'grid',
+                                        gridTemplateColumns:
+                                            'repeat(auto-fit, minmax(140px, 1fr))',
+                                        gap: 8,
+                                    }}
+                                >
+                                    <label
+                                        style={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: 4,
+                                            fontSize: 11,
+                                            color: '#a1a1aa',
+                                        }}
+                                    >
+                                        Category
+                                        <select
+                                            value={eventDraft.category}
+                                            onChange={(e) => {
+                                                const category = e.target
+                                                    .value as CompendiumCategory;
+                                                const fields =
+                                                    getFieldDefs(category);
+                                                setEventDraft((prev) => ({
+                                                    ...prev,
+                                                    category,
+                                                    entryId: '',
+                                                    fieldName:
+                                                        fields[0]?.name ?? '',
+                                                    value: '',
+                                                }));
+                                            }}
+                                            style={{
+                                                background: '#18181b',
+                                                color: '#f4f4f5',
+                                                border: '1px solid #3f3f46',
+                                                borderRadius: 6,
+                                                padding: '6px 8px',
+                                                fontSize: 12,
+                                            }}
+                                        >
+                                            {CATEGORY_OPTIONS.map((opt) => (
+                                                <option
+                                                    key={opt.value}
+                                                    value={opt.value}
+                                                >
+                                                    {opt.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+
+                                    <label
+                                        style={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: 4,
+                                            fontSize: 11,
+                                            color: '#a1a1aa',
+                                        }}
+                                    >
+                                        Entry
+                                        <select
+                                            value={eventDraft.entryId}
+                                            onChange={(e) =>
+                                                setEventDraft((prev) => ({
+                                                    ...prev,
+                                                    entryId: e.target.value,
+                                                }))
+                                            }
+                                            style={{
+                                                background: '#18181b',
+                                                color: '#f4f4f5',
+                                                border: '1px solid #3f3f46',
+                                                borderRadius: 6,
+                                                padding: '6px 8px',
+                                                fontSize: 12,
+                                            }}
+                                        >
+                                            <option value="">
+                                                Select entry...
+                                            </option>
+                                            {draftEntries.map((ent) => (
+                                                <option
+                                                    key={ent.id}
+                                                    value={ent.id}
+                                                >
+                                                    {ent.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+
+                                    <label
+                                        style={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: 4,
+                                            fontSize: 11,
+                                            color: '#a1a1aa',
+                                        }}
+                                    >
+                                        Field
+                                        <select
+                                            value={eventDraft.fieldName}
+                                            onChange={(e) => {
+                                                const fieldName =
+                                                    e.target.value;
+                                                const nextField =
+                                                    draftFields.find(
+                                                        (f) =>
+                                                            f.name === fieldName
+                                                    );
+                                                setEventDraft((prev) => ({
+                                                    ...prev,
+                                                    fieldName,
+                                                    value: defaultValueForField(
+                                                        nextField
+                                                    ),
+                                                }));
+                                            }}
+                                            style={{
+                                                background: '#18181b',
+                                                color: '#f4f4f5',
+                                                border: '1px solid #3f3f46',
+                                                borderRadius: 6,
+                                                padding: '6px 8px',
+                                                fontSize: 12,
+                                            }}
+                                        >
+                                            <option value="">
+                                                Select field...
+                                            </option>
+                                            {draftFields.map((field) => (
+                                                <option
+                                                    key={field.name}
+                                                    value={field.name}
+                                                >
+                                                    {field.label || field.name}{' '}
+                                                    ({field.type})
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+
+                                    <label
+                                        style={{
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: 4,
+                                            fontSize: 11,
+                                            color: '#a1a1aa',
+                                        }}
+                                    >
+                                        Timestamp
+                                        <input
+                                            type="date"
+                                            value={eventDraft.timestamp}
+                                            min={beat.inStoryDate || undefined}
+                                            max={
+                                                beat.endInStoryDate ||
+                                                beat.inStoryDate ||
+                                                undefined
+                                            }
+                                            disabled={timestampFixed}
+                                            onChange={(e) =>
+                                                setEventDraft((prev) => ({
+                                                    ...prev,
+                                                    timestamp: e.target.value,
+                                                }))
+                                            }
+                                            style={{
+                                                background: '#18181b',
+                                                color: '#f4f4f5',
+                                                border: '1px solid #3f3f46',
+                                                borderRadius: 6,
+                                                padding: '6px 8px',
+                                                fontSize: 12,
+                                                opacity: timestampFixed
+                                                    ? 0.7
+                                                    : 1,
+                                            }}
+                                        />
+                                        <span style={{ color: '#71717a' }}>
+                                            {hasRange
+                                                ? `Pick a date within ${beat.inStoryDate} to ${beat.endInStoryDate}.`
+                                                : `Uses the beat's start date.`}
+                                        </span>
+                                    </label>
+                                </div>
+
+                                <label
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: 4,
+                                        fontSize: 11,
+                                        color: '#a1a1aa',
+                                    }}
+                                >
+                                    Value
+                                    {renderEventValueInput(
+                                        selectedFieldDef,
+                                        eventDraft.value,
+                                        (v) =>
+                                            setEventDraft((prev) => ({
+                                                ...prev,
+                                                value: v,
+                                            }))
+                                    )}
+                                </label>
+
+                                {eventDraft.timestamp &&
+                                    !isDateWithinBeatRange(
+                                        beat,
+                                        eventDraft.timestamp
+                                    ) && (
+                                        <div
+                                            style={{
+                                                color: '#fca5a5',
+                                                fontSize: 11,
+                                            }}
+                                        >
+                                            Timestamp must be within the beat's
+                                            date range.
+                                        </div>
+                                    )}
+                                {!draftFields.length && (
+                                    <div
+                                        style={{
+                                            color: '#fca5a5',
+                                            fontSize: 11,
+                                        }}
+                                    >
+                                        No template fields found for this
+                                        category. Configure the compendium
+                                        template first.
+                                    </div>
+                                )}
+
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        justifyContent: 'flex-end',
+                                        gap: 8,
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        className={styles['icon-btn']}
+                                        onClick={closeAddEvent}
+                                        title="Cancel"
+                                    >
+                                        <IconX size={13} />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={styles['icon-btn']}
+                                        disabled={!canSaveEvent}
+                                        title="Save event"
+                                        onClick={() =>
+                                            void run(async () => {
+                                                if (!onCreateBeatEvent) return;
+                                                if (
+                                                    !canSaveEvent ||
+                                                    !selectedFieldDef
+                                                )
+                                                    return;
+                                                await onCreateBeatEvent({
+                                                    id: uid(),
+                                                    projectId,
+                                                    beatId: beat.id,
+                                                    category:
+                                                        eventDraft.category,
+                                                    entryId: eventDraft.entryId,
+                                                    fieldName:
+                                                        eventDraft.fieldName,
+                                                    fieldType:
+                                                        selectedFieldDef.type,
+                                                    value: eventDraft.value,
+                                                    timestamp:
+                                                        eventDraft.timestamp,
+                                                    dateOrder:
+                                                        dateOrderFromDateString(
+                                                            eventDraft.timestamp
+                                                        ),
+                                                });
+                                                closeAddEvent();
+                                            })
+                                        }
+                                    >
+                                        <IconPlus size={13} />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {beatEventsForBeat.length === 0 ? (
+                            <div className={styles['links-empty']}>
+                                No events yet.
+                            </div>
+                        ) : (
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 6,
+                                }}
+                            >
+                                {beatEventsForBeat.map((ev) => {
+                                    const entryName =
+                                        getEntryOptions(ev.category).find(
+                                            (e) => e.id === ev.entryId
+                                        )?.name ?? 'Unknown entry';
+                                    const fieldLabel =
+                                        getFieldDefs(ev.category).find(
+                                            (f) => f.name === ev.fieldName
+                                        )?.label ?? ev.fieldName;
+                                    const valuePreview = (() => {
+                                        const v = ev.value;
+                                        if (
+                                            v === null ||
+                                            v === undefined ||
+                                            v === ''
+                                        )
+                                            return '—';
+                                        if (typeof v === 'string') return v;
+                                        if (
+                                            typeof v === 'number' ||
+                                            typeof v === 'boolean'
+                                        )
+                                            return String(v);
+                                        if (Array.isArray(v))
+                                            return v.join(', ');
+                                        try {
+                                            return JSON.stringify(v);
+                                        } catch {
+                                            return String(v);
+                                        }
+                                    })();
+                                    return (
+                                        <div
+                                            key={ev.id}
+                                            style={{
+                                                display: 'grid',
+                                                gridTemplateColumns:
+                                                    'auto 1fr auto',
+                                                gap: 8,
+                                                alignItems: 'start',
+                                                padding: '6px 8px',
+                                                border: '1px solid #2a2c33',
+                                                borderRadius: 6,
+                                                background: '#141518',
+                                            }}
+                                        >
+                                            <span
+                                                style={{
+                                                    fontSize: 11,
+                                                    color: '#a1a1aa',
+                                                    whiteSpace: 'nowrap',
+                                                }}
+                                                title={ev.timestamp}
+                                            >
+                                                {formatDateLabel(ev.timestamp)}
+                                            </span>
+                                            <div style={{ minWidth: 0 }}>
+                                                <div
+                                                    style={{
+                                                        fontSize: 12,
+                                                        color: '#e4e4e7',
+                                                    }}
+                                                >
+                                                    {entryName} · {fieldLabel}
+                                                </div>
+                                                <div
+                                                    style={{
+                                                        fontSize: 11,
+                                                        color: '#a1a1aa',
+                                                        whiteSpace: 'nowrap',
+                                                        overflow: 'hidden',
+                                                        textOverflow:
+                                                            'ellipsis',
+                                                    }}
+                                                    title={valuePreview}
+                                                >
+                                                    {valuePreview}
+                                                </div>
+                                            </div>
+                                            {onDeleteBeatEvent && (
+                                                <button
+                                                    type="button"
+                                                    className={`${styles['icon-btn']} ${styles['icon-btn-sm']}`}
+                                                    onClick={() =>
+                                                        void run(() =>
+                                                            onDeleteBeatEvent(
+                                                                ev.id
+                                                            )
+                                                        )
+                                                    }
+                                                    title="Delete event"
+                                                >
+                                                    <IconTrash size={12} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+                </div>
                 {(() => {
                     const linkedThreads =
                         linkedThreadsByBeat.get(beat.id) ?? [];

@@ -10,6 +10,7 @@ import {
     chapters,
     characters,
     organizations,
+    storyBeatEvents,
     storyBeats,
 } from '../../../shared/schema';
 
@@ -122,6 +123,7 @@ export async function updateBeat(
 }
 
 export async function deleteBeat(db: SQLiteDB, id: string): Promise<void> {
+    await db.delete(storyBeatEvents).where(eq(storyBeatEvents.beatId, id));
     await db.delete(storyBeats).where(eq(storyBeats.id, id));
 }
 

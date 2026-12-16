@@ -26,6 +26,7 @@ import {
     scratchDB,
     seriesDB,
     seriesTemplatesDB,
+    storyBeatEventsDB,
     storyBeatsDB,
     tagsDB,
     templatesDB,
@@ -63,6 +64,7 @@ import type {
 import type {
     NewPlotThread,
     NewStoryBeat,
+    NewStoryBeatEvent,
     NewStoryScene,
 } from '../shared/types/project/manuscript/index.js';
 import type {
@@ -879,6 +881,43 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
             },
             'db:delete-story-beat': async (id: string) => {
                 await storyBeatsDB.deleteBeat(db, id);
+            },
+            'db:get-story-beat-events-by-project': async (projectId: string) => {
+                return await storyBeatEventsDB.getEventsByProject(db, projectId);
+            },
+            'db:get-story-beat-events-by-beat': async (beatId: string) => {
+                return await storyBeatEventsDB.getEventsByBeat(db, beatId);
+            },
+            'db:get-story-beat-events-by-entry': async ({
+                projectId,
+                category,
+                entryId,
+            }: {
+                projectId: string;
+                category: CompendiumCategory;
+                entryId: string;
+            }) => {
+                return await storyBeatEventsDB.getEventsByEntry(
+                    db,
+                    projectId,
+                    category,
+                    entryId
+                );
+            },
+            'db:create-story-beat-event': async (event: NewStoryBeatEvent) => {
+                return await storyBeatEventsDB.createEvent(db, event);
+            },
+            'db:update-story-beat-event': async ({
+                id,
+                data,
+            }: {
+                id: string;
+                data: Partial<NewStoryBeatEvent>;
+            }) => {
+                return await storyBeatEventsDB.updateEvent(db, id, data);
+            },
+            'db:delete-story-beat-event': async (id: string) => {
+                await storyBeatEventsDB.deleteEvent(db, id);
             },
             'usage:log': async (params: {
                 sessionId: string | null;
