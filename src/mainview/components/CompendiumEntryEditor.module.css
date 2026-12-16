@@ -8,27 +8,34 @@
 
 .timelineWrap {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
 }
 
-.timelineCenter {
-    flex: 1;
-    min-width: 0;
+.timelineControls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
 }
 
 .timelineDateLabel {
     text-align: center;
     font-size: 11px;
     color: #a1a1aa;
-    margin-bottom: 6px;
     min-height: 14px;
 }
 
 .timelineNav {
     width: 28px;
     height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
     border: 1px solid #3a3c44;
     background: #1b1c20;
     color: #d4d4d8;
@@ -44,10 +51,10 @@
 
 .timelineBar {
     width: max-content;
-    max-width: 100%;
-    min-width: 100%;
+    max-width: 60%;
+    min-width: 0;
     height: 38px;
-    margin: auto;
+    margin: 0;
     display: flex;
     justify-content: flex-start;
     align-items: center;
@@ -60,13 +67,6 @@
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
-}
-
-.timelineEmpty {
-    width: 100%;
-    text-align: center;
-    color: #71717a;
-    font-size: 12px;
 }
 
 .compendiumEntryEditor {
@@ -121,4 +121,24 @@
     font-size: 11px;
     line-height: 1;
     white-space: nowrap;
+}
+
+.undefinedRadio {
+    border-style: dashed;
+}
+
+.undefinedRadio.active {
+    border-style: solid;
+}
+
+.emptyDot {
+    background: transparent;
+    border: 1px solid #6b7280;
+    box-sizing: border-box;
+}
+
+.undefinedRadio.active .emptyDot {
+    border-color: #60a5fa;
+    background: transparent;
+    box-shadow: none;
 }

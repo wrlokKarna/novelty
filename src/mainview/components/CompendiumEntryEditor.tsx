@@ -5,6 +5,7 @@ import {
     useState,
     type KeyboardEvent,
 } from 'react';
+import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import type { Item, Location } from '../../shared/types';
 import type {
     Character,
@@ -47,6 +48,16 @@ function formatDateLabel(ts: string) {
         month: 'short',
         day: 'numeric',
     });
+}
+
+function hasFieldValue(value: unknown) {
+    if (value == null) return false;
+    if (typeof value === 'string') return value.trim().length > 0;
+    if (Array.isArray(value)) return value.length > 0;
+    if (typeof value === 'object') {
+        return Object.keys(value as Record<string, unknown>).length > 0;
+    }
+    return true;
 }
 
 export default function CompendiumEntryEditor({
@@ -108,25 +119,63 @@ export default function CompendiumEntryEditor({
         return out;
     }, [entryEvents]);
 
-    const [selectedDateIndex, setSelectedDateIndex] = useState(-1);
+    const eventFieldNames = useMemo(
+        () => Array.from(new Set(entryEvents.map((e) => e.fieldName))),
+        [entryEvents]
+    );
+
+    type TimelineSlot = {
+        kind: 'undefined' | 'date';
+        label: string;
+        timestamp?: string;
+        dateOrder?: number;
+    };
+
+    const allFields: FieldDefinition[] = template?.customFields || [];
+    const trackedFieldNames =
+        eventFieldNames.length > 0
+            ? eventFieldNames
+            : allFields.map((f) => f.name);
+    const hasBaseData = trackedFieldNames.some((name) =>
+        hasFieldValue(baseTemplateData[name])
+    );
+
+    const timelineSlots = useMemo<TimelineSlot[]>(
+        () => [
+            { kind: 'undefined', label: 'Undefined' },
+            ...timelineDates.map((d) => ({
+                kind: 'date' as const,
+                label: formatDateLabel(d.timestamp),
+                timestamp: d.timestamp,
+                dateOrder: d.dateOrder,
+            })),
+            { kind: 'undefined', label: 'Undefined' },
+        ],
+        [timelineDates]
+    );
+
+    const [selectedSlotIndex, setSelectedSlotIndex] = useState(0);
 
     useEffect(() => {
-        // Default to latest date when dates change / entry changes.
-        setSelectedDateIndex(
-            timelineDates.length > 0 ? timelineDates.length - 1 : -1
+        // Default to the latest dated event, or the base state when there are none.
+        setSelectedSlotIndex(
+            timelineDates.length > 0 ? timelineDates.length : 0
         );
     }, [entry.id, timelineDates.length]);
 
-    const clampedDateIndex =
-        timelineDates.length === 0
-            ? -1
-            : Math.min(
-                  Math.max(selectedDateIndex, 0),
-                  timelineDates.length - 1
-              );
+    const clampedSlotIndex = Math.min(
+        Math.max(selectedSlotIndex, 0),
+        timelineSlots.length - 1
+    );
 
+    const selectedSlot = timelineSlots[clampedSlotIndex] || null;
     const selectedDate =
-        clampedDateIndex >= 0 ? timelineDates[clampedDateIndex] : null;
+        selectedSlot?.kind === 'date'
+            ? {
+                  timestamp: selectedSlot.timestamp || '',
+                  dateOrder: selectedSlot.dateOrder ?? 0,
+              }
+            : null;
 
     const resolvedTemplateData = useMemo(() => {
         if (!selectedDate) return baseTemplateData;
@@ -144,13 +193,6 @@ export default function CompendiumEntryEditor({
         }
         return resolved;
     }, [baseTemplateData, entryEvents, selectedDate]);
-
-    const eventFieldNames = useMemo(
-        () => Array.from(new Set(entryEvents.map((e) => e.fieldName))),
-        [entryEvents]
-    );
-
-    const allFields: FieldDefinition[] = template?.customFields || [];
     const fields = allFields.filter((f) =>
         isFieldVisible(f, resolvedTemplateData)
     );
@@ -174,20 +216,20 @@ export default function CompendiumEntryEditor({
         }
     }, [entryLabel]);
 
-    const selectDate = (index: number) => {
-        if (timelineDates.length === 0) return;
-        const next = Math.min(Math.max(index, 0), timelineDates.length - 1);
-        setSelectedDateIndex(next);
+    const selectSlot = (index: number) => {
+        if (timelineSlots.length === 0) return;
+        const next = Math.min(Math.max(index, 0), timelineSlots.length - 1);
+        setSelectedSlotIndex(next);
         buttonRefs.current[next]?.scrollIntoView({
             block: 'nearest',
             inline: 'center',
         });
     };
 
-    const selectDateRef = useRef(selectDate);
-    selectDateRef.current = selectDate;
-    const clampedDateIndexRef = useRef(clampedDateIndex);
-    clampedDateIndexRef.current = clampedDateIndex;
+    const selectSlotRef = useRef(selectSlot);
+    selectSlotRef.current = selectSlot;
+    const clampedSlotIndexRef = useRef(clampedSlotIndex);
+    clampedSlotIndexRef.current = clampedSlotIndex;
 
     const handleKeyDown = (
         e: KeyboardEvent<HTMLButtonElement>,
@@ -195,14 +237,14 @@ export default function CompendiumEntryEditor({
     ) => {
         if (e.key === 'ArrowRight') {
             e.preventDefault();
-            selectDate(index + 1);
-            buttonRefs.current[
-                Math.min(index + 1, timelineDates.length - 1)
-            ]?.focus();
+            const next = Math.min(index + 1, timelineSlots.length - 1);
+            selectSlot(next);
+            buttonRefs.current[next]?.focus();
         } else if (e.key === 'ArrowLeft') {
             e.preventDefault();
-            selectDate(index - 1);
-            buttonRefs.current[Math.max(index - 1, 0)]?.focus();
+            const next = Math.max(index - 1, 0);
+            selectSlot(next);
+            buttonRefs.current[next]?.focus();
         }
     };
 
@@ -210,15 +252,14 @@ export default function CompendiumEntryEditor({
         const el = trackRef.current;
         if (!el) return;
         const onWheel = (e: globalThis.WheelEvent) => {
-            if (timelineDates.length === 0) return;
             if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
             e.preventDefault();
             const dir = e.deltaY > 0 ? 1 : -1;
-            selectDateRef.current(clampedDateIndexRef.current + dir);
+            selectSlotRef.current(clampedSlotIndexRef.current + dir);
         };
         el.addEventListener('wheel', onWheel, { passive: false });
         return () => el.removeEventListener('wheel', onWheel);
-    }, [timelineDates.length]);
+    }, [timelineSlots.length]);
 
     return (
         <div
@@ -269,75 +310,79 @@ export default function CompendiumEntryEditor({
 
             <div className={styles.entryTimeline}>
                 <div className={styles.timelineWrap}>
-                    <button
-                        type="button"
-                        className={styles.timelineNav}
-                        onClick={() => selectDate(clampedDateIndex - 1)}
-                        disabled={
-                            timelineDates.length === 0 || clampedDateIndex <= 0
-                        }
-                        aria-label="Previous date"
-                        title="Previous date"
-                    >
-                        ◀
-                    </button>
+                    <div className={styles.timelineDateLabel}>
+                        {selectedSlot?.kind === 'date'
+                            ? formatDateLabel(selectedSlot.timestamp || '')
+                            : 'Undefined — base/current value'}
+                    </div>
+                    <div className={styles.timelineControls}>
+                        <button
+                            type="button"
+                            className={styles.timelineNav}
+                            onClick={() => selectSlot(clampedSlotIndex - 1)}
+                            disabled={clampedSlotIndex <= 0}
+                            aria-label="Previous date"
+                            title="Previous date"
+                        >
+                            <IconChevronLeft size={16} />
+                        </button>
 
-                    <div className={styles.timelineCenter}>
-                        <div className={styles.timelineDateLabel}>
-                            {selectedDate
-                                ? formatDateLabel(selectedDate.timestamp)
-                                : 'No dated events'}
-                        </div>
                         <div ref={trackRef} className={styles.timelineBar}>
-                            {timelineDates.length === 0 ? (
-                                <span className={styles.timelineEmpty}>
-                                    No beat events yet
-                                </span>
-                            ) : (
-                                timelineDates.map((d, index) => (
-                                    <button
-                                        key={`${d.timestamp}-${d.dateOrder}-${index}`}
-                                        ref={(el) => {
-                                            buttonRefs.current[index] = el;
-                                        }}
-                                        type="button"
-                                        aria-pressed={
-                                            clampedDateIndex === index
-                                        }
-                                        className={`${styles.dateRadio} ${
-                                            clampedDateIndex === index
-                                                ? styles.active
+                            {timelineSlots.map((slot, index) => (
+                                <button
+                                    key={`${slot.kind}-${slot.timestamp ?? index}-${index}`}
+                                    ref={(el) => {
+                                        buttonRefs.current[index] = el;
+                                    }}
+                                    type="button"
+                                    aria-pressed={clampedSlotIndex === index}
+                                    className={`${styles.dateRadio} ${
+                                        slot.kind === 'undefined'
+                                            ? styles.undefinedRadio
+                                            : ''
+                                    } ${
+                                        clampedSlotIndex === index
+                                            ? styles.active
+                                            : ''
+                                    }`}
+                                    onClick={() => selectSlot(index)}
+                                    onKeyDown={(e) => handleKeyDown(e, index)}
+                                    title={
+                                        slot.kind === 'undefined'
+                                            ? 'Undefined — base/current value'
+                                            : formatDateLabel(
+                                                  slot.timestamp || ''
+                                              )
+                                    }
+                                >
+                                    <span
+                                        className={`${styles.dateDot} ${
+                                            slot.kind === 'undefined' &&
+                                            !hasBaseData
+                                                ? styles.emptyDot
                                                 : ''
                                         }`}
-                                        onClick={() => selectDate(index)}
-                                        onKeyDown={(e) =>
-                                            handleKeyDown(e, index)
-                                        }
-                                        title={formatDateLabel(d.timestamp)}
-                                    >
-                                        <span className={styles.dateDot} />
-                                        <span className={styles.dateText}>
-                                            {formatDateLabel(d.timestamp)}
-                                        </span>
-                                    </button>
-                                ))
-                            )}
+                                    />
+                                    <span className={styles.dateText}>
+                                        {slot.label}
+                                    </span>
+                                </button>
+                            ))}
                         </div>
-                    </div>
 
-                    <button
-                        type="button"
-                        className={styles.timelineNav}
-                        onClick={() => selectDate(clampedDateIndex + 1)}
-                        disabled={
-                            timelineDates.length === 0 ||
-                            clampedDateIndex >= timelineDates.length - 1
-                        }
-                        aria-label="Next date"
-                        title="Next date"
-                    >
-                        ›
-                    </button>
+                        <button
+                            type="button"
+                            className={styles.timelineNav}
+                            onClick={() => selectSlot(clampedSlotIndex + 1)}
+                            disabled={
+                                clampedSlotIndex >= timelineSlots.length - 1
+                            }
+                            aria-label="Next date"
+                            title="Next date"
+                        >
+                            <IconChevronRight size={16} />
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
