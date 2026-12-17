@@ -1047,6 +1047,7 @@ export default function ChatPanel({
                             .substring(0, 60);
                         if (!newTitle) throw new Error('Empty title');
                     } catch {
+                        // not newTitle generate error message or generate different title
                         newTitle = smartTruncate(text);
                     }
                 } else {
@@ -1145,6 +1146,7 @@ export default function ChatPanel({
             } else {
                 streamingUpdate(
                     assistantId,
+                    // need to be handle outside of handleSubmit
                     'Error: Failed to get response from AI'
                 );
             }
@@ -1974,7 +1976,6 @@ export default function ChatPanel({
     const scrollToTop = () => {
         messagesRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    const [isLoadingModel, setIsLoadingModel] = useState(false);
     const [modelStatus, setModelStatus] = useState<string>('');
     return (
         <div className="chat-panel" style={style}>
@@ -2609,71 +2610,78 @@ export default function ChatPanel({
                                 value={
                                     modelStatus
                                         ? 'status-placeholder'
-                                        : (selectedModel ??
-                                          getPlaceholderText())
+                                        : selectedModel || getPlaceholderText()
                                 }
                                 onChange={async (e) => {
                                     const nextModelId = e.target.value;
-
-                                    console.log('selectedModel', selectedModel);
-
-                                    setModelStatus('Loading model...');
-                                    setIsLoadingModel(true);
-                                    setSelectedModel(nextModelId);
-                                    console.log('modelStatus', modelStatus);
 
                                     console.log(
                                         'enabledProviders',
                                         enabledProviders
                                     );
-                                    try {
-                                        const matchedProvider =
-                                            enabledProviders.find((provider) =>
-                                                provider.models.some(
+
+                                    if (nextModelId !== 'Select a Model') {
+                                        setSelectedModel(nextModelId);
+                                        setModelStatus('Loading model...');
+                                        try {
+                                            const matchedProvider =
+                                                enabledProviders.find(
+                                                    (provider) =>
+                                                        provider.models.some(
+                                                            (model) =>
+                                                                model.id ===
+                                                                nextModelId
+                                                        )
+                                                );
+
+                                            const modelObject =
+                                                matchedProvider?.models.find(
                                                     (model) =>
                                                         model.id === nextModelId
-                                                )
-                                            );
+                                                );
 
-                                        const modelObject =
-                                            matchedProvider?.models.find(
-                                                (model) =>
-                                                    model.id === nextModelId
-                                            );
+                                            const targetModelName =
+                                                modelObject?.label ?? '';
 
-                                        const targetModelName =
-                                            modelObject?.label ?? '';
+                                            if (!matchedProvider) {
+                                                throw new Error(
+                                                    'No matching provider found.'
+                                                );
+                                            }
+                                            const isModel =
+                                                await getCurrentlyLoadedModelInProvider(
+                                                    matchedProvider,
+                                                    targetModelName
+                                                );
+                                            console.log('isModel', isModel);
 
-                                        if (!matchedProvider) {
-                                            throw new Error(
-                                                'No matching provider found.'
-                                            );
-                                        }
-                                        const isModel =
-                                            await getCurrentlyLoadedModelInProvider(
-                                                matchedProvider,
-                                                targetModelName
-                                            );
-
-                                        if (isModel) {
-                                            setModelStatus(
-                                                'Model loaded successfully!'
-                                            );
-                                        } else {
+                                            if (isModel) {
+                                                setModelStatus(
+                                                    'Model loaded successfully'
+                                                );
+                                            } else {
+                                                setModelStatus(
+                                                    'Failed to load model'
+                                                );
+                                            }
+                                        } catch (error) {
                                             setModelStatus(
                                                 'Failed to load model'
                                             );
+                                            console.error(
+                                                'Error preloading model:',
+                                                error
+                                            );
+                                        } finally {
+                                            setTimeout(() => {
+                                                setModelStatus('');
+                                            }, 1500);
                                         }
-                                    } catch (error) {
-                                        console.error(
-                                            'Error preloading model:',
-                                            error
-                                        );
-                                    } finally {
-                                        setIsLoadingModel(false);
-                                        setTimeout(() => {
-                                            setModelStatus('');
-                                        }, 1500);
+                                    } else if (
+                                        nextModelId === 'Select a Model'
+                                    ) {
+                                        console.log(nextModelId);
+                                        setModelStatus('Select a Model');
                                     }
                                 }}
 
@@ -2684,8 +2692,9 @@ export default function ChatPanel({
                                     !Object.values(enabledModels).some(
                                         (models) => models.length > 0
                                     ) ||
-                                    isLoadingModel ||
-                                    modelStatus !== ''
+                                    modelStatus === 'Loading model...' ||
+                                    modelStatus === 'Failed to load model' ||
+                                    modelStatus === 'Model loaded successfully'
                                 }
                             >
                                 <option
