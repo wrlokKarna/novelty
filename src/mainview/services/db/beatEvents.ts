@@ -1,8 +1,8 @@
+import type { CompendiumCategory } from '@/shared/types/project/compendium';
 import type {
     NewStoryBeatEvent,
     StoryBeatEvent,
 } from '@/shared/types/project/manuscript';
-import type { CompendiumCategory } from '@/shared/types/project/compendium';
 import { db } from './client';
 
 type EventPatch = Partial<

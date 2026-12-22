@@ -1,11 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-    IconCheck,
-    IconPencil,
-    IconPhoto,
-    IconX,
-} from '@tabler/icons-react';
+import { IconCheck, IconPencil, IconPhoto, IconX } from '@tabler/icons-react';
 import type { CompendiumCategory } from '../../../shared/types/project/compendium';
 import type {
     FieldDefinition,
@@ -188,7 +183,6 @@ function OptionDropdown({
     );
 }
 
-
 /* -------------------------------------------------------------------------- */
 /*  View controls                                                             */
 /* -------------------------------------------------------------------------- */
@@ -301,7 +295,9 @@ function FieldTextArea(props: ViewProps) {
 
 function FieldRichText(props: ViewProps) {
     const { field, value, onChange } = props;
-    const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined
+    );
     const debouncedOnChange = useCallback(
         (content: string) => {
             if (timerRef.current) clearTimeout(timerRef.current);

@@ -1,11 +1,11 @@
 import { and, asc, eq } from 'drizzle-orm';
-import { storyBeatEvents } from '../../../shared/schema';
 import type { SQLiteDB } from '@/shared/types/db';
+import type { CompendiumCategory } from '@/shared/types/project/compendium';
 import type {
     NewStoryBeatEvent,
     StoryBeatEvent,
 } from '@/shared/types/project/manuscript';
-import type { CompendiumCategory } from '@/shared/types/project/compendium';
+import { storyBeatEvents } from '../../../shared/schema';
 
 function parseEvent(row: Record<string, unknown>): StoryBeatEvent {
     let value: unknown = null;
@@ -42,7 +42,10 @@ export async function getEventsByProject(
         .select()
         .from(storyBeatEvents)
         .where(eq(storyBeatEvents.projectId, projectId))
-        .orderBy(asc(storyBeatEvents.dateOrder), asc(storyBeatEvents.createdAt));
+        .orderBy(
+            asc(storyBeatEvents.dateOrder),
+            asc(storyBeatEvents.createdAt)
+        );
     return rows.map((r) => parseEvent(r as Record<string, unknown>));
 }
 
@@ -54,7 +57,10 @@ export async function getEventsByBeat(
         .select()
         .from(storyBeatEvents)
         .where(eq(storyBeatEvents.beatId, beatId))
-        .orderBy(asc(storyBeatEvents.dateOrder), asc(storyBeatEvents.createdAt));
+        .orderBy(
+            asc(storyBeatEvents.dateOrder),
+            asc(storyBeatEvents.createdAt)
+        );
     return rows.map((r) => parseEvent(r as Record<string, unknown>));
 }
 
@@ -74,7 +80,10 @@ export async function getEventsByEntry(
                 eq(storyBeatEvents.entryId, entryId)
             )
         )
-        .orderBy(asc(storyBeatEvents.dateOrder), asc(storyBeatEvents.createdAt));
+        .orderBy(
+            asc(storyBeatEvents.dateOrder),
+            asc(storyBeatEvents.createdAt)
+        );
     return rows.map((r) => parseEvent(r as Record<string, unknown>));
 }
 

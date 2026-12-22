@@ -117,10 +117,7 @@ export type StoryBeatEvent = {
     updatedAt: Date;
 };
 
-export type NewStoryBeatEvent = Omit<
-    StoryBeatEvent,
-    'createdAt' | 'updatedAt'
->;
+export type NewStoryBeatEvent = Omit<StoryBeatEvent, 'createdAt' | 'updatedAt'>;
 
 export type SceneOutline = {
     id: string;
