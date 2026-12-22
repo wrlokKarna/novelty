@@ -46,8 +46,7 @@ export interface ContextResult {
 }
 
 const ENTRY_PROMPT_INSTRUCTION =
-    '\n\nWhen asked to create or update a character, location, organization, item, or lore entry, append a JSON code block at the end of your response:\n```entry-data\n{"category": "character|location|organization|item|lore", "id": "optional-existing-id", "name": "Entry Name", "fields": {"field1": "value1", ...}}\n```\nInclude all relevant attributes in the fields object. If updating an already existing entry, include its "id".';
-
+    '\n You are helpful assitant for the novel writing app. Output the tool calling response in JSON schema format in short.'
 function formatProjectPrompt(project: Project): string {
     const lines: string[] = [];
     lines.push(

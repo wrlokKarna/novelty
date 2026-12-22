@@ -111,58 +111,73 @@ export class AIAbortError extends Error {
 function withTimeout<T>(
     promise: Promise<T>,
     ms: number,
+    timeoutController: AbortController,
     signal?: AbortSignal,
     label = 'Request'
 ): Promise<T> {
     return new Promise<T>((resolve, reject) => {
+        let settled = false;
+
+        const finishReject = (err: unknown) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            signal?.removeEventListener('abort', onExternalAbort);
+            reject(err);
+        };
+
+        const finishResolve = (result: T) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            signal?.removeEventListener('abort', onExternalAbort);
+            resolve(result);
+        };
+
+        const onExternalAbort = () => {
+            const reason = signal?.reason ?? new DOMException('Aborted', 'AbortError');
+            if (!timeoutController.signal.aborted) {
+                timeoutController.abort(reason);
+            }
+            finishReject(new AIAbortError('You halted this response'));
+        };
+
         const timer = setTimeout(() => {
-            abortController.abort();
-            reject(
-                new AIAbortError(
-                    `${label} timed out after ${Math.round(ms / 1000)}s`
-                )
+            if (!timeoutController.signal.aborted) {
+                timeoutController.abort(
+                    new DOMException(`Timed out after ${Math.round(ms / 1000)}s`, 'TimeoutError')
+                );
+            }
+            finishReject(
+                new AIAbortError(`${label} timed out after ${Math.round(ms / 1000)}s`)
             );
         }, ms);
 
-        const abortController = new AbortController();
-
         if (signal) {
             if (signal.aborted) {
-                clearTimeout(timer);
-                reject(new AIAbortError(`${label} was aborted`));
+                onExternalAbort();
                 return;
             }
-            signal.addEventListener(
-                'abort',
-                () => {
-                    clearTimeout(timer);
-                    abortController.abort();
-                    reject(new AIAbortError(`${label} was aborted`));
-                },
-                { once: true }
-            );
+            signal.addEventListener('abort', onExternalAbort, { once: true });
         }
 
-        promise
-            .then((result) => {
-                clearTimeout(timer);
-                resolve(result);
-            })
-            .catch((err) => {
-                clearTimeout(timer);
-                if (err instanceof AIAbortError) {
-                    reject(err);
-                } else if (abortController.signal.aborted) {
-                    reject(new AIAbortError(`${label} timed out`));
-                } else {
-                    reject(err);
-                }
-            });
+        promise.then(finishResolve, (err) => {
+            if (err instanceof AIAbortError) {
+                finishReject(err);
+            } else if (timeoutController.signal.aborted && !signal?.aborted) {
+                finishReject(
+                    new AIAbortError(`${label} timed out after ${Math.round(ms / 1000)}s`)
+                );
+            } else {
+                finishReject(err);
+            }
+        });
     });
 }
 
 export async function chatCompletion(
     url: string,
+    toolSupported: boolean,
     options: AICompletionOptions
 ): Promise<ChatCompletionResult> {
     const { messages, systemPrompt, signal } = options;
@@ -173,40 +188,43 @@ export async function chatCompletion(
     const modelLabel = activeModel?.label || 'local-model';
 
     console.log('ai.ts', modelLabel);
-
-    let toolsSupported: boolean =
-        options.supportsTools ?? activeModel?.supportsTools ?? false;
-    if (
-        options.supportsTools === undefined &&
-        activeModel?.supportsTools === undefined
-    ) {
-        const cacheKey = `${url}:${modelLabel}`;
-        if (toolSupportCache.has(cacheKey)) {
-            toolsSupported = toolSupportCache.get(cacheKey)!;
-        } else {
-            toolsSupported = await checkModelToolSupport(url, modelLabel);
-            toolSupportCache.set(cacheKey, toolsSupported);
-            if (activeModel) {
-                options.onToolSupportDetermined?.(
-                    activeModel.id,
-                    toolsSupported
-                );
+    /*
+        let toolsSupported: boolean =
+            options.supportsTools ?? activeModel?.supportsTools ?? false;
+        if (
+            options.supportsTools === undefined &&
+            activeModel?.supportsTools === undefined
+        ) {
+            const cacheKey = `${url}:${modelLabel}`;
+            if (toolSupportCache.has(cacheKey)) {
+                toolsSupported = toolSupportCache.get(cacheKey)!;
+            } else {
+                toolsSupported = await checkModelToolSupport(url, modelLabel);
+                toolSupportCache.set(cacheKey, toolsSupported);
+                if (activeModel) {
+                    options.onToolSupportDetermined?.(
+                        activeModel.id,
+                        toolsSupported
+                    );
+                }
             }
         }
-    }
-
+    */
     const apiMessages = toApiMessages(messages);
     if (systemPrompt) {
         apiMessages.unshift({ role: 'system', content: systemPrompt });
     }
 
-    const tools = toolsSupported ? await getCachedTools() : undefined;
+    //const tools = toolSupported ? await getCachedTools() : undefined;
+
+    /*
     console.log(
         '[ai.ts] tools available:',
         tools && tools.length > 0
             ? tools.map((tool) => tool.function.name)
             : 'none'
     );
+    */
 
     const controller = new AbortController();
     if (signal) {
@@ -218,7 +236,7 @@ export async function chatCompletion(
         });
     }
 
-    return runAgenticLoop(url, options, apiMessages, tools, controller.signal);
+    return runAgenticLoop(url, toolSupported, options, apiMessages, controller.signal);
 }
 
 interface StreamingCompletionHandlers {
@@ -350,7 +368,7 @@ async function readStreamingCompletion(
             readPromise,
             new Promise<{ done: true; value: undefined }>((_, reject) => {
                 const timer = setTimeout(() => {
-                    reader.cancel().catch(() => {});
+                    reader.cancel().catch(() => { });
                     reject(
                         new AIAbortError(
                             `No data received for ${Math.round(chunkTimeoutMs / 1000)}s, stream may be stuck`
@@ -400,28 +418,47 @@ async function runCompletionRound(
     options: AICompletionOptions,
     signal?: AbortSignal
 ): Promise<RoundResult> {
-    const response = await withTimeout(
-        fetch(`${url}/chat/completions`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(request),
+    const timeoutMs = options.connectTimeoutMs ?? 30_000;
+    const timeoutController = new AbortController();
+
+    const combinedSignal =
+        signal && typeof AbortSignal.any === 'function'
+            ? AbortSignal.any([signal, timeoutController.signal])
+            : timeoutController.signal;
+
+    // If AbortSignal.any isn't available, forward external aborts to timeoutController
+    const onExternalAbort = () => timeoutController.abort(signal?.reason);
+    if (signal && combinedSignal === timeoutController.signal) {
+        if (signal.aborted) {
+            timeoutController.abort(signal.reason);
+        } else {
+            signal.addEventListener('abort', onExternalAbort, { once: true });
+        }
+    }
+
+    const fetchPromise = fetch(`${url.replace(/\/+$/, '')}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+        signal: combinedSignal,
+    });
+
+    let response: Response;
+    try {
+        response = await withTimeout(
+            fetchPromise,
+            timeoutMs,
+            timeoutController,
             signal,
-        }),
-        options.connectTimeoutMs ?? 30_000,
-        signal,
-        'Connection'
-    );
+            'Connection'
+        );
+    } finally {
+        signal?.removeEventListener('abort', onExternalAbort);
+    }
 
     if (!response.ok) {
         const error = await response.text();
-        console.error(
-            '[ai.ts] AI request failed:',
-            response.status,
-            error,
-            request
-        );
+        console.error('[ai.ts] AI request failed:', response.status, error, request);
         throw new Error(`AI request failed: ${response.status} ${error}`);
     }
 
@@ -438,9 +475,10 @@ async function runCompletionRound(
 
 async function runAgenticLoop(
     url: string,
+    toolSupported: boolean,
     options: AICompletionOptions,
     apiMessages: ApiMessage[],
-    tools: LLMTool[] | undefined,
+    //tools: LLMTool[] | undefined,
     signal?: AbortSignal
 ): Promise<ChatCompletionResult> {
     const { onChunk, onToolStep } = options;
@@ -459,16 +497,149 @@ async function runAgenticLoop(
     let usage: ChatCompletionResult['usage'] = null;
 
     let round = 0;
-    for (; round < maxRounds; round++) {
+    if (toolSupported) {
+        const tools = toolSupported ? await getCachedTools() : undefined;
+        for (; round < maxRounds; round++) {
+            const request: ChatCompletionRequest = {
+                model: modelLabel,
+                messages: apiMessages,
+                temperature: options.temperature ?? 0.7,
+                max_tokens: options.maxTokens ?? 2048,
+                stream: !!onChunk, ...(tools && tools.length > 0 ? { tools } : {}),
+            };
+
+            console.log(
+                `[ai.ts] round ${round + 1}${maxRounds === Infinity ? '' : `/${maxRounds}`}`,
+                JSON.stringify({
+                    model: request.model,
+                    messages: request.messages.length,
+                    tools: tools?.length ?? 0,
+                })
+            );
+
+            const roundResult = await runCompletionRound(
+                url,
+                request,
+                options,
+                signal
+            );
+
+            content += roundResult.content;
+            reasoning += roundResult.reasoning;
+            usage = roundResult.usage ?? usage;
+
+            if (roundResult.toolCalls.length === 0) break;
+
+            console.log('[toolCalls]', roundResult.toolCalls);
+
+            // Add assistant message with tool calls to conversation history.
+            apiMessages.push({
+                role: 'assistant',
+                content: roundResult.content || null,
+                tool_calls: roundResult.toolCalls,
+            });
+
+            for (const toolCall of roundResult.toolCalls) {
+                const toolName = toolCall.function.name;
+                console.log('[toolName]', toolName);
+                const toolStepId = toolCall.id ?? crypto.randomUUID();
+                const rawArguments =
+                    typeof toolCall.function.arguments === 'string'
+                        ? toolCall.function.arguments
+                        : JSON.stringify(toolCall.function.arguments ?? {});
+
+                onToolStep?.({
+                    type: 'tool',
+                    id: toolStepId,
+                    name: toolName,
+                    arguments: rawArguments,
+                    status: 'running',
+                });
+
+                let toolArgs: Record<string, unknown> = {};
+
+                if (typeof toolCall.function.arguments === 'string') {
+                    try {
+                        toolArgs = JSON.parse(toolCall.function.arguments);
+                    } catch {
+                        toolArgs = {};
+                    }
+                } else if (
+                    typeof toolCall.function.arguments === 'object' &&
+                    toolCall.function.arguments !== null
+                ) {
+                    toolArgs = toolCall.function.arguments as Record<
+                        string,
+                        unknown
+                    >;
+                }
+
+                console.log(
+                    `[ai.ts] Executing tool '${toolName}' with arguments:`,
+                    toolArgs
+                );
+
+                let resultText: string;
+                let toolStatus: ToolStep['status'] = 'completed';
+                try {
+                    const execResult = await rpc.request['ai:execute-tool']({
+                        name: toolName,
+                        arguments: toolArgs,
+                    });
+
+                    if (execResult?.content && Array.isArray(execResult.content)) {
+                        resultText = execResult.content
+                            .map(
+                                (item: { text?: string;[k: string]: unknown }) =>
+                                    item.text || JSON.stringify(item)
+                            )
+                            .join('\n');
+                    } else {
+                        resultText = JSON.stringify(execResult);
+                    }
+                } catch (error) {
+                    console.error(
+                        `[ai.ts] Error executing tool '${toolName}':`,
+                        error
+                    );
+                    toolStatus = 'error';
+                    resultText = `Error executing tool '${toolName}': ${error instanceof Error ? error.message : String(error)}`;
+                }
+
+                console.log(`[ai.ts] Tool '${toolName}' result:`, resultText);
+
+                onToolStep?.({
+                    type: 'tool',
+                    id: toolStepId,
+                    name: toolName,
+                    arguments: rawArguments,
+                    result: resultText,
+                    status: toolStatus,
+                });
+
+                // Add tool execution result to conversation history.
+                apiMessages.push({
+                    role: 'tool',
+                    tool_call_id: toolCall.id,
+                    name: toolName,
+                    content: resultText,
+                });
+            }
+        }
+    }
+
+    else if (toolSupported === false) {
+        // for (; round < maxRounds; round++) {
         const request: ChatCompletionRequest = {
             model: modelLabel,
             messages: apiMessages,
             temperature: options.temperature ?? 0.7,
             max_tokens: options.maxTokens ?? 2048,
-            stream: !!onChunk,
-            ...(tools && tools.length > 0 ? { tools } : {}),
+            stream: !!onChunk
         };
+        console.log('onChunk', onChunk)
 
+        /*
         console.log(
             `[ai.ts] round ${round + 1}${maxRounds === Infinity ? '' : `/${maxRounds}`}`,
             JSON.stringify({
@@ -477,7 +648,7 @@ async function runAgenticLoop(
                 tools: tools?.length ?? 0,
             })
         );
-
+*/
         const roundResult = await runCompletionRound(
             url,
             request,
@@ -489,16 +660,18 @@ async function runAgenticLoop(
         reasoning += roundResult.reasoning;
         usage = roundResult.usage ?? usage;
 
-        if (roundResult.toolCalls.length === 0) break;
+        //if (roundResult.toolCalls.length === 0) break;
 
-        console.log('[toolCalls]', roundResult.toolCalls);
+        //console.log('[toolCalls]', roundResult.toolCalls);
 
         // Add assistant message with tool calls to conversation history.
         apiMessages.push({
             role: 'assistant',
             content: roundResult.content || null,
-            tool_calls: roundResult.toolCalls,
+            //tool_calls: roundResult.toolCalls,
         });
+
+        /*
 
         for (const toolCall of roundResult.toolCalls) {
             const toolName = toolCall.function.name;
@@ -551,7 +724,7 @@ async function runAgenticLoop(
                 if (execResult?.content && Array.isArray(execResult.content)) {
                     resultText = execResult.content
                         .map(
-                            (item: { text?: string; [k: string]: unknown }) =>
+                            (item: { text?: string;[k: string]: unknown }) =>
                                 item.text || JSON.stringify(item)
                         )
                         .join('\n');
@@ -586,7 +759,10 @@ async function runAgenticLoop(
                 content: resultText,
             });
         }
+        */
+        //}
     }
+
 
     if (round >= maxRounds) {
         console.warn(
@@ -603,6 +779,7 @@ async function runAgenticLoop(
 
 export async function generateCompletion(
     endpoint: string,
+    toolEnabled: boolean,
     enabledModel: {
         provider: Provider;
         activeModelId?: string;
@@ -621,7 +798,7 @@ export async function generateCompletion(
         mode: 'assistant',
         timestamp: new Date().toISOString(),
     };
-    return chatCompletion(endpoint, {
+    return chatCompletion(endpoint, toolEnabled, {
         enabledModel,
         messages: [msg],
         temperature: options?.temperature,
@@ -631,6 +808,7 @@ export async function generateCompletion(
 
 export async function streamCompletion(
     endpoint: string,
+    toolEnabled: boolean,
     enabledModel: {
         provider: Provider;
         activeModelId?: string;
@@ -650,7 +828,7 @@ export async function streamCompletion(
         mode: 'assistant',
         timestamp: new Date().toISOString(),
     };
-    return chatCompletion(endpoint, {
+    return chatCompletion(endpoint, toolEnabled, {
         enabledModel,
         messages: [msg],
         temperature: options?.temperature,
@@ -703,21 +881,32 @@ export async function getCurrentlyLoadedModelInProvider(
     const baseURL = provider.url.base.replace(/\/$/, '');
     console.log('modelName', modelName, baseURL);
 
-    const response = await fetch(`${baseURL}/api/generate`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            model: modelName,
-        }),
-    });
+    try {
+        const response = await fetch(`${baseURL}/api/generate`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                model: modelName,
+                prompt: '',
+            }),
+        });
 
-    if (response.ok) {
+        if (!response.ok) {
+            const errorText = await response.text().catch(() => '');
+            console.error(
+                `Failed to load model "${modelName}" (${response.status} ${response.statusText}):`,
+                errorText
+            );
+            return false;
+        }
+
         console.log(`Model ${modelName} loaded successfully.`);
         return true;
-    } else {
-        console.error('Failed to initialize model:', response.statusText);
+    }
+    catch (e) {
+        console.error('Failed to initialize model:', modelName, e);
         return false;
     }
 
@@ -750,56 +939,89 @@ export async function getCurrentlyLoadedModelInProvider(
         */
 }
 
-export const toolSupportCache = new Map<string, boolean>();
+//export const toolSupportCache = new Map<string, boolean>();
 
 export async function checkModelToolSupport(
     endpoint: string,
     modelLabel: string
 ): Promise<boolean> {
     try {
-        const testRequest = {
-            model: modelLabel,
-            messages: [{ role: 'user', content: 'test' }],
-            max_tokens: 1,
-            tools: [
-                {
-                    type: 'function',
-                    function: {
-                        name: 'probe_tool_support',
-                        description: 'Probe tool capability',
-                        parameters: {
-                            type: 'object',
-                            properties: {},
-                        },
-                    },
-                },
-            ],
-        };
+        const baseUrl = endpoint.trim().replace(/\/+$/, '');
+        const ollamaUrl = baseUrl.replace(/\/v1$/, '');
+        const openAIUrl = baseUrl.endsWith('/v1') ? baseUrl : `${baseUrl}/v1`;
 
-        const res = await fetch(`${endpoint}/chat/completions`, {
+        console.log(baseUrl, ollamaUrl, openAIUrl);
+
+        // 1. Native Ollama metadata check (no inference, no token cost)
+        const resOllama = await fetch(`${ollamaUrl}/api/show`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(testRequest),
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: modelLabel }),
         });
 
-        if (res.ok) {
-            return true;
+        if (resOllama.ok) {
+            const data = (await resOllama.json()) as {
+                capabilities?: string[];
+            };
+            const capabilities = Array.isArray(data.capabilities)
+                ? data.capabilities.map((c) => c.toLowerCase())
+                : [];
+            return capabilities.includes('tools');
         }
 
-        const errorText = await res.text();
-        const lower = errorText.toLowerCase();
-        if (
-            res.status === 400 ||
-            res.status === 422 ||
-            lower.includes('tool') ||
-            lower.includes('function')
-        ) {
+        // If /api/show exists and rejected the model/request for non-routing reasons, don't probe
+        if (resOllama.status !== 404 && resOllama.status !== 501) {
+            const errorTextOllama = await resOllama.text().catch(() => '');
+            console.warn(
+                'Ollama /api/show failed:',
+                modelLabel,
+                resOllama.status,
+                errorTextOllama
+            );
             return false;
         }
 
-        return false;
+        // 2. Fallback probe for non-Ollama / OpenAI-compatible gateways
+        const resOpenAI = await fetch(`${openAIUrl}/chat/completions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                model: modelLabel,
+                messages: [
+                    { role: 'user', content: 'Call probe_tool_support.' },
+                ],
+                max_tokens: 64,
+                tool_choice: 'required',
+                tools: [
+                    {
+                        type: 'function',
+                        function: {
+                            name: 'probe_tool_support',
+                            description: 'Probe tool capability',
+                            parameters: { type: 'object', properties: {} },
+                        },
+                    },
+                ],
+            }),
+            signal: AbortSignal.timeout(8000),
+        });
+
+        if (!resOpenAI.ok) {
+            const errorTextOpenAI = await resOpenAI.text().catch(() => '');
+            console.warn(
+                'OpenAI tool probe failed:',
+                modelLabel,
+                resOpenAI.status,
+                errorTextOpenAI
+            );
+            return false;
+        }
+
+        const data = (await resOpenAI.json()) as {
+            choices?: Array<{ message?: { tool_calls?: unknown[] } }>;
+        };
+        const toolCalls = data.choices?.[0]?.message?.tool_calls;
+        return Array.isArray(toolCalls) && toolCalls.length > 0;
     } catch (e) {
         console.warn('Failed to probe tool support for model:', modelLabel, e);
         return false;

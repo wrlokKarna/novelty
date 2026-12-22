@@ -2027,6 +2027,46 @@ select {
     cursor: pointer;
 }
 
+.chat-panel-footer {
+    .tool-call-wrapper {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 12px;
+        background-color: #f8f9fa;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-family:
+            system-ui,
+            -apple-system,
+            sans-serif;
+    }
+
+    .tool-call-wrapper label {
+        font-size: 14px;
+        font-weight: 500;
+        color: #334155;
+        cursor: pointer;
+        user-select: none; /* Prevents text highlighting on rapid clicks */
+    }
+
+    .tool-toggle {
+        display: flex;
+        align-items: center;
+        background-color: rgb(28, 99, 141);
+    }
+
+    /* Optional: Dim the entire wrapper when the toggle inside is disabled */
+    .tool-call-wrapper:has(:disabled) {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .tool-call-wrapper:has(:disabled) label {
+        cursor: not-allowed;
+    }
+}
+
 .chat-panel-footer button:hover:not(:disabled) {
     background-color: #313233;
     color: #fff;

@@ -51,6 +51,7 @@ import type {
 } from '../../shared/types/project/compendium';
 import type { StoryScene } from '../../shared/types/project/manuscript';
 import type { FieldDefinition } from '../../shared/types/project/templates';
+import { Toggle } from '../components/settings/SettingsWrappers';
 import type { SettingsDialogActiveTab } from '../constants/layout_tabs';
 import { getRPC } from '../contexts/RPCContext';
 import { useSettings } from '../contexts/SettingsContext';
@@ -68,6 +69,7 @@ import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import {
     AIAbortError,
     chatCompletion,
+    checkModelToolSupport,
     getCurrentlyLoadedModelInProvider,
     toApiMessages,
 } from '../services/ai';
@@ -526,6 +528,10 @@ export default function ChatPanel({
         }
     };
 
+    const [toolEnabled, setToolEnabled] = useState(false);
+
+    const [chatCancel, setChatCancel] = useState(false);
+
     const handleSubmit = async (prompt?: string) => {
         const text = (prompt ?? input).trim();
         if (!text || isLoading || isStreamingRef.current) return;
@@ -919,7 +925,7 @@ export default function ChatPanel({
                 (m) => m.id === enabledModel.activeModelId
             );
 
-            const result = await chatCompletion(endpoint, {
+            const result = await chatCompletion(endpoint, toolEnabled, {
                 enabledModel,
                 messages: [...messages, userMessage],
                 systemPrompt: systemPromptMessage?.content,
@@ -1036,11 +1042,15 @@ export default function ChatPanel({
                         if (systemPromptMessage) {
                             recentApiMessages.unshift(systemPromptMessage);
                         }
-                        const titleResult = await chatCompletion(endpoint, {
-                            enabledModel,
-                            messages: [...messages, userMessage],
-                            systemPrompt: buildTitlePrompt(),
-                        });
+                        const titleResult = await chatCompletion(
+                            endpoint,
+                            toolEnabled,
+                            {
+                                enabledModel,
+                                messages: [...messages, userMessage],
+                                systemPrompt: buildTitlePrompt(),
+                            }
+                        );
                         newTitle = titleResult.content
                             .trim()
                             .replace(/^["']|["']$/g, '')
@@ -1138,7 +1148,9 @@ export default function ChatPanel({
                 assistantId,
                 Date.now() - streamStartRef.current
             );
-            if (error instanceof AIAbortError) {
+            if (chatCancel) {
+                streamingUpdate(assistantId, 'You halted this response');
+            } else if (error instanceof AIAbortError) {
                 streamingUpdate(
                     assistantId,
                     streamedContentRef.current || `*${error.message}*`
@@ -1360,7 +1372,7 @@ export default function ChatPanel({
                 retrySystemPrompt = customSystemPrompt || undefined;
             }
 
-            const result = await chatCompletion(endpoint, {
+            const result = await chatCompletion(endpoint, toolEnabled, {
                 enabledModel,
                 messages: precedingMessages,
                 systemPrompt: retrySystemPrompt,
@@ -1977,6 +1989,9 @@ export default function ChatPanel({
         messagesRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     };
     const [modelStatus, setModelStatus] = useState<string>('');
+
+    const [isToolAvailable, setIsToolAvailable] = useState(false);
+
     return (
         <div className="chat-panel" style={style}>
             <div className="chat-panel-header">
@@ -2648,11 +2663,26 @@ export default function ChatPanel({
                                                     'No matching provider found.'
                                                 );
                                             }
-                                            const isModel =
+                                            const isModel: boolean =
                                                 await getCurrentlyLoadedModelInProvider(
                                                     matchedProvider,
                                                     targetModelName
                                                 );
+                                            const url = matchedProvider
+                                                ? `${matchedProvider.url.base}/${matchedProvider.url.endpoint.value}`
+                                                : 'http://localhost:1234/v1';
+                                            const toolCall: boolean =
+                                                await checkModelToolSupport(
+                                                    url,
+                                                    targetModelName
+                                                );
+                                            if (isModel && toolCall) {
+                                                setIsToolAvailable(true);
+                                            }
+                                            console.log(
+                                                'isToolAvailable',
+                                                isToolAvailable
+                                            );
                                             console.log('isModel', isModel);
 
                                             if (isModel) {
@@ -2663,6 +2693,7 @@ export default function ChatPanel({
                                                 setModelStatus(
                                                     'Failed to load model'
                                                 );
+                                                setIsToolAvailable(false);
                                             }
                                         } catch (error) {
                                             setModelStatus(
@@ -2672,6 +2703,7 @@ export default function ChatPanel({
                                                 'Error preloading model:',
                                                 error
                                             );
+                                            setIsToolAvailable(false);
                                         } finally {
                                             setTimeout(() => {
                                                 setModelStatus('');
@@ -2732,6 +2764,20 @@ export default function ChatPanel({
                                     );
                                 })}
                             </select>
+                            {isToolAvailable && (
+                                <div className="tool-call-wrapper">
+                                    <label htmlFor="tool-call-text">
+                                        Tool Call
+                                    </label>
+                                    <div className="tool-toggle">
+                                        <Toggle
+                                            checked={toolEnabled}
+                                            onChange={setToolEnabled}
+                                            disabled={isLoading}
+                                        />
+                                    </div>
+                                </div>
+                            )}
                         </div>
                         <div className="chat-panel-footer-right">
                             <button
@@ -2767,6 +2813,7 @@ export default function ChatPanel({
                             {isLoading && (
                                 <button
                                     onClick={() => {
+                                        setChatCancel(true);
                                         abortControllerRef.current?.abort();
                                         abortControllerRef.current = null;
                                     }}
