@@ -118,7 +118,7 @@ export default function SessionListView({
                             </span>
                         )}
                         <span className="session-list-item-timestamp">
-                            {formatTime(session.updatedAt)}
+                            {formatTime(session.createdAt)}
                         </span>
                     </div>
 
@@ -138,7 +138,7 @@ export default function SessionListView({
                             </button>
                         )}
                         <button
-                            className="message-action-btn"
+                            className="message-action-btn session-list-archive-btn"
                             title={
                                 type === 'history'
                                     ? 'Archive Session'
@@ -153,7 +153,7 @@ export default function SessionListView({
                             )}
                         </button>
                         <button
-                            className="message-action-btn delete-btn"
+                            className="message-action-btn session-list-delete-btn"
                             title={
                                 type === 'archive'
                                     ? 'Unvault before deleting'

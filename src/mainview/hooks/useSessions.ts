@@ -4,6 +4,7 @@ import type { ChatSession, NewChatSession } from '../../shared/types/ai';
 
 interface UseSessionsReturn {
     sessions: ChatSession[];
+    sortDescActiveSessions: ChatSession[];
     sessionsLoading: boolean;
     setSessions: React.Dispatch<React.SetStateAction<ChatSession[]>>;
     activeSessionId: string | null;
@@ -46,6 +47,18 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
         () => sessions.filter((s) => s.isArchived),
         [sessions]
     );
+
+
+    const sortDescActiveSessions = useMemo(
+        () =>
+            [...activeSessions].sort(
+                (a, b) =>
+                    new Date(b.createdAt).getTime() -
+                    new Date(a.createdAt).getTime()
+            ),
+        [sessions]
+    );
+
 
     const createSession = useCallback(
         async (title?: string): Promise<ChatSession> => {
@@ -101,6 +114,7 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
 
     return {
         sessions,
+        sortDescActiveSessions,
         sessionsLoading,
         setSessions,
         activeSessionId,

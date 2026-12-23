@@ -2282,11 +2282,51 @@ select {
     transition: opacity 0.15s;
 }
 
+.session-list-delete-btn {
+    background: none;
+    border: none;
+    color: #8e8e93;
+    cursor: pointer;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.session-list-archive-btn {
+    background: none;
+    border: none;
+    color: #8e8e93;
+    cursor: pointer;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
 .session-list-item:hover .session-list-rename-btn {
     opacity: 1;
 }
 
+.session-list-item:hover .session-list-delete-btn {
+    opacity: 1;
+}
+
+.session-list-item:hover .session-list-archive-btn {
+    opacity: 1;
+}
+
 .session-list-rename-btn:hover {
+    color: #d4a853;
+}
+
+.session-list-delete-btn:hover {
+    color: #d4a853;
+}
+
+.session-list-archive-btn:hover {
     color: #d4a853;
 }
 
@@ -2300,17 +2340,6 @@ select {
     padding: 2px 6px;
     width: 100%;
     outline: none;
-}
-
-.session-list-item-actions .delete-btn:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-}
-
-.session-list-item-actions .delete-btn:disabled:hover {
-    color: #8e8e93 !important;
-    background: transparent !important;
-    border-color: transparent !important;
 }
 
 .spin {

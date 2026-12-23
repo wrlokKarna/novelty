@@ -392,7 +392,8 @@ export default function ChatPanel({
     const {
         sessions,
         setSessions,
-        activeSessions,
+        //activeSessions,
+        sortDescActiveSessions,
         archivedSessions,
         activeSessionId,
         setActiveSessionId,
@@ -2478,7 +2479,7 @@ export default function ChatPanel({
 
                 {activeView === 'history' && (
                     <SessionListView
-                        sessions={activeSessions}
+                        sessions={sortDescActiveSessions}
                         type="history"
                         onSelect={handleSelectSession}
                         onAction={archiveSession}
