@@ -531,7 +531,7 @@ export default function ChatPanel({
 
     const [toolEnabled, setToolEnabled] = useState(false);
 
-    const [chatCancel, setChatCancel] = useState(false);
+    const [chatErrorMessages, setChatErrorMessages] = useState('');
 
     const handleSubmit = async (prompt?: string) => {
         const text = (prompt ?? input).trim();
@@ -995,20 +995,22 @@ export default function ChatPanel({
             const durationMs = Date.now() - streamStartRef.current;
             streamingUpdateDuration(assistantId, durationMs);
 
-            messagesDb.create({
-                id: assistantId,
-                sessionId,
-                role: 'assistant',
-                content: [result.content],
-                mode,
-                model: enabledModel.activeModelId || '',
-                reasoning: streamedReasoningRef.current || undefined,
-                steps:
-                    streamedStepsRef.current.length > 0
-                        ? [...streamedStepsRef.current]
-                        : undefined,
-                durationMs,
-            });
+            if (result.content) {
+                messagesDb.create({
+                    id: assistantId,
+                    sessionId,
+                    role: 'assistant',
+                    content: [result.content],
+                    mode,
+                    model: enabledModel.activeModelId || '',
+                    reasoning: streamedReasoningRef.current || undefined,
+                    steps:
+                        streamedStepsRef.current.length > 0
+                            ? [...streamedStepsRef.current]
+                            : undefined,
+                    durationMs,
+                });
+            }
 
             if (result.usage) {
                 rpc.request['usage:log']({
@@ -1149,24 +1151,38 @@ export default function ChatPanel({
                 assistantId,
                 Date.now() - streamStartRef.current
             );
-            if (chatCancel) {
-                streamingUpdate(assistantId, 'You halted this response');
-            } else if (error instanceof AIAbortError) {
-                streamingUpdate(
-                    assistantId,
-                    streamedContentRef.current || `*${error.message}*`
-                );
+            if (error instanceof AIAbortError) {
+                streamingUpdate(assistantId, `*${error.message}*`);
+                setChatErrorMessages(`*${error.message}*`);
             } else {
                 streamingUpdate(
                     assistantId,
                     // need to be handle outside of handleSubmit
-                    'Error: Failed to get response from AI'
+                    'You halted this response'
                 );
+                setChatErrorMessages('You halted this response');
             }
         } finally {
             abortControllerRef.current = null;
             isStreamingRef.current = false;
             setIsLoading(false);
+        }
+        if (chatErrorMessages) {
+            messagesDb.create({
+                id: assistantId,
+                sessionId,
+                role: 'assistant',
+                content: [chatErrorMessages],
+                mode,
+                model: enabledModel.activeModelId || '',
+                reasoning: streamedReasoningRef.current || undefined,
+                steps:
+                    streamedStepsRef.current.length > 0
+                        ? [...streamedStepsRef.current]
+                        : undefined,
+                //durationMs,
+            });
+            setChatErrorMessages('');
         }
     };
 
@@ -1232,6 +1248,7 @@ export default function ChatPanel({
             console.error('Failed to load session messages:', e);
         }
     };
+    console.log('e', chatErrorMessages);
 
     const handleSelectSession = (id: string) => {
         setActiveSessionId(id);
@@ -2814,7 +2831,6 @@ export default function ChatPanel({
                             {isLoading && (
                                 <button
                                     onClick={() => {
-                                        setChatCancel(true);
                                         abortControllerRef.current?.abort();
                                         abortControllerRef.current = null;
                                     }}
