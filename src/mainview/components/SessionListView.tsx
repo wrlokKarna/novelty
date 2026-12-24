@@ -68,12 +68,6 @@ export default function SessionListView({
     };
 
     const handleDeleteClick = (id: string) => {
-        if (type === 'archive') {
-            alert(
-                'This session is vaulted. You must unvault it before it can be deleted.'
-            );
-            return;
-        }
         onDelete(id);
     };
 
@@ -152,18 +146,15 @@ export default function SessionListView({
                                 <IconArchiveOff size={16} />
                             )}
                         </button>
-                        <button
-                            className="message-action-btn session-list-delete-btn"
-                            title={
-                                type === 'archive'
-                                    ? 'Unvault before deleting'
-                                    : 'Delete Permanently'
-                            }
-                            disabled={type === 'archive'}
-                            onClick={() => handleDeleteClick(session.id)}
-                        >
-                            <IconTrash size={16} />
-                        </button>
+                        {type === 'history' && (
+                            <button
+                                className="message-action-btn session-list-delete-btn"
+                                title={'Delete Permanently'}
+                                onClick={() => handleDeleteClick(session.id)}
+                            >
+                                <IconTrash size={16} />
+                            </button>
+                        )}
                     </div>
                 </div>
             ))}
