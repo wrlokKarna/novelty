@@ -15,9 +15,11 @@ import {
 } from 'fs';
 import { join } from 'path';
 import { Utils } from 'electrobun/main';
-import type {
-    ProviderSettings,
-    Settings,
+import {
+    BUILTIN_AGENT_PROFILES,
+    type AgentProfile,
+    type ProviderSettings,
+    type Settings,
 } from '@/shared/types/project/settings';
 
 const SETTINGS_FILE = 'settings.json';
@@ -95,6 +97,12 @@ const defaultSettings: Settings = {
     providers: {
         configs: [],
         modelDisplayMode: 'label',
+        agentProfiles: BUILTIN_AGENT_PROFILES.map((p) => ({
+            ...p,
+            disabledTools: [...p.disabledTools],
+        })),
+        reselectLastUsedModel: true,
+        profileDefaultModelOverrides: false,
     },
     storage: {
         encryptionMode: 'machine',
@@ -204,6 +212,7 @@ export function getAllSettings(): Settings {
         migrateLegacyBluePanel(settingsCache);
         migrateDefaultThemeId(settingsCache);
         migrateEditorWidth(settingsCache);
+        migrateAgentProfiles(settingsCache);
         return settingsCache;
     }
     const file = readSettingsFile();
@@ -237,6 +246,7 @@ export function getAllSettings(): Settings {
     migrateLegacyBluePanel(settings);
     migrateDefaultThemeId(settings);
     migrateEditorWidth(settings);
+    migrateAgentProfiles(settings);
     ensureProjectsDir(settings);
     migrationForDefaultProviderCleanUp(settings);
     return settings;
@@ -409,6 +419,72 @@ function migrateModelEntries(settings: Settings): void {
             }
         }
     }
+}
+
+function migrateAgentProfiles(settings: Settings): void {
+    const providers = settings.providers;
+    if (!providers) return;
+
+    if (providers.reselectLastUsedModel === undefined) {
+        providers.reselectLastUsedModel = true;
+    }
+    if (providers.profileDefaultModelOverrides === undefined) {
+        providers.profileDefaultModelOverrides = false;
+    }
+
+    const existing = Array.isArray(providers.agentProfiles)
+        ? providers.agentProfiles
+        : [];
+
+    const merged: AgentProfile[] = BUILTIN_AGENT_PROFILES.map((builtin) => {
+        const found = existing.find((p) => p?.id === builtin.id);
+        return found
+            ? {
+                  ...builtin,
+                  ...found,
+                  builtin: true,
+                  name: builtin.name,
+                  mode: builtin.mode,
+                  systemPrompt:
+                      typeof found.systemPrompt === 'string'
+                          ? found.systemPrompt
+                          : '',
+                  defaultModelId: found.defaultModelId ?? null,
+                  lastUsedModelId: found.lastUsedModelId ?? null,
+                  disableToolCalls: Boolean(found.disableToolCalls),
+                  disabledTools: Array.isArray(found.disabledTools)
+                      ? [...found.disabledTools]
+                      : [],
+              }
+            : { ...builtin, disabledTools: [...builtin.disabledTools] };
+    });
+
+    for (const profile of existing) {
+        if (
+            !profile ||
+            typeof profile.id !== 'string' ||
+            BUILTIN_AGENT_PROFILES.some((b) => b.id === profile.id)
+        ) {
+            continue;
+        }
+        merged.push({
+            ...profile,
+            builtin: false,
+            mode: profile.mode === 'editor' ? 'editor' : 'assistant',
+            systemPrompt:
+                typeof profile.systemPrompt === 'string'
+                    ? profile.systemPrompt
+                    : '',
+            defaultModelId: profile.defaultModelId ?? null,
+            lastUsedModelId: profile.lastUsedModelId ?? null,
+            disableToolCalls: Boolean(profile.disableToolCalls),
+            disabledTools: Array.isArray(profile.disabledTools)
+                ? [...profile.disabledTools]
+                : [],
+        });
+    }
+
+    providers.agentProfiles = merged;
 }
 
 function migrationForDefaultProviderCleanUp(

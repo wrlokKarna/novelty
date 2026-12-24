@@ -7,7 +7,10 @@ import {
     useState,
 } from 'react';
 import type { Provider } from '../../shared/types/ai/provider';
-import type { Settings } from '../../shared/types/project/settings';
+import type {
+    AgentProfile,
+    Settings,
+} from '../../shared/types/project/settings';
 import { getRPC } from './RPCContext';
 
 interface SettingsContextType {
@@ -37,6 +40,12 @@ interface SettingsContextType {
     ) => Promise<boolean>;
     updateProviderConf: (index: number, config: Provider) => Promise<boolean>;
     deleteProvider: (index: number) => Promise<boolean>;
+    updateAgentProfile: (
+        id: string,
+        patch: Partial<AgentProfile>
+    ) => Promise<boolean>;
+    forkAgentProfile: (sourceId: string) => Promise<AgentProfile | null>;
+    deleteAgentProfile: (id: string) => Promise<boolean>;
     updateStorage: <K extends keyof Settings['storage']>(
         key: K,
         value: Settings['storage'][K]
@@ -121,9 +130,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             if (isLocked) throw new Error('Settings are locked');
 
             await rpc.request['settings:set']({ key, value });
-            await loadSettings();
+            const [loadedSettings, locked, mode] = await Promise.all([
+                rpc.request['settings:get-all'](),
+                rpc.request['settings:is-locked'](),
+                rpc.request['settings:get-encryption-mode'](),
+            ]);
+            setSettings(loadedSettings);
+            setIsLocked(locked);
+            setEncryptionMode(mode);
         },
-        [isLocked, loadSettings]
+        [isLocked]
     );
 
     const updateGeneral = useCallback(
@@ -214,6 +230,59 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
                 console.error('Failed to delete provider:', error);
                 return false;
             }
+        },
+        [settings, isLocked, updateProviders]
+    );
+
+    const updateAgentProfile = useCallback(
+        async (id: string, patch: Partial<AgentProfile>): Promise<boolean> => {
+            if (!settings || isLocked) return false;
+            const nextProfiles = settings.providers.agentProfiles.map((p) =>
+                p.id === id
+                    ? { ...p, ...patch, id: p.id, builtin: p.builtin }
+                    : p
+            );
+            return await updateProviders('agentProfiles', nextProfiles);
+        },
+        [settings, isLocked, updateProviders]
+    );
+
+    const forkAgentProfile = useCallback(
+        async (sourceId: string): Promise<AgentProfile | null> => {
+            if (!settings || isLocked) return null;
+            const source = settings.providers.agentProfiles.find(
+                (p) => p.id === sourceId
+            );
+            if (!source) return null;
+
+            const forked: AgentProfile = {
+                ...source,
+                id: crypto.randomUUID(),
+                name: `${source.name} (Copy)`,
+                builtin: false,
+                lastUsedModelId: null,
+                disabledTools: [...source.disabledTools],
+            };
+            const ok = await updateProviders('agentProfiles', [
+                ...settings.providers.agentProfiles,
+                forked,
+            ]);
+            return ok ? forked : null;
+        },
+        [settings, isLocked, updateProviders]
+    );
+
+    const deleteAgentProfile = useCallback(
+        async (id: string): Promise<boolean> => {
+            if (!settings || isLocked) return false;
+            const target = settings.providers.agentProfiles.find(
+                (p) => p.id === id
+            );
+            if (!target || target.builtin) return false;
+            return await updateProviders(
+                'agentProfiles',
+                settings.providers.agentProfiles.filter((p) => p.id !== id)
+            );
         },
         [settings, isLocked, updateProviders]
     );
@@ -370,6 +439,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         updateProviders,
         updateProviderConf,
         deleteProvider,
+        updateAgentProfile,
+        forkAgentProfile,
+        deleteAgentProfile,
         updateStorage,
         updateAppearance,
         updateEmbeddings,

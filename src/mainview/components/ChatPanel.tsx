@@ -12,6 +12,8 @@ import {
     IconArrowUp,
     IconBook,
     IconBuildings,
+    IconCheck,
+    IconChevronDown,
     IconFiles,
     IconHistory,
     IconLoader2,
@@ -50,6 +52,10 @@ import type {
     Organization,
 } from '../../shared/types/project/compendium';
 import type { StoryScene } from '../../shared/types/project/manuscript';
+import {
+    BUILTIN_AGENT_PROFILES,
+    type AgentProfile,
+} from '../../shared/types/project/settings';
 import type { FieldDefinition } from '../../shared/types/project/templates';
 import { Toggle } from '../components/settings/SettingsWrappers';
 import type { SettingsDialogActiveTab } from '../constants/layout_tabs';
@@ -64,6 +70,7 @@ import {
     SLASH_COMMANDS,
     typeLabels,
 } from '../features/ai/constants/chatpanel_consts';
+import { useAvailableTools } from '../hooks/useAvailableTools';
 import { useSessions } from '../hooks/useSessions';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import {
@@ -177,7 +184,8 @@ export default function ChatPanel({
     resolvedTemplates,
     onCreateScenesAndSequences,
 }: ChatPanelProps) {
-    const { settings, updateProviderConf } = useSettings();
+    const { settings, updateProviderConf, updateAgentProfile } = useSettings();
+    const availableTools = useAvailableTools();
 
     const rpc = getRPC();
     const [input, setInput] = useState('');
@@ -196,9 +204,46 @@ export default function ChatPanel({
     >('chat');
     const [showSettings, setShowSettings] = useState(false);
     const [settingsRoute, setSettingsRoute] = useState<
-        | { tab: SettingsDialogActiveTab; section?: string; focus?: string }
+        | {
+              tab: SettingsDialogActiveTab;
+              section?: string;
+              focus?: string;
+              profileId?: string;
+          }
         | undefined
     >(undefined);
+
+    // Agent profile state
+    const agentProfiles = useMemo<AgentProfile[]>(
+        () =>
+            settings?.providers?.agentProfiles?.length
+                ? settings.providers.agentProfiles
+                : BUILTIN_AGENT_PROFILES,
+        [settings?.providers?.agentProfiles]
+    );
+    const [activeProfileId, setActiveProfileId] = useState<string>('assistant');
+    const activeProfile = useMemo<AgentProfile>(
+        () =>
+            agentProfiles.find((p) => p.id === activeProfileId) ??
+            agentProfiles[0] ??
+            BUILTIN_AGENT_PROFILES[0],
+        [agentProfiles, activeProfileId]
+    );
+    const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+    const [profileSearch, setProfileSearch] = useState('');
+    const profileDropdownRef = useRef<HTMLDivElement>(null);
+    const [toolEnabled, setToolEnabled] = useState(false);
+    const [isToolAvailable, setIsToolAvailable] = useState(false);
+    const effectiveToolEnabled =
+        isToolAvailable && !activeProfile.disableToolCalls && toolEnabled;
+    const allowedToolNames = useMemo(() => {
+        if (!availableTools.length || !activeProfile.disabledTools.length) {
+            return undefined;
+        }
+        return availableTools
+            .map((t) => t.name)
+            .filter((name) => !activeProfile.disabledTools.includes(name));
+    }, [availableTools, activeProfile.disabledTools]);
 
     const enabledProviders = useMemo(() => {
         return (
@@ -221,7 +266,67 @@ export default function ChatPanel({
     }, [enabledProviders]);
 
     const [selectedModel, setSelectedModel] = useState<string>('');
-    //console.log('selectedModel1', selectedModel);
+
+    const profileModelSignatureRef = useRef<string>('');
+    useEffect(() => {
+        if (!settings) return;
+        const profile = agentProfiles.find((p) => p.id === activeProfileId);
+        if (!profile) return;
+
+        const signature = [
+            activeProfileId,
+            settings.providers.reselectLastUsedModel,
+            settings.providers.profileDefaultModelOverrides,
+            profile.defaultModelId ?? '',
+        ].join('|');
+        if (profileModelSignatureRef.current === signature) return;
+        profileModelSignatureRef.current = signature;
+
+        const availableModelIds = enabledProviders.flatMap(
+            (p) => enabledModels[p.id]?.map((m) => m.id) ?? []
+        );
+        const isAvailable = (id?: string | null) =>
+            !!id && availableModelIds.includes(id);
+
+        if (
+            settings.providers.profileDefaultModelOverrides &&
+            isAvailable(profile.defaultModelId)
+        ) {
+            setSelectedModel(profile.defaultModelId!);
+        } else if (
+            settings.providers.reselectLastUsedModel &&
+            isAvailable(profile.lastUsedModelId)
+        ) {
+            setSelectedModel(profile.lastUsedModelId!);
+        }
+    }, [
+        settings,
+        agentProfiles,
+        activeProfileId,
+        enabledProviders,
+        enabledModels,
+    ]);
+
+    useEffect(() => {
+        if (!showProfileDropdown) return;
+        const handlePointerDown = (e: MouseEvent) => {
+            if (
+                profileDropdownRef.current &&
+                !profileDropdownRef.current.contains(e.target as Node)
+            ) {
+                setShowProfileDropdown(false);
+            }
+        };
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setShowProfileDropdown(false);
+        };
+        document.addEventListener('mousedown', handlePointerDown);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handlePointerDown);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [showProfileDropdown]);
 
     // needs refactor
     const enabledModel = useMemo(() => {
@@ -529,8 +634,6 @@ export default function ChatPanel({
         }
     };
 
-    const [toolEnabled, setToolEnabled] = useState(false);
-
     let chatErrorMessages: string = '';
 
     const handleSubmit = async (prompt?: string) => {
@@ -646,6 +749,16 @@ export default function ChatPanel({
                     content: ctxResult.systemPrompt,
                 };
             }
+        }
+
+        if (activeProfile.systemPrompt.trim()) {
+            systemPromptMessage = {
+                role: 'system',
+                content: appendSystemPromptSection(
+                    systemPromptMessage?.content,
+                    activeProfile.systemPrompt
+                ),
+            };
         }
 
         // --- Slash command detection ---
@@ -897,6 +1010,15 @@ export default function ChatPanel({
         setIsLoading(true);
         isStreamingRef.current = true;
 
+        if (
+            enabledModel.activeModelId &&
+            activeProfile.lastUsedModelId !== enabledModel.activeModelId
+        ) {
+            void updateAgentProfile(activeProfile.id, {
+                lastUsedModelId: enabledModel.activeModelId,
+            });
+        }
+
         try {
             messagesDb.create({
                 sessionId,
@@ -940,62 +1062,69 @@ export default function ChatPanel({
                 (m) => m.id === enabledModel.activeModelId
             );
 
-            const result = await chatCompletion(endpoint, toolEnabled, {
-                enabledModel,
-                messages: [...messages, userMessage],
-                systemPrompt: systemPromptMessage?.content,
-                maxTokens: completionMaxTokens,
-                signal: abortController.signal,
-                chunkTimeoutMs: isAnalysisCommand ? 300_000 : 120_000,
-                supportsTools: activeModel?.supportsTools,
-                onToolSupportDetermined: (modelId, isSupported) => {
-                    if (!settings) return;
-                    const providerIndex = settings.providers.configs.findIndex(
-                        (p) => p.id === enabledModel.provider.id
-                    );
-                    if (providerIndex !== -1) {
-                        const providerConfig =
-                            settings.providers.configs[providerIndex];
-                        const updatedModels = providerConfig.models.map((m) =>
-                            m.id === modelId
-                                ? { ...m, supportsTools: isSupported }
-                                : m
-                        );
-                        updateProviderConf(providerIndex, {
-                            ...providerConfig,
-                            models: updatedModels,
-                        });
-                    }
-                },
-                onChunk: (chunk) => {
-                    streamedContentRef.current += chunk;
-                    if (rafIdRef.current === null) {
-                        rafIdRef.current = requestAnimationFrame(() => {
-                            rafIdRef.current = null;
-                            streamingUpdate(
-                                assistantId,
-                                streamedContentRef.current
+            const result = await chatCompletion(
+                endpoint,
+                effectiveToolEnabled,
+                {
+                    enabledModel,
+                    messages: [...messages, userMessage],
+                    systemPrompt: systemPromptMessage?.content,
+                    maxTokens: completionMaxTokens,
+                    signal: abortController.signal,
+                    chunkTimeoutMs: isAnalysisCommand ? 300_000 : 120_000,
+                    supportsTools: activeModel?.supportsTools,
+                    allowedToolNames,
+                    onToolSupportDetermined: (modelId, isSupported) => {
+                        if (!settings) return;
+                        const providerIndex =
+                            settings.providers.configs.findIndex(
+                                (p) => p.id === enabledModel.provider.id
                             );
-                        });
-                    }
-                },
-                onReasoningChunk: (chunk) => {
-                    appendReasoningChunk(chunk);
-                    streamingUpdateReasoning(
-                        assistantId,
-                        streamedReasoningRef.current
-                    );
-                    streamingUpdateSteps(assistantId, [
-                        ...streamedStepsRef.current,
-                    ]);
-                },
-                onToolStep: (step) => {
-                    upsertToolStep(step);
-                    streamingUpdateSteps(assistantId, [
-                        ...streamedStepsRef.current,
-                    ]);
-                },
-            });
+                        if (providerIndex !== -1) {
+                            const providerConfig =
+                                settings.providers.configs[providerIndex];
+                            const updatedModels = providerConfig.models.map(
+                                (m) =>
+                                    m.id === modelId
+                                        ? { ...m, supportsTools: isSupported }
+                                        : m
+                            );
+                            updateProviderConf(providerIndex, {
+                                ...providerConfig,
+                                models: updatedModels,
+                            });
+                        }
+                    },
+                    onChunk: (chunk) => {
+                        streamedContentRef.current += chunk;
+                        if (rafIdRef.current === null) {
+                            rafIdRef.current = requestAnimationFrame(() => {
+                                rafIdRef.current = null;
+                                streamingUpdate(
+                                    assistantId,
+                                    streamedContentRef.current
+                                );
+                            });
+                        }
+                    },
+                    onReasoningChunk: (chunk) => {
+                        appendReasoningChunk(chunk);
+                        streamingUpdateReasoning(
+                            assistantId,
+                            streamedReasoningRef.current
+                        );
+                        streamingUpdateSteps(assistantId, [
+                            ...streamedStepsRef.current,
+                        ]);
+                    },
+                    onToolStep: (step) => {
+                        upsertToolStep(step);
+                        streamingUpdateSteps(assistantId, [
+                            ...streamedStepsRef.current,
+                        ]);
+                    },
+                }
+            );
 
             if (rafIdRef.current !== null) {
                 cancelAnimationFrame(rafIdRef.current);
@@ -1061,11 +1190,12 @@ export default function ChatPanel({
                         }
                         const titleResult = await chatCompletion(
                             endpoint,
-                            toolEnabled,
+                            effectiveToolEnabled,
                             {
                                 enabledModel,
                                 messages: [...messages, userMessage],
                                 systemPrompt: buildTitlePrompt(),
+                                allowedToolNames,
                             }
                         );
                         newTitle = titleResult.content
@@ -1285,6 +1415,33 @@ export default function ChatPanel({
         setShowSettings(true);
     };
 
+    const handleSelectProfile = (profile: AgentProfile) => {
+        setActiveProfileId(profile.id);
+        setMode(profile.mode);
+        setShowProfileDropdown(false);
+        setProfileSearch('');
+    };
+
+    const handleOpenAgentProfileSettings = () => {
+        setSettingsRoute({
+            tab: 'providers',
+            section: 'agent-profiles',
+            profileId: activeProfile.id,
+        });
+        setShowProfileDropdown(false);
+        setShowSettings(true);
+    };
+
+    const handleProfileConfigure = (profileId: string) => {
+        setSettingsRoute({
+            tab: 'providers',
+            section: 'agent-profiles',
+            profileId,
+        });
+        setShowProfileDropdown(false);
+        setShowSettings(true);
+    };
+
     const handleDeleteSession = useCallback(
         async (id: string) => {
             const session = sessions.find((s) => s.id === id);
@@ -1410,61 +1567,87 @@ export default function ChatPanel({
                 retrySystemPrompt = customSystemPrompt || undefined;
             }
 
-            const result = await chatCompletion(endpoint, toolEnabled, {
-                enabledModel,
-                messages: precedingMessages,
-                systemPrompt: retrySystemPrompt,
-                signal: retryAbortController.signal,
-                onChunk: (chunk) => {
-                    streamedContentRef.current += chunk;
-                    if (rafIdRef.current === null) {
-                        rafIdRef.current = requestAnimationFrame(() => {
-                            rafIdRef.current = null;
-                            const content = streamedContentRef.current;
-                            setMessages((prev) =>
-                                prev.map((m) =>
-                                    m.id === messageId && m.role === 'assistant'
-                                        ? {
-                                              ...m,
-                                              content: [
-                                                  ...m.content.slice(
-                                                      0,
-                                                      newVariantIndex
-                                                  ),
-                                                  content,
-                                              ],
-                                          }
-                                        : m
-                                )
-                            );
-                        });
-                    }
-                },
-                onReasoningChunk: (chunk) => {
-                    appendReasoningChunk(chunk);
-                    setMessages((prev) =>
-                        prev.map((m) =>
-                            m.id === messageId && m.role === 'assistant'
-                                ? {
-                                      ...m,
-                                      reasoning: streamedReasoningRef.current,
-                                      steps: [...streamedStepsRef.current],
-                                  }
-                                : m
-                        )
-                    );
-                },
-                onToolStep: (step) => {
-                    upsertToolStep(step);
-                    setMessages((prev) =>
-                        prev.map((m) =>
-                            m.id === messageId && m.role === 'assistant'
-                                ? { ...m, steps: [...streamedStepsRef.current] }
-                                : m
-                        )
-                    );
-                },
-            });
+            if (activeProfile.systemPrompt.trim()) {
+                retrySystemPrompt = appendSystemPromptSection(
+                    retrySystemPrompt,
+                    activeProfile.systemPrompt
+                );
+            }
+
+            if (
+                enabledModel.activeModelId &&
+                activeProfile.lastUsedModelId !== enabledModel.activeModelId
+            ) {
+                void updateAgentProfile(activeProfile.id, {
+                    lastUsedModelId: enabledModel.activeModelId,
+                });
+            }
+
+            const result = await chatCompletion(
+                endpoint,
+                effectiveToolEnabled,
+                {
+                    enabledModel,
+                    messages: precedingMessages,
+                    systemPrompt: retrySystemPrompt,
+                    allowedToolNames,
+                    signal: retryAbortController.signal,
+                    onChunk: (chunk) => {
+                        streamedContentRef.current += chunk;
+                        if (rafIdRef.current === null) {
+                            rafIdRef.current = requestAnimationFrame(() => {
+                                rafIdRef.current = null;
+                                const content = streamedContentRef.current;
+                                setMessages((prev) =>
+                                    prev.map((m) =>
+                                        m.id === messageId &&
+                                        m.role === 'assistant'
+                                            ? {
+                                                  ...m,
+                                                  content: [
+                                                      ...m.content.slice(
+                                                          0,
+                                                          newVariantIndex
+                                                      ),
+                                                      content,
+                                                  ],
+                                              }
+                                            : m
+                                    )
+                                );
+                            });
+                        }
+                    },
+                    onReasoningChunk: (chunk) => {
+                        appendReasoningChunk(chunk);
+                        setMessages((prev) =>
+                            prev.map((m) =>
+                                m.id === messageId && m.role === 'assistant'
+                                    ? {
+                                          ...m,
+                                          reasoning:
+                                              streamedReasoningRef.current,
+                                          steps: [...streamedStepsRef.current],
+                                      }
+                                    : m
+                            )
+                        );
+                    },
+                    onToolStep: (step) => {
+                        upsertToolStep(step);
+                        setMessages((prev) =>
+                            prev.map((m) =>
+                                m.id === messageId && m.role === 'assistant'
+                                    ? {
+                                          ...m,
+                                          steps: [...streamedStepsRef.current],
+                                      }
+                                    : m
+                            )
+                        );
+                    },
+                }
+            );
 
             if (rafIdRef.current !== null) {
                 cancelAnimationFrame(rafIdRef.current);
@@ -2027,8 +2210,6 @@ export default function ChatPanel({
         messagesRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     };
     const [modelStatus, setModelStatus] = useState<string>('');
-
-    const [isToolAvailable, setIsToolAvailable] = useState(false);
 
     return (
         <div className="chat-panel" style={style}>
@@ -2638,16 +2819,160 @@ export default function ChatPanel({
                                 <IconPaperclip size={16} />
                             </button>
 
-                            <select
-                                value={mode}
-                                onChange={(e) =>
-                                    setMode(e.target.value as typeof mode)
-                                }
-                                className="mode-select"
+                            <div
+                                className="agentProfileDropdown"
+                                ref={profileDropdownRef}
                             >
-                                <option value="assistant">Assistant</option>
-                                <option value="editor">Editor</option>
-                            </select>
+                                <button
+                                    type="button"
+                                    className="agent-profile-trigger"
+                                    onClick={() =>
+                                        setShowProfileDropdown((v) => !v)
+                                    }
+                                    title="Select agent profile"
+                                >
+                                    <span>{activeProfile.name}</span>
+                                    <IconChevronDown size={14} />
+                                </button>
+                                {showProfileDropdown &&
+                                    (() => {
+                                        const showSearch =
+                                            agentProfiles.length > 6;
+                                        const scrollable =
+                                            agentProfiles.length > 6;
+                                        const matches = (p: AgentProfile) =>
+                                            !profileSearch ||
+                                            p.name
+                                                .toLowerCase()
+                                                .includes(
+                                                    profileSearch.toLowerCase()
+                                                );
+                                        const builtins = agentProfiles
+                                            .filter((p) => p.builtin)
+                                            .filter(matches);
+                                        const customs = agentProfiles
+                                            .filter((p) => !p.builtin)
+                                            .filter(matches);
+                                        const renderProfile = (
+                                            p: AgentProfile
+                                        ) => {
+                                            const enabledTools =
+                                                p.disableToolCalls
+                                                    ? 0
+                                                    : availableTools.filter(
+                                                          (t) =>
+                                                              !p.disabledTools.includes(
+                                                                  t.name
+                                                              )
+                                                      ).length;
+                                            return (
+                                                <div
+                                                    key={p.id}
+                                                    className={`agent-profile-item${p.id === activeProfileId ? ' active' : ''}`}
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        className="agent-profile-item-select"
+                                                        onClick={() =>
+                                                            handleSelectProfile(
+                                                                p
+                                                            )
+                                                        }
+                                                    >
+                                                        <span className="agent-profile-item-name">
+                                                            {p.id ===
+                                                                activeProfileId && (
+                                                                <IconCheck
+                                                                    size={13}
+                                                                />
+                                                            )}
+                                                            {p.name}
+                                                        </span>
+                                                        <span className="agent-profile-item-meta">
+                                                            {p.disableToolCalls
+                                                                ? 'Tools disabled'
+                                                                : `${enabledTools}/${availableTools.length} tools`}
+                                                        </span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="agent-profile-item-configure"
+                                                        title={`Configure ${p.name}`}
+                                                        onClick={() =>
+                                                            handleProfileConfigure(
+                                                                p.id
+                                                            )
+                                                        }
+                                                    >
+                                                        <IconSettings2
+                                                            size={13}
+                                                        />
+                                                    </button>
+                                                </div>
+                                            );
+                                        };
+                                        return (
+                                            <div className="agent-profile-menu">
+                                                {showSearch && (
+                                                    <input
+                                                        className="agent-profile-search"
+                                                        placeholder="Search Profiles"
+                                                        value={profileSearch}
+                                                        onChange={(e) =>
+                                                            setProfileSearch(
+                                                                e.target.value
+                                                            )
+                                                        }
+                                                        autoFocus
+                                                    />
+                                                )}
+                                                <div
+                                                    className={`agent-profile-list${scrollable ? ' scrollable' : ''}`}
+                                                >
+                                                    {builtins.length > 0 && (
+                                                        <div className="agent-profile-group">
+                                                            <div className="agent-profile-group-label">
+                                                                Built-in
+                                                                Profiles
+                                                            </div>
+                                                            {builtins.map(
+                                                                renderProfile
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                    {customs.length > 0 && (
+                                                        <div className="agent-profile-group">
+                                                            <div className="agent-profile-group-label">
+                                                                Custom Profiles
+                                                            </div>
+                                                            {customs.map(
+                                                                renderProfile
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                    {builtins.length === 0 &&
+                                                        customs.length ===
+                                                            0 && (
+                                                            <div className="agent-profile-empty">
+                                                                No profiles
+                                                                found
+                                                            </div>
+                                                        )}
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    className="agent-profile-configure"
+                                                    onClick={
+                                                        handleOpenAgentProfileSettings
+                                                    }
+                                                >
+                                                    <IconSettings2 size={14} />
+                                                    Configure
+                                                </button>
+                                            </div>
+                                        );
+                                    })()}
+                            </div>
 
                             <select
                                 className="model-select"
@@ -2807,13 +3132,18 @@ export default function ChatPanel({
                             {isToolAvailable && (
                                 <div className="tool-call-wrapper">
                                     <label htmlFor="tool-call-text">
-                                        Tool Call
+                                        {activeProfile.disableToolCalls
+                                            ? 'Tool Call (Disabled by Profile)'
+                                            : 'Tool Call'}
                                     </label>
                                     <div className="tool-toggle">
                                         <Toggle
-                                            checked={toolEnabled}
+                                            checked={effectiveToolEnabled}
                                             onChange={setToolEnabled}
-                                            disabled={isLoading}
+                                            disabled={
+                                                isLoading ||
+                                                activeProfile.disableToolCalls
+                                            }
                                         />
                                     </div>
                                 </div>

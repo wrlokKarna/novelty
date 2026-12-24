@@ -82,6 +82,7 @@ export interface AICompletionOptions {
     supportsTools?: boolean;
     onToolSupportDetermined?: (modelId: string, supports: boolean) => void;
     maxToolRounds?: number;
+    allowedToolNames?: string[];
 }
 
 export interface ChatCompletionResult {
@@ -135,7 +136,8 @@ function withTimeout<T>(
         };
 
         const onExternalAbort = () => {
-            const reason = signal?.reason ?? new DOMException('Aborted', 'AbortError');
+            const reason =
+                signal?.reason ?? new DOMException('Aborted', 'AbortError');
             if (!timeoutController.signal.aborted) {
                 timeoutController.abort(reason);
             }
@@ -145,11 +147,16 @@ function withTimeout<T>(
         const timer = setTimeout(() => {
             if (!timeoutController.signal.aborted) {
                 timeoutController.abort(
-                    new DOMException(`Timed out after ${Math.round(ms / 1000)}s`, 'TimeoutError')
+                    new DOMException(
+                        `Timed out after ${Math.round(ms / 1000)}s`,
+                        'TimeoutError'
+                    )
                 );
             }
             finishReject(
-                new AIAbortError(`${label} timed out after ${Math.round(ms / 1000)}s`)
+                new AIAbortError(
+                    `${label} timed out after ${Math.round(ms / 1000)}s`
+                )
             );
         }, ms);
 
@@ -166,7 +173,9 @@ function withTimeout<T>(
                 finishReject(err);
             } else if (timeoutController.signal.aborted && !signal?.aborted) {
                 finishReject(
-                    new AIAbortError(`${label} timed out after ${Math.round(ms / 1000)}s`)
+                    new AIAbortError(
+                        `${label} timed out after ${Math.round(ms / 1000)}s`
+                    )
                 );
             } else {
                 finishReject(err);
@@ -236,7 +245,13 @@ export async function chatCompletion(
         });
     }
 
-    return runAgenticLoop(url, toolSupported, options, apiMessages, controller.signal);
+    return runAgenticLoop(
+        url,
+        toolSupported,
+        options,
+        apiMessages,
+        controller.signal
+    );
 }
 
 interface StreamingCompletionHandlers {
@@ -368,7 +383,7 @@ async function readStreamingCompletion(
             readPromise,
             new Promise<{ done: true; value: undefined }>((_, reject) => {
                 const timer = setTimeout(() => {
-                    reader.cancel().catch(() => { });
+                    reader.cancel().catch(() => {});
                     reject(
                         new AIAbortError(
                             `No data received for ${Math.round(chunkTimeoutMs / 1000)}s, stream may be stuck`
@@ -458,7 +473,12 @@ async function runCompletionRound(
 
     if (!response.ok) {
         const error = await response.text();
-        console.error('[ai.ts] AI request failed:', response.status, error, request);
+        console.error(
+            '[ai.ts] AI request failed:',
+            response.status,
+            error,
+            request
+        );
         throw new Error(`AI request failed: ${response.status} ${error}`);
     }
 
@@ -498,14 +518,20 @@ async function runAgenticLoop(
 
     let round = 0;
     if (toolSupported) {
-        const tools = toolSupported ? await getCachedTools() : undefined;
+        const allTools = await getCachedTools();
+        const tools = options.allowedToolNames
+            ? allTools.filter((tool) =>
+                  options.allowedToolNames!.includes(tool.function.name)
+              )
+            : allTools;
         for (; round < maxRounds; round++) {
             const request: ChatCompletionRequest = {
                 model: modelLabel,
                 messages: apiMessages,
                 temperature: options.temperature ?? 0.7,
                 max_tokens: options.maxTokens ?? 2048,
-                stream: !!onChunk, ...(tools && tools.length > 0 ? { tools } : {}),
+                stream: !!onChunk,
+                ...(tools && tools.length > 0 ? { tools } : {}),
             };
 
             console.log(
@@ -543,6 +569,33 @@ async function runAgenticLoop(
                 const toolName = toolCall.function.name;
                 console.log('[toolName]', toolName);
                 const toolStepId = toolCall.id ?? crypto.randomUUID();
+
+                if (
+                    options.allowedToolNames &&
+                    !options.allowedToolNames.includes(toolName)
+                ) {
+                    const deniedText = `Tool '${toolName}' is disabled for this agent profile.`;
+                    onToolStep?.({
+                        type: 'tool',
+                        id: toolStepId,
+                        name: toolName,
+                        arguments:
+                            typeof toolCall.function.arguments === 'string'
+                                ? toolCall.function.arguments
+                                : JSON.stringify(
+                                      toolCall.function.arguments ?? {}
+                                  ),
+                        result: deniedText,
+                        status: 'error',
+                    });
+                    apiMessages.push({
+                        role: 'tool',
+                        tool_call_id: toolCall.id,
+                        name: toolName,
+                        content: deniedText,
+                    });
+                    continue;
+                }
                 const rawArguments =
                     typeof toolCall.function.arguments === 'string'
                         ? toolCall.function.arguments
@@ -587,11 +640,16 @@ async function runAgenticLoop(
                         arguments: toolArgs,
                     });
 
-                    if (execResult?.content && Array.isArray(execResult.content)) {
+                    if (
+                        execResult?.content &&
+                        Array.isArray(execResult.content)
+                    ) {
                         resultText = execResult.content
                             .map(
-                                (item: { text?: string;[k: string]: unknown }) =>
-                                    item.text || JSON.stringify(item)
+                                (item: {
+                                    text?: string;
+                                    [k: string]: unknown;
+                                }) => item.text || JSON.stringify(item)
                             )
                             .join('\n');
                     } else {
@@ -626,18 +684,16 @@ async function runAgenticLoop(
                 });
             }
         }
-    }
-
-    else if (toolSupported === false) {
+    } else if (toolSupported === false) {
         // for (; round < maxRounds; round++) {
         const request: ChatCompletionRequest = {
             model: modelLabel,
             messages: apiMessages,
             temperature: options.temperature ?? 0.7,
             max_tokens: options.maxTokens ?? 2048,
-            stream: !!onChunk
+            stream: !!onChunk,
         };
-        console.log('onChunk', onChunk)
+        console.log('onChunk', onChunk);
 
         /*
         console.log(
@@ -762,7 +818,6 @@ async function runAgenticLoop(
         */
         //}
     }
-
 
     if (round >= maxRounds) {
         console.warn(
@@ -904,8 +959,7 @@ export async function getCurrentlyLoadedModelInProvider(
 
         console.log(`Model ${modelName} loaded successfully.`);
         return true;
-    }
-    catch (e) {
+    } catch (e) {
         console.error('Failed to initialize model:', modelName, e);
         return false;
     }

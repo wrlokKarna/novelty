@@ -34,10 +34,50 @@ export type AssetLibrarySettings = {
     cleanupIntervalDays: number;
 };
 
+export type AgentProfile = {
+    id: string;
+    name: string;
+    builtin: boolean;
+    mode: 'assistant' | 'editor';
+    systemPrompt: string;
+    defaultModelId: string | null;
+    lastUsedModelId: string | null;
+    disableToolCalls: boolean;
+    disabledTools: string[];
+};
+
+export const BUILTIN_AGENT_PROFILES: AgentProfile[] = [
+    {
+        id: 'assistant',
+        name: 'Ask',
+        builtin: true,
+        mode: 'assistant',
+        systemPrompt: '',
+        defaultModelId: null,
+        lastUsedModelId: null,
+        disableToolCalls: false,
+        disabledTools: [],
+    },
+    {
+        id: 'editor',
+        name: 'Write',
+        builtin: true,
+        mode: 'editor',
+        systemPrompt: '',
+        defaultModelId: null,
+        lastUsedModelId: null,
+        disableToolCalls: false,
+        disabledTools: [],
+    },
+];
+
 export type ModelDisplayMode = 'label' | 'alias' | 'both';
 export type ProviderSettings = {
     configs: Provider[];
     modelDisplayMode: ModelDisplayMode;
+    agentProfiles: AgentProfile[];
+    reselectLastUsedModel: boolean;
+    profileDefaultModelOverrides: boolean;
 };
 
 export type EmbeddingSettings = {

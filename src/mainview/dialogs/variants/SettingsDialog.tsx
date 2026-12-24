@@ -2,14 +2,18 @@ import { useEffect, useState } from 'react';
 import {
     //IconCheck,
     IconChevronDown,
+    IconCopy,
     IconFolder,
     //IconPlus,
+    IconPlus,
+    IconTrash,
 } from '@tabler/icons-react';
 import {
     NumberInput,
     Toggle,
 } from '@/mainview/components/settings/SettingsWrappers';
 import AppearanceTab from '@/mainview/components/settings/tabs/AppearanceTab';
+import type { AgentProfile } from '@/shared/types/project/settings';
 import ProviderCard from '../../components/cards/ProviderCard';
 import SettingsCard from '../../components/cards/SettingsCard';
 import ProvidersList from '../../components/lists/ProvidersList';
@@ -20,6 +24,10 @@ import {
 } from '../../constants/layout_tabs';
 import { getRPC } from '../../contexts/RPCContext';
 import { useSettings } from '../../contexts/SettingsContext';
+import {
+    useAvailableTools,
+    type AvailableTool,
+} from '../../hooks/useAvailableTools';
 import IconTextSideBar from '../../ui/layout/IconTextSideBar';
 import SplitDialogLayout from '../../ui/layout/SplitDialogLayout';
 import Dialog from '../Dialog';
@@ -30,6 +38,60 @@ interface SettingsRoute {
     tab: SettingsDialogActiveTab;
     section?: string;
     focus?: string;
+    profileId?: string;
+}
+
+type ToolOperationGroup = 'read' | 'write' | 'other';
+
+const TOOL_OP_PREFIXES: Record<
+    Exclude<ToolOperationGroup, 'other'>,
+    string[]
+> = {
+    read: ['get_', 'list_', 'read_', 'search_', 'find_', 'fetch_', 'query_'],
+    write: [
+        'create_',
+        'add_',
+        'update_',
+        'delete_',
+        'write_',
+        'edit_',
+        'remove_',
+        'save_',
+        'set_',
+    ],
+};
+
+const TOOL_GROUP_LABELS: Record<ToolOperationGroup, string> = {
+    read: 'Read Operations',
+    write: 'Write Operations',
+    other: 'Other Operations',
+};
+
+function groupToolsByOperation(tools: AvailableTool[]) {
+    const groups: Record<ToolOperationGroup, AvailableTool[]> = {
+        read: [],
+        write: [],
+        other: [],
+    };
+    for (const tool of tools) {
+        const lower = tool.name.toLowerCase();
+        const group =
+            (
+                Object.keys(TOOL_OP_PREFIXES) as Array<
+                    Exclude<ToolOperationGroup, 'other'>
+                >
+            ).find((key) =>
+                TOOL_OP_PREFIXES[key].some((prefix) => lower.startsWith(prefix))
+            ) ?? 'other';
+        groups[group].push(tool);
+    }
+    return (['read', 'write', 'other'] as ToolOperationGroup[])
+        .filter((key) => groups[key].length > 0)
+        .map((key) => ({
+            key,
+            label: TOOL_GROUP_LABELS[key],
+            tools: groups[key],
+        }));
 }
 
 interface SettingsDialogProps {
@@ -483,12 +545,517 @@ function AssetLibraryTab() {
     );
 }
 
-function ProvidersTab() {
-    const { settings, updateProviders, isLocked } = useSettings();
+function AgentProfileEditor({
+    profile,
+    configs,
+    availableTools,
+    isLocked,
+    onUpdate,
+}: {
+    profile: AgentProfile;
+    configs: Array<{
+        id: string;
+        label: string;
+        enabled: boolean;
+        models: Array<{
+            id: string;
+            label: string;
+            alias?: string;
+            enabled: boolean;
+        }>;
+    }>;
+    availableTools: AvailableTool[];
+    isLocked: boolean;
+    onUpdate: (patch: Partial<AgentProfile>) => void;
+}) {
+    const enabledConfigs = configs.filter((c) => c.enabled);
+    const hasDefaultModelInList = enabledConfigs.some((c) =>
+        c.models.some((m) => m.enabled && m.id === profile.defaultModelId)
+    );
+    const enabledToolCount = availableTools.filter(
+        (t) => !profile.disabledTools.includes(t.name)
+    ).length;
+    const toolGroups = groupToolsByOperation(availableTools);
+
+    const toggleTool = (toolName: string) => {
+        const disabledTools = profile.disabledTools.includes(toolName)
+            ? profile.disabledTools.filter((n) => n !== toolName)
+            : [...profile.disabledTools, toolName];
+        onUpdate({ disabledTools });
+    };
+
+    const setGroupToolsEnabled = (
+        groupTools: AvailableTool[],
+        enabled: boolean
+    ) => {
+        const names = new Set(groupTools.map((t) => t.name));
+        const disabledTools = enabled
+            ? profile.disabledTools.filter((n) => !names.has(n))
+            : Array.from(new Set([...profile.disabledTools, ...names]));
+        onUpdate({ disabledTools });
+    };
+
+    return (
+        <div className={styles.profileEditor}>
+            <div className={styles.profileField}>
+                <label
+                    className={styles.profileFieldLabel}
+                    htmlFor={`profile-name-${profile.id}`}
+                >
+                    Name
+                </label>
+                <input
+                    id={`profile-name-${profile.id}`}
+                    type="text"
+                    className={styles.textInputFull}
+                    value={profile.name}
+                    readOnly={profile.builtin || isLocked}
+                    placeholder="Profile name"
+                    onChange={(e) => onUpdate({ name: e.target.value })}
+                />
+            </div>
+
+            <div className={styles.profileField}>
+                <label
+                    className={styles.profileFieldLabel}
+                    htmlFor={`profile-prompt-${profile.id}`}
+                >
+                    System Prompt
+                </label>
+                <textarea
+                    id={`profile-prompt-${profile.id}`}
+                    className={styles.profilePromptInput}
+                    value={profile.systemPrompt}
+                    disabled={isLocked}
+                    placeholder="Additional instructions appended to the base system prompt..."
+                    rows={4}
+                    onChange={(e) => onUpdate({ systemPrompt: e.target.value })}
+                />
+            </div>
+
+            <div className={styles.profileField}>
+                <label
+                    className={styles.profileFieldLabel}
+                    htmlFor={`profile-default-model-${profile.id}`}
+                >
+                    Default Model
+                </label>
+                <div className={styles.selectWrapper}>
+                    <select
+                        id={`profile-default-model-${profile.id}`}
+                        className={styles.select}
+                        value={profile.defaultModelId ?? ''}
+                        disabled={isLocked}
+                        onChange={(e) =>
+                            onUpdate({
+                                defaultModelId: e.target.value || null,
+                            })
+                        }
+                    >
+                        <option value="">None</option>
+                        {profile.defaultModelId && !hasDefaultModelInList && (
+                            <option value={profile.defaultModelId}>
+                                {profile.defaultModelId} (unavailable)
+                            </option>
+                        )}
+                        {enabledConfigs.map((config) => {
+                            const models = config.models.filter(
+                                (m) => m.enabled
+                            );
+                            if (!models.length) return null;
+                            return (
+                                <optgroup
+                                    key={config.id}
+                                    label={config.label || config.id}
+                                >
+                                    {models.map((model) => (
+                                        <option key={model.id} value={model.id}>
+                                            {model.alias ||
+                                                model.label ||
+                                                model.id}
+                                        </option>
+                                    ))}
+                                </optgroup>
+                            );
+                        })}
+                    </select>
+                    <IconChevronDown size={14} className={styles.selectIcon} />
+                </div>
+            </div>
+
+            <div className={styles.settingRow}>
+                <div className={styles.profileRowText}>
+                    <span>Disable tool calls</span>
+                    <span className={styles.profileRowDesc}>
+                        Prevent this profile from using any MCP tools.
+                    </span>
+                </div>
+                <Toggle
+                    checked={profile.disableToolCalls}
+                    disabled={isLocked}
+                    onChange={(disableToolCalls) =>
+                        onUpdate({ disableToolCalls })
+                    }
+                />
+            </div>
+
+            <div className={styles.profileToolsSection}>
+                <div className={styles.profileToolsHeader}>
+                    <span className={styles.profileFieldLabel}>
+                        Tool Calls ({enabledToolCount}/{availableTools.length}{' '}
+                        enabled)
+                    </span>
+                    {availableTools.length > 0 && !profile.disableToolCalls && (
+                        <div className={styles.profileToolsActions}>
+                            <button
+                                type="button"
+                                className={styles.btnSecondary}
+                                disabled={isLocked}
+                                onClick={() => onUpdate({ disabledTools: [] })}
+                            >
+                                Enable all
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.btnSecondary}
+                                disabled={isLocked}
+                                onClick={() =>
+                                    onUpdate({
+                                        disabledTools: availableTools.map(
+                                            (t) => t.name
+                                        ),
+                                    })
+                                }
+                            >
+                                Disable all
+                            </button>
+                        </div>
+                    )}
+                </div>
+                {availableTools.length === 0 ? (
+                    <div className={styles.profileRowDesc}>
+                        No MCP tools available.
+                    </div>
+                ) : (
+                    <div className={styles.profileToolGroups}>
+                        {toolGroups.map((group) => {
+                            const enabledInGroup = group.tools.filter(
+                                (t) => !profile.disabledTools.includes(t.name)
+                            ).length;
+                            return (
+                                <div
+                                    key={group.key}
+                                    className={styles.profileToolGroup}
+                                >
+                                    <div
+                                        className={
+                                            styles.profileToolGroupHeader
+                                        }
+                                    >
+                                        <span
+                                            className={styles.profileFieldLabel}
+                                        >
+                                            {group.label} ({enabledInGroup}/
+                                            {group.tools.length})
+                                        </span>
+                                        <div
+                                            className={
+                                                styles.profileToolsActions
+                                            }
+                                        >
+                                            <button
+                                                type="button"
+                                                className={styles.btnSecondary}
+                                                disabled={
+                                                    isLocked ||
+                                                    profile.disableToolCalls
+                                                }
+                                                onClick={() =>
+                                                    setGroupToolsEnabled(
+                                                        group.tools,
+                                                        true
+                                                    )
+                                                }
+                                            >
+                                                Enable
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={styles.btnSecondary}
+                                                disabled={
+                                                    isLocked ||
+                                                    profile.disableToolCalls
+                                                }
+                                                onClick={() =>
+                                                    setGroupToolsEnabled(
+                                                        group.tools,
+                                                        false
+                                                    )
+                                                }
+                                            >
+                                                Disable
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div
+                                        className={`${styles.profileToolList}${profile.disableToolCalls ? ` ${styles.profileToolListDisabled}` : ''}`}
+                                    >
+                                        {group.tools.map((tool) => (
+                                            <div
+                                                key={tool.name}
+                                                className={styles.settingRow}
+                                                title={
+                                                    tool.description ||
+                                                    tool.name
+                                                }
+                                            >
+                                                <span
+                                                    className={
+                                                        styles.profileToolName
+                                                    }
+                                                >
+                                                    {tool.name}
+                                                </span>
+                                                <Toggle
+                                                    checked={
+                                                        !profile.disabledTools.includes(
+                                                            tool.name
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        isLocked ||
+                                                        profile.disableToolCalls
+                                                    }
+                                                    onChange={() =>
+                                                        toggleTool(tool.name)
+                                                    }
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+function ProvidersTab({ focusedProfileId }: { focusedProfileId?: string }) {
+    const {
+        settings,
+        updateProviders,
+        updateAgentProfile,
+        forkAgentProfile,
+        deleteAgentProfile,
+        isLocked,
+    } = useSettings();
+    const availableTools = useAvailableTools();
     const [showNewProvider, setShowNewProvider] = useState(false);
+    const [expandedProfileId, setExpandedProfileId] = useState<string | null>(
+        focusedProfileId ?? null
+    );
+
+    useEffect(() => {
+        if (!focusedProfileId) return;
+        setExpandedProfileId(focusedProfileId);
+        const timer = setTimeout(() => {
+            document
+                .getElementById(`settings-profile-${focusedProfileId}`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 150);
+        return () => clearTimeout(timer);
+    }, [focusedProfileId]);
+
+    const profiles = settings?.providers?.agentProfiles ?? [];
+    const builtinProfiles = profiles.filter((p) => p.builtin);
+    const customProfiles = profiles.filter((p) => !p.builtin);
+
+    const handleFork = async (profileId: string) => {
+        const forked = await forkAgentProfile(profileId);
+        if (forked) setExpandedProfileId(forked.id);
+    };
+
+    const handleDelete = async (profile: AgentProfile) => {
+        if (
+            profile.builtin ||
+            !window.confirm(`Delete agent profile "${profile.name}"?`)
+        ) {
+            return;
+        }
+        const ok = await deleteAgentProfile(profile.id);
+        if (ok && expandedProfileId === profile.id) {
+            setExpandedProfileId(null);
+        }
+    };
+
+    const renderProfileCard = (profile: AgentProfile) => {
+        const expanded = expandedProfileId === profile.id;
+        return (
+            <div
+                key={profile.id}
+                id={`settings-profile-${profile.id}`}
+                className={styles.profileCard}
+            >
+                <div className={styles.profileCardHeader}>
+                    <button
+                        type="button"
+                        className={styles.profileCardToggle}
+                        onClick={() =>
+                            setExpandedProfileId(expanded ? null : profile.id)
+                        }
+                    >
+                        <IconChevronDown
+                            size={15}
+                            className={`${styles.profileChevron}${expanded ? ` ${styles.profileChevronOpen}` : ''}`}
+                        />
+                        <span className={styles.profileName}>
+                            {profile.name}
+                        </span>
+                        <span className={styles.profileBadge}>
+                            {profile.builtin ? 'Built-in' : 'Custom'}
+                        </span>
+                        <span className={styles.profileToolCount}>
+                            {profile.disableToolCalls
+                                ? 'Tools disabled'
+                                : `${availableTools.filter((t) => !profile.disabledTools.includes(t.name)).length}/${availableTools.length} tools`}
+                        </span>
+                    </button>
+                    <div className={styles.profileCardActions}>
+                        <button
+                            type="button"
+                            className={styles.btnIcon}
+                            title={`Fork ${profile.name}`}
+                            disabled={isLocked}
+                            onClick={() => void handleFork(profile.id)}
+                        >
+                            <IconCopy size={14} />
+                        </button>
+                        {!profile.builtin && (
+                            <button
+                                type="button"
+                                className={styles.btnIcon}
+                                title={`Delete ${profile.name}`}
+                                disabled={isLocked}
+                                onClick={() => void handleDelete(profile)}
+                            >
+                                <IconTrash size={14} />
+                            </button>
+                        )}
+                    </div>
+                </div>
+                {expanded && (
+                    <AgentProfileEditor
+                        profile={profile}
+                        configs={settings?.providers?.configs ?? []}
+                        availableTools={availableTools}
+                        isLocked={isLocked}
+                        onUpdate={(patch) =>
+                            void updateAgentProfile(profile.id, patch)
+                        }
+                    />
+                )}
+            </div>
+        );
+    };
 
     return (
         <div className={styles.tabContent} id="settings-section-providers-list">
+            <SettingsCard>
+                <>
+                    <div className={styles.settingsSectionLabel}>
+                        Model Selection Rules
+                    </div>
+                    <div className={styles.settingRow}>
+                        <div className={styles.profileRowText}>
+                            <span>Reselect last used model</span>
+                            <span className={styles.profileRowDesc}>
+                                Restore the model last used with a profile when
+                                switching profiles.
+                            </span>
+                        </div>
+                        <Toggle
+                            checked={
+                                settings?.providers?.reselectLastUsedModel ??
+                                true
+                            }
+                            disabled={isLocked}
+                            onChange={(v) =>
+                                void updateProviders('reselectLastUsedModel', v)
+                            }
+                        />
+                    </div>
+                    <div className={styles.settingRow}>
+                        <div className={styles.profileRowText}>
+                            <span>
+                                Profile default model overrides selection
+                            </span>
+                            <span className={styles.profileRowDesc}>
+                                Use a profile's default model over the selected
+                                or last used model. Takes priority when both
+                                rules are enabled.
+                            </span>
+                        </div>
+                        <Toggle
+                            checked={
+                                settings?.providers
+                                    ?.profileDefaultModelOverrides ?? false
+                            }
+                            disabled={isLocked}
+                            onChange={(v) =>
+                                void updateProviders(
+                                    'profileDefaultModelOverrides',
+                                    v
+                                )
+                            }
+                        />
+                    </div>
+                </>
+            </SettingsCard>
+
+            <SettingsCard>
+                <>
+                    <div
+                        id="settings-section-agent-profiles"
+                        className={styles.settingsSectionLabel}
+                    >
+                        Agent Profiles
+                    </div>
+                    <div className={styles.profileGroupLabel}>
+                        Built-in Profiles
+                    </div>
+                    <div className={styles.profileList}>
+                        {builtinProfiles.map(renderProfileCard)}
+                    </div>
+                    <div className={styles.profileGroupLabel}>
+                        Custom Profiles
+                    </div>
+                    <div className={styles.profileList}>
+                        {customProfiles.length > 0 ? (
+                            customProfiles.map(renderProfileCard)
+                        ) : (
+                            <div className={styles.profileEmpty}>
+                                No custom profiles yet. Fork any profile to
+                                create one.
+                            </div>
+                        )}
+                    </div>
+                    <div className={styles.profileListFooter}>
+                        <button
+                            type="button"
+                            className={styles.btnAccent}
+                            disabled={isLocked || !profiles.length}
+                            onClick={() =>
+                                void handleFork(builtinProfiles[0]?.id ?? '')
+                            }
+                        >
+                            <IconPlus size={14} /> New Custom Profile
+                        </button>
+                    </div>
+                </>
+            </SettingsCard>
             <SettingsCard>
                 <div className={styles.settingRow}>
                     <label
@@ -1440,7 +2007,11 @@ export default function SettingsDialog({
                         {activeTab === 'appearance' && <AppearanceTab />}
                         {activeTab === 'projects' && <ProjectsTab />}
                         {activeTab === 'asset library' && <AssetLibraryTab />}
-                        {activeTab === 'providers' && <ProvidersTab />}
+                        {activeTab === 'providers' && (
+                            <ProvidersTab
+                                focusedProfileId={defaultRoute?.profileId}
+                            />
+                        )}
                         {activeTab === 'embeddings' && <EmbeddingsTab />}
                         {activeTab === 'quota & usage' && <QuotaTab />}
                         {activeTab === 'storage' && <StorageTab />}
