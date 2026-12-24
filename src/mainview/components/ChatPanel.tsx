@@ -1152,8 +1152,8 @@ export default function ChatPanel({
                 Date.now() - streamStartRef.current
             );
             if (error instanceof AIAbortError) {
-                streamingUpdate(assistantId, `*${error.message}*`);
-                chatErrorMessages = `*${error.message}*`;
+                streamingUpdate(assistantId, error.message);
+                chatErrorMessages = error.message;
             } else {
                 streamingUpdate(
                     assistantId,
