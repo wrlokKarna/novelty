@@ -10,6 +10,7 @@ import type { ChatSession } from '../../shared/types/ai';
 interface SessionListViewProps {
     sessions: ChatSession[];
     type: 'history' | 'archive';
+    activeSessionId?: string | null;
     onSelect: (id: string) => void;
     onAction: (id: string) => void;
     onDelete: (id: string) => void;
@@ -33,6 +34,7 @@ function formatTime(isoString: string | Date): string {
 export default function SessionListView({
     sessions,
     type,
+    activeSessionId,
     onSelect,
     onAction,
     onDelete,
@@ -88,7 +90,7 @@ export default function SessionListView({
             {sessions.map((session) => (
                 <div
                     key={session.id}
-                    className="session-list-item"
+                    className={`session-list-item${activeSessionId === session.id ? ' active' : ''}`}
                     onClick={() => onSelect(session.id)}
                 >
                     <div className="session-list-item-content">
@@ -112,7 +114,7 @@ export default function SessionListView({
                             </span>
                         )}
                         <span className="session-list-item-timestamp">
-                            {formatTime(session.createdAt)}
+                            {formatTime(session.updatedAt)}
                         </span>
                     </div>
 

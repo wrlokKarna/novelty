@@ -54,7 +54,12 @@ export async function createSession(
     session: NewChatSession
 ): Promise<ChatSession> {
     await db.insert(chatSessions).values(session);
-    return session as ChatSession;
+    const newSession = await db
+        .select()
+        .from(chatSessions)
+        .where(eq(chatSessions.id, session.id));
+
+    return newSession[0] as ChatSession;
 }
 
 export async function updateSession(
@@ -114,6 +119,10 @@ export async function createMessage(
     };
 
     await db.insert(chatMessages).values(dbValues as any);
+    await db
+        .update(chatSessions)
+        .set({ updatedAt: now })
+        .where(eq(chatSessions.id, message.sessionId));
 
     return {
         ...message,

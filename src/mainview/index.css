@@ -2231,6 +2231,25 @@ select {
     border-color: var(--border-accent, #d4a853);
 }
 
+.session-list-item.active {
+    background: rgba(212, 168, 83, 0.12);
+    border-color: var(--border-accent, #d4a853);
+}
+
+.session-list-item.active .session-list-item-title {
+    color: var(--border-accent, #d4a853);
+    color: rgb(212, 168, 83);
+}
+.session-list-item.active .session-list-item-timestamp {
+    color: var(--text-primary, #e4e4e7);
+}
+
+.session-list-item.active .session-list-rename-btn,
+.session-list-item.active .session-list-delete-btn,
+.session-list-item.active .session-list-archive-btn {
+    opacity: 1;
+}
+
 .session-list-item-content {
     display: flex;
     flex-direction: column;

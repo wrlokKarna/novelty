@@ -44,21 +44,26 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
     );
 
     const archivedSessions = useMemo(
-        () => sessions.filter((s) => s.isArchived),
+        () =>
+            [...sessions]
+                .filter((s) => s.isArchived)
+                .sort(
+                    (a, b) =>
+                        new Date(b.updatedAt).getTime() -
+                        new Date(a.updatedAt).getTime()
+                ),
         [sessions]
     );
-
 
     const sortDescActiveSessions = useMemo(
         () =>
             [...activeSessions].sort(
                 (a, b) =>
-                    new Date(b.createdAt).getTime() -
-                    new Date(a.createdAt).getTime()
+                    new Date(b.updatedAt).getTime() -
+                    new Date(a.updatedAt).getTime()
             ),
-        [sessions]
+        [activeSessions, sessions]
     );
-
 
     const createSession = useCallback(
         async (title?: string): Promise<ChatSession> => {
@@ -71,6 +76,7 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
             };
             const created = await sessionsDb.create(newSession);
             setSessions((prev) => [...prev, created]);
+
             return created;
         },
         [projectId]

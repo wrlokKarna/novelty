@@ -906,6 +906,20 @@ export default function ChatPanel({
                 mode,
             });
 
+            const touchedSession = await sessionsDb.update(
+                sessionId,
+                {} as Partial<NewChatSession>
+            );
+            if (touchedSession) {
+                setSessions((prev) =>
+                    prev.map((s) =>
+                        s.id === sessionId
+                            ? { ...s, updatedAt: touchedSession.updatedAt }
+                            : s
+                    )
+                );
+            }
+
             const provider = enabledModel.provider;
 
             const endpoint = provider
@@ -1285,9 +1299,15 @@ export default function ChatPanel({
                 if (!confirm('Are you sure you want to delete this session?'))
                     return;
             }
+            const wasActive = id === activeSessionId;
             await deleteSession(id);
+            if (wasActive) {
+                setActiveSessionId(null);
+                setMessages([]);
+                setActiveView('chat');
+            }
         },
-        [sessions, settings, deleteSession]
+        [sessions, settings, deleteSession, activeSessionId]
     );
 
     const handleRename = useCallback(
@@ -2498,6 +2518,7 @@ export default function ChatPanel({
                     <SessionListView
                         sessions={sortDescActiveSessions}
                         type="history"
+                        activeSessionId={activeSessionId}
                         onSelect={handleSelectSession}
                         onAction={archiveSession}
                         onDelete={handleDeleteSession}
@@ -2509,6 +2530,7 @@ export default function ChatPanel({
                     <SessionListView
                         sessions={archivedSessions}
                         type="archive"
+                        activeSessionId={activeSessionId}
                         onSelect={handleSelectSession}
                         onAction={unarchiveSession}
                         onDelete={handleDeleteSession}
