@@ -531,7 +531,7 @@ export default function ChatPanel({
 
     const [toolEnabled, setToolEnabled] = useState(false);
 
-    const [chatErrorMessages, setChatErrorMessages] = useState('');
+    let chatErrorMessages: string = '';
 
     const handleSubmit = async (prompt?: string) => {
         const text = (prompt ?? input).trim();
@@ -1153,20 +1153,21 @@ export default function ChatPanel({
             );
             if (error instanceof AIAbortError) {
                 streamingUpdate(assistantId, `*${error.message}*`);
-                setChatErrorMessages(`*${error.message}*`);
+                chatErrorMessages = `*${error.message}*`;
             } else {
                 streamingUpdate(
                     assistantId,
                     // need to be handle outside of handleSubmit
                     'You halted this response'
                 );
-                setChatErrorMessages('You halted this response');
+                chatErrorMessages = 'You halted this response';
             }
         } finally {
             abortControllerRef.current = null;
             isStreamingRef.current = false;
             setIsLoading(false);
         }
+        console.log('e', chatErrorMessages);
         if (chatErrorMessages) {
             messagesDb.create({
                 id: assistantId,
@@ -1182,7 +1183,7 @@ export default function ChatPanel({
                         : undefined,
                 //durationMs,
             });
-            setChatErrorMessages('');
+            chatErrorMessages = '';
         }
     };
 
@@ -1248,7 +1249,6 @@ export default function ChatPanel({
             console.error('Failed to load session messages:', e);
         }
     };
-    console.log('e', chatErrorMessages);
 
     const handleSelectSession = (id: string) => {
         setActiveSessionId(id);
