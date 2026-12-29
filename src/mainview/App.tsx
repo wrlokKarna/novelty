@@ -147,10 +147,12 @@ function EditableChapterPaneTitle({
     chapterId,
     title,
     onCommit,
+    variant = 'body',
 }: {
     chapterId: string;
     title: string;
     onCommit: (id: string, title: string) => void;
+    variant?: 'header' | 'body';
 }) {
     const [draft, setDraft] = useState(title);
 
@@ -158,16 +160,26 @@ function EditableChapterPaneTitle({
         setDraft(title);
     }, [title]);
 
+    const isBody = variant === 'body';
+
     return (
         <input
-            className={styles.inlineChapterTitleInput}
-            style={{
-                width: `${Math.min(18, Math.max(5, draft.length + 1))}ch`,
-            }}
+            className={
+                isBody
+                    ? styles.chapterBodyTitleInput
+                    : styles.inlineChapterTitleInput
+            }
+            style={
+                isBody
+                    ? undefined
+                    : {
+                          width: `${Math.min(18, Math.max(5, draft.length + 1))}ch`,
+                      }
+            }
             value={draft}
-            size={Math.max(draft.length, 6)}
+            size={isBody ? undefined : Math.max(draft.length, 6)}
             aria-label="Chapter title"
-            placeholder="Title"
+            placeholder="Chapter Title"
             onChange={(e) => setDraft(e.target.value)}
             onBlur={() => {
                 const trimmed = draft.trim();
@@ -737,6 +749,59 @@ function App() {
             }
         },
         []
+    );
+
+    const handleNotepadAreaMouseDown = useCallback(
+        (e: React.MouseEvent<HTMLDivElement>) => {
+            if (isReadingMode || e.button !== 0) return;
+
+            const target = e.target as HTMLElement | null;
+            if (!target) return;
+
+            // Keep chapter title input, buttons, links, and interactive controls untouched
+            if (
+                target.closest(
+                    `input, textarea, select, button, a, [role="button"], .${styles.chapterBodyTitleContainer}`
+                )
+            ) {
+                return;
+            }
+
+            const editableEl = e.currentTarget.querySelector<HTMLElement>(
+                '[contenteditable="true"]'
+            );
+            if (!editableEl) return;
+
+            const clickedInsideEditable = editableEl.contains(target);
+            const lastChild = editableEl.lastElementChild as HTMLElement | null;
+            const clickedBelowContent =
+                target === editableEl &&
+                (!lastChild ||
+                    e.clientY > lastChild.getBoundingClientRect().bottom);
+
+            // Let native caret/selection work when clicking directly on text lines
+            if (clickedInsideEditable && !clickedBelowContent) {
+                return;
+            }
+
+            e.preventDefault();
+            editableEl.focus({ preventScroll: true });
+
+            const selection = window.getSelection();
+            if (selection) {
+                const targetNode =
+                    lastChild &&
+                    !['HR', 'IMG', 'BR'].includes(lastChild.tagName)
+                        ? lastChild
+                        : editableEl;
+                const range = document.createRange();
+                range.selectNodeContents(targetNode);
+                range.collapse(false);
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+        },
+        [isReadingMode]
     );
 
     useEffect(() => {
@@ -4364,7 +4429,10 @@ function App() {
                       : null;
 
             return (
-                <div onClickCapture={handleEditorToolbarClickCapture}>
+                <div
+                    className={styles.notepadEditorWrapper}
+                    onClickCapture={handleEditorToolbarClickCapture}
+                >
                     <RichTextEditor
                         ref={editorRef}
                         tabId={chapterId}
@@ -4549,12 +4617,7 @@ function App() {
         return (
             <div className={styles.unifiedSplitHeaderRow}>
                 <div className={styles.inlineChapterTitleWrapper}>
-                    <span className={styles.chapterPrefixLabel}>Chapter :</span>
-                    <EditableChapterPaneTitle
-                        chapterId={currentChapterId}
-                        title={chapter?.title ?? currentTab.name}
-                        onCommit={renameChapter}
-                    />
+                    <span className={styles.chapterPrefixLabel}>Chapter</span>
                 </div>
 
                 {/* Centered Formatting Controls Portaled Directly from FormattingToolbar */}
@@ -4697,10 +4760,29 @@ function App() {
                         chapterId={tab.id}
                         title={chapter?.title ?? tab.name}
                         onCommit={renameChapter}
+                        variant="header"
                     />
                 );
             }
             return <span className={styles.paneTitleBadge}>{tab.name}</span>;
+        };
+
+        const renderChapterBodyHeader = (tab: FileTab) => {
+            if (tab.type !== 'chapter') return null;
+            const chapter = chapters.find((c) => c.id === tab.id);
+            if (!chapter || chapter.status === 'outline' || skeletonMode) {
+                return null;
+            }
+            return (
+                <div className={styles.chapterBodyTitleContainer}>
+                    <EditableChapterPaneTitle
+                        chapterId={tab.id}
+                        title={chapter.title ?? tab.name}
+                        onCommit={renameChapter}
+                        variant="body"
+                    />
+                </div>
+            );
         };
 
         if (isScratchOpen) {
@@ -4784,27 +4866,29 @@ function App() {
             );
 
             const scratchEditorInstance = (
-                <RichTextEditor
-                    ref={editorRef}
-                    tabId="scratch"
-                    initialContent={scratchContent}
-                    onChange={(content) => {
-                        setScratchContent(content);
-                        computeMetrics(content);
-                        setSaveState('saving');
-                        debouncedScratchSave(content);
-                    }}
-                    onCursorPosition={(line, col) => {
-                        setCursorLine(line);
-                        setCursorCol(col);
-                    }}
-                    showToolbar={showTextFormatting}
-                    showBubbleMenu={showTextFormatting}
-                    editable={!isReadingMode}
-                    onToggleEditable={() => setIsReadingMode((v) => !v)}
-                    showPreview={false}
-                    toolbarPortalTarget={scratchToolbarTarget}
-                />
+                <div className={styles.notepadEditorWrapper}>
+                    <RichTextEditor
+                        ref={editorRef}
+                        tabId="scratch"
+                        initialContent={scratchContent}
+                        onChange={(content) => {
+                            setScratchContent(content);
+                            computeMetrics(content);
+                            setSaveState('saving');
+                            debouncedScratchSave(content);
+                        }}
+                        onCursorPosition={(line, col) => {
+                            setCursorLine(line);
+                            setCursorCol(col);
+                        }}
+                        showToolbar={showTextFormatting}
+                        showBubbleMenu={showTextFormatting}
+                        editable={!isReadingMode}
+                        onToggleEditable={() => setIsReadingMode((v) => !v)}
+                        showPreview={false}
+                        toolbarPortalTarget={scratchToolbarTarget}
+                    />
+                </div>
             );
 
             if (isScratchPreviewOpen) {
@@ -4828,7 +4912,8 @@ function App() {
                         <div
                             ref={editorSplitPaneRef}
                             onScrollCapture={handleEditorScrollCapture}
-                            className={styles.splitEditorScrollBody}
+                            onMouseDown={handleNotepadAreaMouseDown}
+                            className={`${styles.splitEditorScrollBody} ${styles.notepadScrollBody}`}
                         >
                             {wrapWidth(scratchEditorInstance)}
                         </div>
@@ -4931,7 +5016,8 @@ function App() {
                             {scratchHeaderBar}
                             <div
                                 ref={editorSplitPaneRef}
-                                className={styles.splitEditorScrollBody}
+                                onMouseDown={handleNotepadAreaMouseDown}
+                                className={`${styles.splitEditorScrollBody} ${styles.notepadScrollBody}`}
                             >
                                 {wrapWidth(scratchEditorInstance)}
                             </div>
@@ -5017,9 +5103,15 @@ function App() {
                     <div
                         ref={editorSplitPaneRef}
                         onScrollCapture={handleEditorScrollCapture}
-                        className={styles.splitEditorScrollBody}
+                        onMouseDown={handleNotepadAreaMouseDown}
+                        className={`${styles.splitEditorScrollBody} ${styles.notepadScrollBody}`}
                     >
-                        {wrapWidth(renderSingleTabWorkspace(previewChapterTab))}
+                        {wrapWidth(
+                            <>
+                                {renderChapterBodyHeader(previewChapterTab)}
+                                {renderSingleTabWorkspace(previewChapterTab)}
+                            </>
+                        )}
                     </div>
                 </div>
             );
@@ -5210,7 +5302,12 @@ function App() {
                             )}
 
                             <div
-                                className={styles.splitEditorScrollBody}
+                                className={`${styles.splitEditorScrollBody} ${leftIsChapter ? styles.notepadScrollBody : ''}`}
+                                onMouseDown={
+                                    leftIsChapter
+                                        ? handleNotepadAreaMouseDown
+                                        : undefined
+                                }
                                 style={
                                     leftUsesWrapper
                                         ? {
@@ -5223,10 +5320,22 @@ function App() {
                                         : undefined
                                 }
                             >
-                                {renderSingleTabWorkspace(
-                                    linkedPair.source,
-                                    leftIsChapter ? leftTileToolbarTarget : null
-                                )}
+                                {leftIsChapter
+                                    ? wrapWidth(
+                                          <>
+                                              {renderChapterBodyHeader(
+                                                  linkedPair.source
+                                              )}
+                                              {renderSingleTabWorkspace(
+                                                  linkedPair.source,
+                                                  leftTileToolbarTarget
+                                              )}
+                                          </>
+                                      )
+                                    : renderSingleTabWorkspace(
+                                          linkedPair.source,
+                                          null
+                                      )}
                             </div>
                         </div>
 
@@ -5316,7 +5425,12 @@ function App() {
                             )}
 
                             <div
-                                className={styles.splitEditorScrollBody}
+                                className={`${styles.splitEditorScrollBody} ${rightIsChapter ? styles.notepadScrollBody : ''}`}
+                                onMouseDown={
+                                    rightIsChapter
+                                        ? handleNotepadAreaMouseDown
+                                        : undefined
+                                }
                                 style={
                                     rightUsesWrapper
                                         ? {
@@ -5329,12 +5443,22 @@ function App() {
                                         : undefined
                                 }
                             >
-                                {renderSingleTabWorkspace(
-                                    linkedPair.target,
-                                    rightIsChapter
-                                        ? rightTileToolbarTarget
-                                        : null
-                                )}
+                                {rightIsChapter
+                                    ? wrapWidth(
+                                          <>
+                                              {renderChapterBodyHeader(
+                                                  linkedPair.target
+                                              )}
+                                              {renderSingleTabWorkspace(
+                                                  linkedPair.target,
+                                                  rightTileToolbarTarget
+                                              )}
+                                          </>
+                                      )
+                                    : renderSingleTabWorkspace(
+                                          linkedPair.target,
+                                          null
+                                      )}
                             </div>
                         </div>
                     </div>
@@ -5355,9 +5479,15 @@ function App() {
 
                             <div
                                 ref={editorSplitPaneRef}
-                                className={styles.splitEditorScrollBody}
+                                onMouseDown={handleNotepadAreaMouseDown}
+                                className={`${styles.splitEditorScrollBody} ${styles.notepadScrollBody}`}
                             >
-                                {wrapWidth(renderSingleTabWorkspace(activeTab))}
+                                {wrapWidth(
+                                    <>
+                                        {renderChapterBodyHeader(activeTab)}
+                                        {renderSingleTabWorkspace(activeTab)}
+                                    </>
+                                )}
                             </div>
                         </div>
                     </div>
