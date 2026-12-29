@@ -1170,10 +1170,13 @@ export default function ChatPanel({
                     totalTokens: result.usage.total_tokens,
                     model: enabledModel.activeModelId || null,
                 });
+                if (usage.success && usage.data) {
+                    setTokenUsage([usage.data]);
+                }
                 console.log('u', usage);
                 setOutputTokens(result.usage.completion_tokens);
                 setSessionTokens(result.usage.total_tokens);
-                setTokenUsage([usage]);
+
                 console.log('q', tokenUsage);
                 console.log('token', outputTokens);
             }

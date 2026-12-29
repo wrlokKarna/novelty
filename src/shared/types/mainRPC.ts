@@ -320,7 +320,7 @@ export type SelectorSchema = {
                     totalTokens: number;
                     model: string | null;
                 };
-                response: AITokens | null;
+                response: { success: boolean, data?: AITokens, msg: string }
             };
             'usage:get-stats': {
                 params: { period: 'today' | 'month'; projectId: string | null };

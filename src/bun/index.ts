@@ -926,9 +926,9 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
             'db:delete-story-beat-event': async (id: string) => {
                 await storyBeatEventsDB.deleteEvent(db, id);
             },
-            'usage:log': async (token: Promise<AITokens>) => {
+            'usage:log': async (token: AITokens) => {
                 return await usageDB.logUsage(db,
-                    await token
+                    token
                 );
             },
             'usage:get-stats': async ({
