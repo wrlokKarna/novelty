@@ -1,14 +1,16 @@
 import { sql } from 'drizzle-orm';
 import type { SQLiteDB } from '@/shared/types/db';
 import { tokenUsage } from '../../../shared/schema';
+import { type AITokens } from '@/shared/types/ai';
 
 export type NewTokenUsage = typeof tokenUsage.$inferInsert;
 
 export async function logUsage(
     db: SQLiteDB,
     record: NewTokenUsage
-): Promise<void> {
-    await db.insert(tokenUsage).values(record);
+): Promise<{ token: AITokens }> {
+    const result = await db.insert(tokenUsage).values(record);
+    return result;
 }
 
 export async function getUsageStats(

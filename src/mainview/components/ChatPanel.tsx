@@ -35,6 +35,7 @@ import type {
     StorySequence,
 } from '../../shared/types';
 import type {
+    AITokens,
     AssistantChatMessage,
     AssistantStep,
     ChatMessage,
@@ -635,6 +636,9 @@ export default function ChatPanel({
     };
 
     let chatErrorMessages: string = '';
+    const [outputTokens, setOutputTokens] = useState<number>();
+    const [sessionTokens, setSessionTokens] = useState<number>();
+    const [tokenUsage, setTokenUsage] = useState<AITokens[]>();
 
     const handleSubmit = async (prompt?: string) => {
         const text = (prompt ?? input).trim();
@@ -1137,6 +1141,7 @@ export default function ChatPanel({
 
             const durationMs = Date.now() - streamStartRef.current;
             streamingUpdateDuration(assistantId, durationMs);
+            console.log('stream', streamingUpdate);
 
             if (result.content) {
                 messagesDb.create({
@@ -1156,14 +1161,21 @@ export default function ChatPanel({
             }
 
             if (result.usage) {
-                rpc.request['usage:log']({
-                    sessionId,
+                const usage = await rpc.request['usage:log']({
+                    id: crypto.randomUUID(),
+                    sessionId: sessionId || null,
                     projectId: projectId || null,
                     promptTokens: result.usage.prompt_tokens,
                     completionTokens: result.usage.completion_tokens,
                     totalTokens: result.usage.total_tokens,
                     model: enabledModel.activeModelId || null,
                 });
+                console.log('u', usage);
+                setOutputTokens(result.usage.completion_tokens);
+                setSessionTokens(result.usage.total_tokens);
+                setTokenUsage([usage]);
+                console.log('q', tokenUsage);
+                console.log('token', outputTokens);
             }
 
             // Continuous auto-naming
@@ -2621,6 +2633,7 @@ export default function ChatPanel({
                                     onExpand={handleExpand}
                                     createEntryButton={createEntryBtn}
                                     createStructureButton={createStructureBtn}
+                                    outputTokens={outputTokens}
                                 />
                             );
                         })}

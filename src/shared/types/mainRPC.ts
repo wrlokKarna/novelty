@@ -16,6 +16,7 @@ import type { ProcessAiPromptParams } from '../../bun/temp/mainMCP';
 import type {
     Agent,
     AgentRun,
+    AITokens,
     ChatMessage,
     ChatSession,
     NewAgent,
@@ -60,7 +61,7 @@ import type {
     ResolvedTemplateInfo,
     TemplateLayout,
 } from './project/templates';
-import type {} from './project/timeline';
+import type { } from './project/timeline';
 import type {
     NewSeries,
     Series,
@@ -80,13 +81,13 @@ export type SelectorSchema = {
             'get-os': {
                 params: void;
                 response:
-                    | 'aix'
-                    | 'darwin'
-                    | 'freebsd'
-                    | 'linux'
-                    | 'openbsd'
-                    | 'sunos'
-                    | 'win32';
+                | 'aix'
+                | 'darwin'
+                | 'freebsd'
+                | 'linux'
+                | 'openbsd'
+                | 'sunos'
+                | 'win32';
             };
             'window:is-maximized': { params: void; response: boolean };
             'select-project': { params: string; response: void };
@@ -311,6 +312,7 @@ export type SelectorSchema = {
             };
             'usage:log': {
                 params: {
+                    id: string;
                     sessionId: string | null;
                     projectId: string | null;
                     promptTokens: number;
@@ -318,7 +320,7 @@ export type SelectorSchema = {
                     totalTokens: number;
                     model: string | null;
                 };
-                response: void;
+                response: AITokens | null;
             };
             'usage:get-stats': {
                 params: { period: 'today' | 'month'; projectId: string | null };

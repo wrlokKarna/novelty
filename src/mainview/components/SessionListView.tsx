@@ -5,6 +5,7 @@ import {
     IconPencil,
     IconTrash,
 } from '@tabler/icons-react';
+import { tokenUsage } from '@/shared/schema';
 import type { ChatSession } from '../../shared/types/ai';
 
 interface SessionListViewProps {
@@ -113,6 +114,7 @@ export default function SessionListView({
                                 {session.title || 'Untitled Session'}
                             </span>
                         )}
+
                         <span className="session-list-item-timestamp">
                             {formatTime(session.updatedAt)}
                         </span>

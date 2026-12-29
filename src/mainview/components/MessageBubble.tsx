@@ -32,6 +32,7 @@ interface MessageBubbleProps {
     onExpand: (id: string) => void;
     createEntryButton?: React.ReactNode;
     createStructureButton?: React.ReactNode;
+    outputTokens?: number;
 }
 
 function formatTimestamp(iso: string): string {
@@ -63,9 +64,11 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(
             onExpand,
             createEntryButton,
             createStructureButton,
+            outputTokens,
         },
         ref
     ) => {
+        console.log(outputTokens);
         const isAssistant = message.role === 'assistant';
         const assistantContent = isAssistant
             ? (message.content[message.currentVariantIndex] ?? '')
@@ -154,6 +157,7 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(
                         >
                             {message.mode}
                         </span>
+                        <span>{outputTokens}</span>
                         <span className="message-header-sep">•</span>
                         <span className="message-timestamp">
                             {formatTimestamp(message.timestamp)}

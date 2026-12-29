@@ -99,3 +99,14 @@ export interface AssistantChatMessage extends ChatMessageCommon {
 }
 
 export type ChatMessage = UserChatMessage | AssistantChatMessage;
+
+export interface AITokens {
+    id: string,
+    sessionId: string | null,
+    projectId: string | null;
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+    model: string | null;
+}
+
