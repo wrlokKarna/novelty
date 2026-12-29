@@ -35,7 +35,6 @@ import type {
     StorySequence,
 } from '../../shared/types';
 import type {
-    AITokens,
     AssistantChatMessage,
     AssistantStep,
     ChatMessage,
@@ -508,6 +507,7 @@ export default function ChatPanel({
         archiveSession,
         unarchiveSession,
         deleteSession,
+        updateSession,
     } = useSessions(projectId);
     const viewMode = settings?.general.chatViewMode ?? 'full';
 
@@ -636,9 +636,18 @@ export default function ChatPanel({
     };
 
     let chatErrorMessages: string = '';
-    const [outputTokens, setOutputTokens] = useState<number>();
-    const [sessionTokens, setSessionTokens] = useState<number>();
-    const [tokenUsage, setTokenUsage] = useState<AITokens[]>();
+
+    const updateMessageToken = useCallback(
+        async (id: string, completionTokens: number) => {
+            await messagesDb.update(id, {
+                completionTokens,
+            } as Partial<ChatMessage>);
+            setMessages((prev) =>
+                prev.map((s) => (s.id === id ? { ...s, completionTokens } : s))
+            );
+        },
+        []
+    );
 
     const handleSubmit = async (prompt?: string) => {
         const text = (prompt ?? input).trim();
@@ -994,11 +1003,13 @@ export default function ChatPanel({
         };
 
         const assistantId = crypto.randomUUID();
+
         const assistantMessage: AssistantChatMessage = {
             id: assistantId,
             sessionId,
             role: 'assistant',
             content: [''],
+            completionTokens: 0,
             reasoning: '',
             steps: [],
             currentVariantIndex: 0,
@@ -1141,7 +1152,6 @@ export default function ChatPanel({
 
             const durationMs = Date.now() - streamStartRef.current;
             streamingUpdateDuration(assistantId, durationMs);
-            console.log('stream', streamingUpdate);
 
             if (result.content) {
                 messagesDb.create({
@@ -1171,14 +1181,13 @@ export default function ChatPanel({
                     model: enabledModel.activeModelId || null,
                 });
                 if (usage.success && usage.data) {
-                    setTokenUsage([usage.data]);
+                    console.log(usage.data.totalTokens);
+                    updateSession(sessionId, usage.data.totalTokens);
+                    updateMessageToken(
+                        assistantId,
+                        usage.data.completionTokens
+                    );
                 }
-                console.log('u', usage);
-                setOutputTokens(result.usage.completion_tokens);
-                setSessionTokens(result.usage.total_tokens);
-
-                console.log('q', tokenUsage);
-                console.log('token', outputTokens);
             }
 
             // Continuous auto-naming
@@ -2636,7 +2645,6 @@ export default function ChatPanel({
                                     onExpand={handleExpand}
                                     createEntryButton={createEntryBtn}
                                     createStructureButton={createStructureBtn}
-                                    outputTokens={outputTokens}
                                 />
                             );
                         })}

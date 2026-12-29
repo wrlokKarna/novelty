@@ -16,6 +16,7 @@ interface UseSessionsReturn {
     archiveSession: (id: string) => Promise<void>;
     unarchiveSession: (id: string) => Promise<void>;
     deleteSession: (id: string) => Promise<void>;
+    updateSession: (id: string, totalTokens: number) => Promise<void>;
 }
 
 export function useSessions(projectId?: string | null): UseSessionsReturn {
@@ -73,6 +74,7 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
                 title: title || 'New Chat',
                 isArchived: false,
                 isManuallyNamed: false,
+                totalTokens: 0
             };
             const created = await sessionsDb.create(newSession);
             setSessions((prev) => [...prev, created]);
@@ -118,6 +120,13 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
         setActiveSessionId((prev) => (prev === id ? null : prev));
     }, []);
 
+    const updateSession = useCallback(async (id: string, totalTokens: number) => {
+        await sessionsDb.update(id, { totalTokens } as Partial<NewChatSession>);
+        setSessions((prev) => prev.map((s) => s.id === id ?
+            { ...s, totalTokens } : s))
+        console.log(sessions)
+    }, [])
+
     return {
         sessions,
         sortDescActiveSessions,
@@ -132,5 +141,6 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
         archiveSession,
         unarchiveSession,
         deleteSession,
+        updateSession,
     };
 }
