@@ -154,7 +154,11 @@ const MessageBubble = forwardRef<HTMLDivElement, MessageBubbleProps>(
                         >
                             {message.mode}
                         </span>
-                        <span>{message.completionTokens}</span>
+                        <span className="message-tokens">
+                            {message.completionTokens > 0
+                                ? message.completionTokens
+                                : ''}
+                        </span>
                         <span className="message-header-sep">•</span>
                         <span className="message-timestamp">
                             {formatTimestamp(message.timestamp)}

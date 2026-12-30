@@ -636,6 +636,7 @@ export default function ChatPanel({
     };
 
     let chatErrorMessages: string = '';
+    let prevCompletionTokens: number;
 
     const updateMessageToken = useCallback(
         async (id: string, completionTokens: number) => {
@@ -1182,6 +1183,7 @@ export default function ChatPanel({
                 });
                 if (usage.success && usage.data) {
                     console.log(usage.data.totalTokens);
+                    prevCompletionTokens = usage.data.completionTokens;
                     updateSession(sessionId, usage.data.totalTokens);
                     updateMessageToken(
                         assistantId,
@@ -1698,6 +1700,41 @@ export default function ChatPanel({
 
             const retryDurationMs = Date.now() - streamStartRef.current;
 
+            /*
+
+            const getTokens = await messagesDb.list(
+                activeSessionId ? activeSessionId : ''
+            );
+            getTokens.map(async (msg) => {
+                console.log('pre', prevCompletionTokens);
+                if (msg.id === messageId) {
+                    if (result.usage) {
+                        const usage = await rpc.request['usage:log']({
+                            id: messageId,
+                            sessionId: activeSessionId || null,
+                            projectId: projectId || null,
+                            promptTokens: result.usage.prompt_tokens,
+                            completionTokens: result.usage.completion_tokens,
+                            totalTokens: result.usage.total_tokens,
+                            model: enabledModel.activeModelId || null,
+                        });
+                        if (usage.success && usage.data) {
+                            if (activeSessionId) {
+                                updateSession(
+                                    activeSessionId,
+                                    usage.data.totalTokens
+                                );
+
+                                updateMessageToken(
+                                    activeSessionId,
+                                    usage.data.completionTokens +
+                                );
+                            }
+                        }
+                    }
+                }
+            });
+            */
             messagesDb.update({
                 id: messageId,
                 data: {
@@ -2259,6 +2296,18 @@ export default function ChatPanel({
                         <IconArchive size={14} />
                         Vault
                     </button>
+                    <>
+                        {activeView === 'chat'
+                            ? sortDescActiveSessions.map((s) => (
+                                  <span>
+                                      {s.id === activeSessionId &&
+                                      s.totalTokens > 0
+                                          ? s.totalTokens
+                                          : ''}
+                                  </span>
+                              ))
+                            : ''}
+                    </>
                 </div>
                 <div className="chat-panel-header-actions">
                     {activeView === 'chat' && project && (

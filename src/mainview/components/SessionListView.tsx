@@ -118,7 +118,8 @@ export default function SessionListView({
                             {formatTime(session.updatedAt)}
                         </span>
                         <span>
-                            {session.id === activeSessionId
+                            {session.id === activeSessionId &&
+                            session.totalTokens > 0
                                 ? session.totalTokens
                                 : ''}
                         </span>
