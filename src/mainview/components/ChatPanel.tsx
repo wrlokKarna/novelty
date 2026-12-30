@@ -43,7 +43,7 @@ import type {
     UserChatMessage,
 } from '../../shared/types/ai';
 import type { MentionTarget } from '../../shared/types/ai/chat';
-import type { Model } from '../../shared/types/ai/provider';
+import type { Model, Provider } from '../../shared/types/ai/provider';
 import type { Chapter } from '../../shared/types/project';
 import type {
     Character,
@@ -57,7 +57,6 @@ import {
     type AgentProfile,
 } from '../../shared/types/project/settings';
 import type { FieldDefinition } from '../../shared/types/project/templates';
-import { Toggle } from '../components/settings/SettingsWrappers';
 import type { SettingsDialogActiveTab } from '../constants/layout_tabs';
 import { getRPC } from '../contexts/RPCContext';
 import { useSettings } from '../contexts/SettingsContext';
@@ -77,8 +76,11 @@ import {
     AIAbortError,
     chatCompletion,
     checkModelToolSupport,
-    getCurrentlyLoadedModelInProvider,
+    getLoadedModelsInProvider,
+    getProviderApiUrl,
+    loadModelInProvider,
     toApiMessages,
+    unloadModelInProvider,
 } from '../services/ai';
 import {
     appendSystemPromptSection,
@@ -118,6 +120,35 @@ function smartTruncate(text: string, maxLen = 50): string {
     const lastSpace = truncated.lastIndexOf(' ');
     if (lastSpace > 0) return truncated.substring(0, lastSpace) + '...';
     return cleaned.substring(0, maxLen) + '...';
+}
+
+type LoadedModelInfo = {
+    providerId: string;
+    modelId?: string;
+    modelName: string;
+    instanceId?: string;
+};
+
+type GlobalLastUsedModel = {
+    providerId: string;
+    modelId: string;
+    modelName: string;
+};
+
+const GLOBAL_LAST_USED_MODEL_KEY = 'novelty:globalLastUsedModel';
+
+function readGlobalLastUsedModel(): GlobalLastUsedModel | null {
+    try {
+        const raw = localStorage.getItem(GLOBAL_LAST_USED_MODEL_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as Partial<GlobalLastUsedModel>;
+        if (!parsed.providerId || !parsed.modelId || !parsed.modelName) {
+            return null;
+        }
+        return parsed as GlobalLastUsedModel;
+    } catch {
+        return null;
+    }
 }
 
 interface ChatPanelProps {
@@ -232,10 +263,11 @@ export default function ChatPanel({
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
     const [profileSearch, setProfileSearch] = useState('');
     const profileDropdownRef = useRef<HTMLDivElement>(null);
-    const [toolEnabled, setToolEnabled] = useState(false);
+    const [showModelDropdown, setShowModelDropdown] = useState(false);
+    const modelDropdownRef = useRef<HTMLDivElement>(null);
     const [isToolAvailable, setIsToolAvailable] = useState(false);
     const effectiveToolEnabled =
-        isToolAvailable && !activeProfile.disableToolCalls && toolEnabled;
+        isToolAvailable && !activeProfile.disableToolCalls;
     const allowedToolNames = useMemo(() => {
         if (!availableTools.length || !activeProfile.disabledTools.length) {
             return undefined;
@@ -328,6 +360,27 @@ export default function ChatPanel({
         };
     }, [showProfileDropdown]);
 
+    useEffect(() => {
+        if (!showModelDropdown) return;
+        const handlePointerDown = (e: MouseEvent) => {
+            if (
+                modelDropdownRef.current &&
+                !modelDropdownRef.current.contains(e.target as Node)
+            ) {
+                setShowModelDropdown(false);
+            }
+        };
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setShowModelDropdown(false);
+        };
+        document.addEventListener('mousedown', handlePointerDown);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handlePointerDown);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [showModelDropdown]);
+
     // needs refactor
     const enabledModel = useMemo(() => {
         const matchedProvider = enabledProviders.find((p) =>
@@ -407,6 +460,241 @@ export default function ChatPanel({
             return 'Enable Models';
         }
         return 'Select a Model';
+    };
+
+    // Model load/unload action state
+    const [loadedModel, setLoadedModel] = useState<LoadedModelInfo | null>(
+        null
+    );
+    const [loadingModelTarget, setLoadingModelTarget] =
+        useState<LoadedModelInfo | null>(null);
+    const [modelActionStatus, setModelActionStatus] = useState<string>('');
+    const modelStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+        null
+    );
+    const [globalLastUsedModel, setGlobalLastUsedModel] =
+        useState<GlobalLastUsedModel | null>(() => readGlobalLastUsedModel());
+
+    const setTransientModelStatus = useCallback((status: string) => {
+        setModelActionStatus(status);
+        if (modelStatusTimerRef.current) {
+            clearTimeout(modelStatusTimerRef.current);
+            modelStatusTimerRef.current = null;
+        }
+        if (status) {
+            modelStatusTimerRef.current = setTimeout(() => {
+                setModelActionStatus('');
+                modelStatusTimerRef.current = null;
+            }, 3000);
+        }
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            if (modelStatusTimerRef.current) {
+                clearTimeout(modelStatusTimerRef.current);
+            }
+        };
+    }, []);
+
+    const rememberGlobalLastUsedModel = useCallback(
+        (info: GlobalLastUsedModel) => {
+            setGlobalLastUsedModel(info);
+            try {
+                localStorage.setItem(
+                    GLOBAL_LAST_USED_MODEL_KEY,
+                    JSON.stringify(info)
+                );
+            } catch {
+                /* ignore storage errors */
+            }
+        },
+        []
+    );
+
+    const findModelTarget = useCallback(
+        (modelId?: string | null) => {
+            if (!modelId) return null;
+            const provider = enabledProviders.find((p) =>
+                enabledModels[p.id]?.some((m) => m.id === modelId)
+            );
+            const model = provider
+                ? enabledModels[provider.id]?.find((m) => m.id === modelId)
+                : undefined;
+            if (!provider || !model) return null;
+            return { provider, model };
+        },
+        [enabledProviders, enabledModels]
+    );
+
+    // Discover models already loaded in the provider (/api/ps or LM Studio /api/v1/models).
+    useEffect(() => {
+        let cancelled = false;
+        const checkLoaded = async () => {
+            for (const provider of enabledProviders) {
+                const { names, instanceIds } =
+                    await getLoadedModelsInProvider(provider);
+                if (cancelled) return;
+                const match = enabledModels[provider.id]?.find((m) =>
+                    names.some(
+                        (name) =>
+                            name === m.label ||
+                            name === m.id ||
+                            name.startsWith(`${m.label}:`)
+                    )
+                );
+                if (match) {
+                    setLoadedModel(
+                        (prev) =>
+                            prev ?? {
+                                providerId: provider.id,
+                                modelId: match.id,
+                                modelName: match.label,
+                                instanceId: instanceIds[match.label],
+                            }
+                    );
+                    return;
+                }
+            }
+        };
+        void checkLoaded();
+        return () => {
+            cancelled = true;
+        };
+    }, [enabledProviders, enabledModels]);
+
+    // Selecting a model does not load it; only refresh the tool-capability flag.
+    useEffect(() => {
+        const target = findModelTarget(selectedModel);
+        if (!target) {
+            setIsToolAvailable(false);
+            return;
+        }
+        let cancelled = false;
+        void checkModelToolSupport(
+            getProviderApiUrl(target.provider),
+            target.model.label
+        ).then((supported) => {
+            if (!cancelled) setIsToolAvailable(supported);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [selectedModel, findModelTarget]);
+
+    const loadModel = useCallback(
+        async (target: { provider: Provider; model: Model }) => {
+            const label = target.model.label;
+            setLoadingModelTarget({
+                providerId: target.provider.id,
+                modelId: target.model.id,
+                modelName: label,
+            });
+            setTransientModelStatus('');
+            try {
+                const result = await loadModelInProvider(
+                    target.provider,
+                    label
+                );
+                if (!result.loaded) {
+                    setIsToolAvailable(false);
+                    setTransientModelStatus(`Failed to load ${label}`);
+                    return false;
+                }
+                const toolSupported = await checkModelToolSupport(
+                    getProviderApiUrl(target.provider),
+                    label
+                );
+                setIsToolAvailable(toolSupported);
+                setLoadedModel({
+                    providerId: target.provider.id,
+                    modelId: target.model.id,
+                    modelName: label,
+                    instanceId: result.instanceId,
+                });
+                return true;
+            } catch (error) {
+                console.error('Failed to load model:', error);
+                setIsToolAvailable(false);
+                setTransientModelStatus(`Failed to load ${label}`);
+                return false;
+            } finally {
+                setLoadingModelTarget(null);
+            }
+        },
+        [setTransientModelStatus]
+    );
+
+    const resolveReloadTarget = useCallback(() => {
+        // Global toggle on: profile's last used model overrides.
+        if (settings?.providers.reselectLastUsedModel) {
+            const profileTarget = findModelTarget(
+                activeProfile.lastUsedModelId
+            );
+            if (profileTarget) return profileTarget;
+        }
+
+        // Otherwise use the global last used model if it is still loaded.
+        const globalMatchesLoaded =
+            globalLastUsedModel &&
+            loadedModel &&
+            globalLastUsedModel.providerId === loadedModel.providerId &&
+            (globalLastUsedModel.modelId === loadedModel.modelId ||
+                globalLastUsedModel.modelName === loadedModel.modelName);
+        if (globalMatchesLoaded) {
+            const globalTarget = findModelTarget(globalLastUsedModel.modelId);
+            if (globalTarget) return globalTarget;
+        }
+
+        // Fall back to the last model used in this session.
+        const lastSessionModel = [...messages]
+            .reverse()
+            .find((m) => m.role === 'assistant' && m.model)?.model;
+        const sessionTarget = findModelTarget(lastSessionModel);
+        if (sessionTarget) return sessionTarget;
+
+        return findModelTarget(selectedModel);
+    }, [
+        settings?.providers.reselectLastUsedModel,
+        activeProfile.lastUsedModelId,
+        globalLastUsedModel,
+        loadedModel,
+        messages,
+        selectedModel,
+        findModelTarget,
+    ]);
+
+    const handleLoadSelectedModel = () => {
+        const target = findModelTarget(selectedModel);
+        if (target) void loadModel(target);
+    };
+
+    const handleReloadLastUsedModel = () => {
+        const target = resolveReloadTarget();
+        if (!target) return;
+        setSelectedModel(target.model.id);
+        void loadModel(target);
+    };
+
+    const handleUnloadLoadedModel = async () => {
+        if (!loadedModel) return;
+        const provider = enabledProviders.find(
+            (p) => p.id === loadedModel.providerId
+        );
+        if (!provider) return;
+        setTransientModelStatus('');
+        const ok = await unloadModelInProvider(
+            provider,
+            loadedModel.modelName,
+            loadedModel.instanceId
+        );
+        if (ok) {
+            setLoadedModel(null);
+        } else {
+            setTransientModelStatus(
+                `Failed to unload ${loadedModel.modelName}`
+            );
+        }
     };
 
     // Slash command state
@@ -1010,13 +1298,20 @@ export default function ChatPanel({
         setIsLoading(true);
         isStreamingRef.current = true;
 
-        if (
-            enabledModel.activeModelId &&
-            activeProfile.lastUsedModelId !== enabledModel.activeModelId
-        ) {
-            void updateAgentProfile(activeProfile.id, {
-                lastUsedModelId: enabledModel.activeModelId,
-            });
+        if (enabledModel.activeModelId) {
+            if (activeProfile.lastUsedModelId !== enabledModel.activeModelId) {
+                void updateAgentProfile(activeProfile.id, {
+                    lastUsedModelId: enabledModel.activeModelId,
+                });
+            }
+            const usedTarget = findModelTarget(enabledModel.activeModelId);
+            if (usedTarget) {
+                rememberGlobalLastUsedModel({
+                    providerId: usedTarget.provider.id,
+                    modelId: usedTarget.model.id,
+                    modelName: usedTarget.model.label,
+                });
+            }
         }
 
         try {
@@ -1044,9 +1339,8 @@ export default function ChatPanel({
 
             const provider = enabledModel.provider;
 
-            const endpoint = provider
-                ? `${provider.url.base}/${provider.url.endpoint.value}`
-                : 'http://localhost:1234/v1';
+            const endpoint =
+                getProviderApiUrl(provider) || 'http://localhost:1234/v1';
 
             streamedContentRef.current = '';
             streamedReasoningRef.current = '';
@@ -1513,9 +1807,8 @@ export default function ChatPanel({
         try {
             const provider = enabledModel.provider;
 
-            const endpoint = provider
-                ? `${provider.url.base}/${provider.url.endpoint.value}`
-                : 'http://localhost:1234/v1';
+            const endpoint =
+                getProviderApiUrl(provider) || 'http://localhost:1234/v1';
 
             streamedContentRef.current = '';
             streamedReasoningRef.current = '';
@@ -1574,13 +1867,22 @@ export default function ChatPanel({
                 );
             }
 
-            if (
-                enabledModel.activeModelId &&
-                activeProfile.lastUsedModelId !== enabledModel.activeModelId
-            ) {
-                void updateAgentProfile(activeProfile.id, {
-                    lastUsedModelId: enabledModel.activeModelId,
-                });
+            if (enabledModel.activeModelId) {
+                if (
+                    activeProfile.lastUsedModelId !== enabledModel.activeModelId
+                ) {
+                    void updateAgentProfile(activeProfile.id, {
+                        lastUsedModelId: enabledModel.activeModelId,
+                    });
+                }
+                const usedTarget = findModelTarget(enabledModel.activeModelId);
+                if (usedTarget) {
+                    rememberGlobalLastUsedModel({
+                        providerId: usedTarget.provider.id,
+                        modelId: usedTarget.model.id,
+                        modelName: usedTarget.model.label,
+                    });
+                }
             }
 
             const result = await chatCompletion(
@@ -2209,7 +2511,48 @@ export default function ChatPanel({
     const scrollToTop = () => {
         messagesRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    const [modelStatus, setModelStatus] = useState<string>('');
+
+    const selectedTarget = findModelTarget(selectedModel);
+    const loadedTargetMatchesSelected =
+        !!selectedTarget &&
+        !!loadedModel &&
+        loadedModel.providerId === selectedTarget.provider.id &&
+        (loadedModel.modelId === selectedTarget.model.id ||
+            loadedModel.modelName === selectedTarget.model.label);
+    const reloadTarget = resolveReloadTarget();
+    const reloadMatchesLoaded =
+        !!reloadTarget &&
+        !!loadedModel &&
+        loadedModel.providerId === reloadTarget.provider.id &&
+        (loadedModel.modelId === reloadTarget.model.id ||
+            loadedModel.modelName === reloadTarget.model.label);
+    const reloadSameAsSelected =
+        !!reloadTarget &&
+        !!selectedTarget &&
+        reloadTarget.provider.id === selectedTarget.provider.id &&
+        reloadTarget.model.id === selectedTarget.model.id;
+    const showLoadSelected = !!selectedTarget && !loadedTargetMatchesSelected;
+    const showUnload = !!loadedModel;
+    const showReload =
+        !!reloadTarget && !reloadMatchesLoaded && !reloadSameAsSelected;
+    const modelStatusText = modelActionStatus;
+    const showModelActions = showLoadSelected || showReload;
+    const selectedTargetIsLoading =
+        !!selectedTarget &&
+        !!loadingModelTarget &&
+        loadingModelTarget.providerId === selectedTarget.provider.id &&
+        (loadingModelTarget.modelId === selectedTarget.model.id ||
+            loadingModelTarget.modelName === selectedTarget.model.label);
+    const selectedModelLabel = selectedTarget
+        ? `${selectedTarget.provider.label} / ${getModelDisplayName(
+              selectedTarget.model,
+              settings?.providers?.modelDisplayMode ?? 'label'
+          )}`
+        : '';
+    const modelPickerDisabled =
+        settings?.providers?.configs?.length === 0 ||
+        enabledProviders.length === 0 ||
+        !Object.values(enabledModels).some((models) => models.length > 0);
 
     return (
         <div className="chat-panel" style={style}>
@@ -2728,6 +3071,34 @@ export default function ChatPanel({
                         onRemoveFile={handleRemoveFile}
                         onToggleMentionMode={handleToggleMentionMode}
                     />
+                    {showModelActions && (
+                        <div className="model-actions">
+                            <div className="model-actions-buttons">
+                                {showLoadSelected && (
+                                    <button
+                                        type="button"
+                                        className="model-action-btn"
+                                        onClick={handleLoadSelectedModel}
+                                        disabled={isLoading}
+                                        title="Load the selected model into the provider"
+                                    >
+                                        Load Selected Model
+                                    </button>
+                                )}
+                                {showReload && (
+                                    <button
+                                        type="button"
+                                        className="model-action-btn"
+                                        onClick={handleReloadLastUsedModel}
+                                        disabled={isLoading}
+                                        title="Select and load the last used model"
+                                    >
+                                        Reload Last Used Model
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
                     {mode === 'editor' && (
                         <div className="editor-actions">
                             <button
@@ -2974,180 +3345,172 @@ export default function ChatPanel({
                                     })()}
                             </div>
 
-                            <select
-                                className="model-select"
-                                style={{
-                                    backgroundColor: modelStatus.includes(
-                                        'Loading'
-                                    )
-                                        ? '#793f05'
-                                        : modelStatus.includes('successfully')
-                                          ? '#14532d'
-                                          : modelStatus.includes('Failed')
-                                            ? '#7f1d1d'
-                                            : '#313233', // Default Dark Gray
-                                }}
-                                value={
-                                    modelStatus
-                                        ? 'status-placeholder'
-                                        : selectedModel || getPlaceholderText()
-                                }
-                                onChange={async (e) => {
-                                    const nextModelId = e.target.value;
-
-                                    console.log(
-                                        'enabledProviders',
-                                        enabledProviders
-                                    );
-
-                                    if (nextModelId !== 'Select a Model') {
-                                        setSelectedModel(nextModelId);
-                                        setModelStatus('Loading model...');
-                                        try {
-                                            const matchedProvider =
-                                                enabledProviders.find(
-                                                    (provider) =>
-                                                        provider.models.some(
-                                                            (model) =>
-                                                                model.id ===
-                                                                nextModelId
-                                                        )
-                                                );
-
-                                            const modelObject =
-                                                matchedProvider?.models.find(
-                                                    (model) =>
-                                                        model.id === nextModelId
-                                                );
-
-                                            const targetModelName =
-                                                modelObject?.label ?? '';
-
-                                            if (!matchedProvider) {
-                                                throw new Error(
-                                                    'No matching provider found.'
-                                                );
-                                            }
-                                            const isModel: boolean =
-                                                await getCurrentlyLoadedModelInProvider(
-                                                    matchedProvider,
-                                                    targetModelName
-                                                );
-                                            const url = matchedProvider
-                                                ? `${matchedProvider.url.base}/${matchedProvider.url.endpoint.value}`
-                                                : 'http://localhost:1234/v1';
-                                            const toolCall: boolean =
-                                                await checkModelToolSupport(
-                                                    url,
-                                                    targetModelName
-                                                );
-                                            if (isModel && toolCall) {
-                                                setIsToolAvailable(true);
-                                            }
-                                            console.log(
-                                                'isToolAvailable',
-                                                isToolAvailable
-                                            );
-                                            console.log('isModel', isModel);
-
-                                            if (isModel) {
-                                                setModelStatus(
-                                                    'Model loaded successfully'
-                                                );
-                                            } else {
-                                                setModelStatus(
-                                                    'Failed to load model'
-                                                );
-                                                setIsToolAvailable(false);
-                                            }
-                                        } catch (error) {
-                                            setModelStatus(
-                                                'Failed to load model'
-                                            );
-                                            console.error(
-                                                'Error preloading model:',
-                                                error
-                                            );
-                                            setIsToolAvailable(false);
-                                        } finally {
-                                            setTimeout(() => {
-                                                setModelStatus('');
-                                            }, 1500);
-                                        }
-                                    } else if (
-                                        nextModelId === 'Select a Model'
-                                    ) {
-                                        console.log(nextModelId);
-                                        setModelStatus('Select a Model');
-                                    }
-                                }}
-
-                                disabled={
-                                    settings?.providers?.configs?.length ===
-                                        0 ||
-                                    enabledProviders.length === 0 ||
-                                    !Object.values(enabledModels).some(
-                                        (models) => models.length > 0
-                                    ) ||
-                                    modelStatus === 'Loading model...' ||
-                                    modelStatus === 'Failed to load model' ||
-                                    modelStatus === 'Model loaded successfully'
-                                }
+                            <div
+                                className="model-select-dropdown"
+                                ref={modelDropdownRef}
                             >
-                                <option
-                                    value={
-                                        modelStatus
-                                            ? 'status-placeholder'
-                                            : getPlaceholderText()
+                                <button
+                                    type="button"
+                                    className="model-select-trigger"
+                                    onClick={() =>
+                                        !modelPickerDisabled &&
+                                        setShowModelDropdown((v) => !v)
                                     }
+                                    disabled={modelPickerDisabled}
+                                    aria-haspopup="listbox"
+                                    aria-expanded={showModelDropdown}
+                                    title="Select a model"
                                 >
-                                    {modelStatus || getPlaceholderText()}
-                                </option>
-
-                                {enabledProviders.map((provider) => {
-                                    const models =
-                                        enabledModels[provider.id] || [];
-                                    if (models.length === 0) return null;
-
-                                    return (
-                                        <optgroup
-                                            key={provider.id}
-                                            label={provider.label}
-                                        >
-                                            {models.map((model) => (
-                                                <option
-                                                    key={model.id}
-                                                    value={model.id}
-                                                >
-                                                    {model.labelType
-                                                        ? model.alias
-                                                        : model.label ||
-                                                          model.id}
-                                                </option>
-                                            ))}
-                                        </optgroup>
-                                    );
-                                })}
-                            </select>
-                            {isToolAvailable && (
-                                <div className="tool-call-wrapper">
-                                    <label htmlFor="tool-call-text">
-                                        {activeProfile.disableToolCalls
-                                            ? 'Tool Call (Disabled by Profile)'
-                                            : 'Tool Call'}
-                                    </label>
-                                    <div className="tool-toggle">
-                                        <Toggle
-                                            checked={effectiveToolEnabled}
-                                            onChange={setToolEnabled}
-                                            disabled={
-                                                isLoading ||
-                                                activeProfile.disableToolCalls
+                                    <span className="model-select-trigger-label">
+                                        {selectedModelLabel ||
+                                            getPlaceholderText()}
+                                    </span>
+                                    {(selectedTargetIsLoading ||
+                                        loadedTargetMatchesSelected) && (
+                                        <span
+                                            className={`model-select-dot ${
+                                                selectedTargetIsLoading
+                                                    ? 'loading'
+                                                    : 'loaded'
+                                            }`}
+                                            title={
+                                                selectedTargetIsLoading
+                                                    ? 'Loading model…'
+                                                    : 'Model loaded'
+                                            }
+                                            aria-label={
+                                                selectedTargetIsLoading
+                                                    ? 'Loading model'
+                                                    : 'Model loaded'
                                             }
                                         />
+                                    )}
+                                    <IconChevronDown size={14} />
+                                </button>
+                                {showModelDropdown && (
+                                    <div className="model-select-panel">
+                                        <div className="model-select-options">
+                                            {enabledProviders.map(
+                                                (provider) => {
+                                                    const models =
+                                                        enabledModels[
+                                                            provider.id
+                                                        ] || [];
+                                                    if (models.length === 0)
+                                                        return null;
+                                                    return (
+                                                        <div
+                                                            key={provider.id}
+                                                            className="model-select-group"
+                                                        >
+                                                            <div className="model-select-group-label">
+                                                                {provider.label}
+                                                            </div>
+                                                            {models.map(
+                                                                (model) => {
+                                                                    const label =
+                                                                        getModelDisplayName(
+                                                                            model,
+                                                                            settings
+                                                                                ?.providers
+                                                                                ?.modelDisplayMode ??
+                                                                                'label'
+                                                                        );
+                                                                    const isSelected =
+                                                                        model.id ===
+                                                                        selectedModel;
+                                                                    const isLoaded =
+                                                                        loadedModel?.providerId ===
+                                                                            provider.id &&
+                                                                        (loadedModel?.modelId ===
+                                                                            model.id ||
+                                                                            loadedModel?.modelName ===
+                                                                                model.label);
+                                                                    const isLoadingThis =
+                                                                        loadingModelTarget?.providerId ===
+                                                                            provider.id &&
+                                                                        (loadingModelTarget?.modelId ===
+                                                                            model.id ||
+                                                                            loadingModelTarget?.modelName ===
+                                                                                model.label);
+                                                                    return (
+                                                                        <button
+                                                                            key={
+                                                                                model.id
+                                                                            }
+                                                                            type="button"
+                                                                            className={`model-select-option${isSelected ? ' selected' : ''}${isLoaded ? ' loaded' : ''}${isLoadingThis ? ' loading' : ''}`}
+                                                                            onClick={() => {
+                                                                                setSelectedModel(
+                                                                                    model.id
+                                                                                );
+                                                                                setShowModelDropdown(
+                                                                                    false
+                                                                                );
+                                                                            }}
+                                                                            title={
+                                                                                label
+                                                                            }
+                                                                        >
+                                                                            <span className="model-select-option-label">
+                                                                                {
+                                                                                    label
+                                                                                }
+                                                                            </span>
+                                                                            {(isLoadingThis ||
+                                                                                isLoaded) && (
+                                                                                <span
+                                                                                    className={`model-select-dot ${
+                                                                                        isLoadingThis
+                                                                                            ? 'loading'
+                                                                                            : 'loaded'
+                                                                                    }`}
+                                                                                    title={
+                                                                                        isLoadingThis
+                                                                                            ? 'Loading model…'
+                                                                                            : 'Model loaded'
+                                                                                    }
+                                                                                    aria-label={
+                                                                                        isLoadingThis
+                                                                                            ? 'Loading model'
+                                                                                            : 'Model loaded'
+                                                                                    }
+                                                                                />
+                                                                            )}
+                                                                        </button>
+                                                                    );
+                                                                }
+                                                            )}
+                                                        </div>
+                                                    );
+                                                }
+                                            )}
+                                        </div>
+                                        {(modelStatusText || showUnload) && (
+                                            <div className="model-select-footer">
+                                                {modelStatusText && (
+                                                    <span className="model-select-status-error">
+                                                        {modelStatusText}
+                                                    </span>
+                                                )}
+                                                {showUnload && (
+                                                    <button
+                                                        type="button"
+                                                        className="model-action-btn model-select-unload"
+                                                        onClick={() =>
+                                                            void handleUnloadLoadedModel()
+                                                        }
+                                                        disabled={isLoading}
+                                                        title="Unload the loaded model from the provider"
+                                                    >
+                                                        Unload Loaded Model
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
-                                </div>
-                            )}
+                                )}
+                            </div>
                         </div>
                         <div className="chat-panel-footer-right">
                             <button

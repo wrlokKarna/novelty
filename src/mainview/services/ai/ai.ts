@@ -929,40 +929,263 @@ export async function getModelsFromProvider(
     }
 }
 
+const LOCAL_HOSTS = new Set([
+    'localhost',
+    '127.0.0.1',
+    '0.0.0.0',
+    '::1',
+    '[::1]',
+]);
+
+/** Resolves the provider host, appending the configured port for local servers when absent. */
+export function getProviderBaseUrl(provider: Provider): string {
+    const base = (provider.url?.base ?? '').trim().replace(/\/+$/, '');
+    if (!base) return '';
+
+    const port = provider.url?.port;
+    if (!port) return base;
+
+    try {
+        const parsed = new URL(base);
+        if (!parsed.port && LOCAL_HOSTS.has(parsed.hostname)) {
+            parsed.port = String(port);
+            return parsed.toString().replace(/\/+$/, '');
+        }
+    } catch {
+        /* base is not a full URL; use as-is */
+    }
+    return base;
+}
+
+/** Resolves the full OpenAI-compatible API URL (base + port + endpoint). */
+export function getProviderApiUrl(provider: Provider): string {
+    const base = getProviderBaseUrl(provider);
+    if (!base) return '';
+    const endpoint = (provider.url?.endpoint?.value ?? '')
+        .trim()
+        .replace(/^\/+|\/+$/g, '');
+    return endpoint ? `${base}/${endpoint}` : base;
+}
+
+function getProviderHeaders(provider: Provider): Record<string, string> {
+    const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+    };
+    if (provider.api?.trim()) {
+        headers.Authorization = provider.api.trim().startsWith('Bearer ')
+            ? provider.api.trim()
+            : `Bearer ${provider.api.trim()}`;
+    }
+    return headers;
+}
+
+export type ModelLoadResult = {
+    loaded: boolean;
+    instanceId?: string;
+};
+
+export type ProviderLoadedModels = {
+    names: string[];
+    instanceIds: Record<string, string>;
+};
+
+export async function loadModelInProvider(
+    provider: Provider,
+    modelName: string
+): Promise<ModelLoadResult> {
+    const base = getProviderBaseUrl(provider);
+    const apiUrl = getProviderApiUrl(provider);
+    if (!base || !modelName) return { loaded: false };
+
+    const headers = getProviderHeaders(provider);
+    const type = provider.url?.endpoint?.type;
+    const attempts: Array<'ollama' | 'lmstudio' | 'openai'> =
+        type === 'ollama'
+            ? ['ollama', 'lmstudio', 'openai']
+            : type === 'lm-studio'
+              ? ['lmstudio', 'ollama', 'openai']
+              : type === 'anthropic'
+                ? ['ollama', 'lmstudio']
+                : ['openai', 'ollama', 'lmstudio'];
+
+    for (const attempt of attempts) {
+        try {
+            if (attempt === 'ollama') {
+                const response = await fetch(`${base}/api/generate`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        model: modelName,
+                        prompt: '',
+                        keep_alive: -1,
+                    }),
+                    signal: AbortSignal.timeout(120_000),
+                });
+                if (response.ok) {
+                    console.log(`Model ${modelName} loaded via Ollama API.`);
+                    return { loaded: true };
+                }
+                console.warn(
+                    `Ollama load failed for "${modelName}": ${response.status} ${response.statusText}`
+                );
+            } else if (attempt === 'lmstudio') {
+                const response = await fetch(`${base}/api/v1/models/load`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({ model: modelName }),
+                    signal: AbortSignal.timeout(120_000),
+                });
+                if (response.ok) {
+                    const data = (await response.json().catch(() => ({}))) as {
+                        instance_id?: string;
+                    };
+                    console.log(`Model ${modelName} loaded via LM Studio API.`);
+                    return { loaded: true, instanceId: data.instance_id };
+                }
+                console.warn(
+                    `LM Studio load failed for "${modelName}": ${response.status} ${response.statusText}`
+                );
+            } else {
+                // OpenAI-compatible servers JIT-load the model on the first completion.
+                const response = await fetch(`${apiUrl}/chat/completions`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        model: modelName,
+                        messages: [{ role: 'user', content: ' ' }],
+                        max_tokens: 1,
+                        stream: false,
+                    }),
+                    signal: AbortSignal.timeout(120_000),
+                });
+                if (response.ok) {
+                    console.log(
+                        `Model ${modelName} loaded via OpenAI-compatible API.`
+                    );
+                    return { loaded: true };
+                }
+                console.warn(
+                    `OpenAI-compatible load failed for "${modelName}": ${response.status} ${response.statusText}`
+                );
+            }
+        } catch (error) {
+            console.warn(`[model load] ${attempt} failed for ${modelName}:`, error);
+        }
+    }
+    return { loaded: false };
+}
+
+/** Kept for compatibility with existing callers. */
 export async function getCurrentlyLoadedModelInProvider(
     provider: Provider,
     modelName: string
-) {
-    const baseURL = provider.url.base.replace(/\/$/, '');
-    console.log('modelName', modelName, baseURL);
+): Promise<boolean> {
+    return (await loadModelInProvider(provider, modelName)).loaded;
+}
 
+export async function getLoadedModelsInProvider(
+    provider: Provider
+): Promise<ProviderLoadedModels> {
+    const base = getProviderBaseUrl(provider);
+    if (!base) return { names: [], instanceIds: {} };
+    const headers = getProviderHeaders(provider);
+
+    // Ollama running models
     try {
-        const response = await fetch(`${baseURL}/api/generate`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                model: modelName,
-                prompt: '',
-            }),
+        const response = await fetch(`${base}/api/ps`, {
+            headers,
+            signal: AbortSignal.timeout(4000),
         });
-
-        if (!response.ok) {
-            const errorText = await response.text().catch(() => '');
-            console.error(
-                `Failed to load model "${modelName}" (${response.status} ${response.statusText}):`,
-                errorText
-            );
-            return false;
+        if (response.ok) {
+            const data = (await response.json()) as {
+                models?: Array<{ name?: string; model?: string }>;
+            };
+            const names = (data.models ?? [])
+                .map((m) => m.name ?? m.model ?? '')
+                .filter(Boolean);
+            if (names.length > 0) return { names, instanceIds: {} };
         }
-
-        console.log(`Model ${modelName} loaded successfully.`);
-        return true;
-    } catch (e) {
-        console.error('Failed to initialize model:', modelName, e);
-        return false;
+    } catch {
+        /* try LM Studio native API */
     }
+
+    // LM Studio loaded model instances
+    try {
+        const response = await fetch(`${base}/api/v1/models`, {
+            headers,
+            signal: AbortSignal.timeout(4000),
+        });
+        if (response.ok) {
+            const data = (await response.json()) as {
+                models?: Array<{
+                    key?: string;
+                    id?: string;
+                    loaded_instances?: Array<{ id?: string }>;
+                }>;
+            };
+            const names: string[] = [];
+            const instanceIds: Record<string, string> = {};
+            for (const model of data.models ?? []) {
+                const instance = model.loaded_instances?.[0];
+                if (!instance) continue;
+                const key = model.key ?? model.id;
+                if (!key) continue;
+                names.push(key);
+                instanceIds[key] = instance.id ?? key;
+            }
+            return { names, instanceIds };
+        }
+    } catch {
+        /* provider does not expose loaded-model listing */
+    }
+    return { names: [], instanceIds: {} };
+}
+
+export async function unloadModelInProvider(
+    provider: Provider,
+    modelName: string,
+    instanceId?: string
+): Promise<boolean> {
+    const base = getProviderBaseUrl(provider);
+    if (!base || !modelName) return false;
+    const headers = getProviderHeaders(provider);
+
+    const attempts: Array<'ollama' | 'lmstudio'> =
+        provider.url?.endpoint?.type === 'lm-studio'
+            ? ['lmstudio', 'ollama']
+            : ['ollama', 'lmstudio'];
+
+    for (const attempt of attempts) {
+        try {
+            if (attempt === 'ollama') {
+                const response = await fetch(`${base}/api/generate`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        model: modelName,
+                        prompt: '',
+                        keep_alive: 0,
+                    }),
+                    signal: AbortSignal.timeout(15000),
+                });
+                if (response.ok) return true;
+            } else {
+                const response = await fetch(`${base}/api/v1/models/unload`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        instance_id: instanceId || modelName,
+                    }),
+                    signal: AbortSignal.timeout(15000),
+                });
+                if (response.ok) return true;
+            }
+        } catch (error) {
+            console.warn(`[model unload] ${attempt} failed:`, error);
+        }
+    }
+    return false;
+}
 
     /*
 
@@ -991,7 +1214,6 @@ export async function getCurrentlyLoadedModelInProvider(
         }
     }
         */
-}
 
 //export const toolSupportCache = new Map<string, boolean>();
 

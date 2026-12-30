@@ -15,6 +15,7 @@ import { useSettings } from '../../contexts/SettingsContext';
 import {
     checkProviderConnection,
     getModelsFromProvider,
+    getProviderApiUrl,
 } from '../../services/ai/ai';
 import { ModelListRenderer } from '../ai/ModelListRenderer';
 //import { div } from 'framer-motion/client';
@@ -116,9 +117,7 @@ export default function ProviderCard(props: Props) {
         return () => clearTimeout(timer);
     }, [conf]); //[conf, updateProviderConf, isAddType, props.cardData?.index]
 
-    const previewUrl =
-        `${conf.url.base.replace(/\/$/, '')}${conf.url.endpoint ? '/' + conf.url.endpoint.value.replace(/^\//, '') : ''}` ||
-        'https://api.example.com';
+    const previewUrl = getProviderApiUrl(conf) || 'https://api.example.com';
 
     const [showCard, setShowCard] = useState(true);
 
@@ -282,7 +281,7 @@ export default function ProviderCard(props: Props) {
 
     const handleFetchModelsClick = () => {
         if (isAddType && !props.cardData?.index) {
-            handleGetModels(-1, `${conf.url.base}/${conf.url.endpoint.value}`);
+            handleGetModels(-1, previewUrl);
         } else if (props.cardData?.index !== undefined) {
             handleGetModels(props.cardData?.index, previewUrl);
         }
