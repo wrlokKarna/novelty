@@ -31,6 +31,7 @@ export type ChatSession = {
     isManuallyNamed: boolean;
     createdAt: Date;
     updatedAt: Date;
+    totalTokens: number;
 };
 
 export type NewChatSession = Omit<ChatSession, 'createdAt' | 'updatedAt'>;
@@ -90,6 +91,7 @@ export interface UserChatMessage extends ChatMessageCommon {
 export interface AssistantChatMessage extends ChatMessageCommon {
     role: 'assistant';
     content: string[];
+    completionTokens: number;
     reasoning?: string;
     steps?: AssistantStep[];
     /** Wall-clock time the response took to stream, in milliseconds. */
@@ -99,3 +101,14 @@ export interface AssistantChatMessage extends ChatMessageCommon {
 }
 
 export type ChatMessage = UserChatMessage | AssistantChatMessage;
+
+export interface AITokens {
+    id: string,
+    sessionId: string | null,
+    projectId: string | null;
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+    model: string | null;
+}
+

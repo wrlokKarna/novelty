@@ -113,8 +113,15 @@ export default function SessionListView({
                                 {session.title || 'Untitled Session'}
                             </span>
                         )}
+
                         <span className="session-list-item-timestamp">
                             {formatTime(session.updatedAt)}
+                        </span>
+                        <span>
+                            {session.id === activeSessionId &&
+                            session.totalTokens > 0
+                                ? session.totalTokens
+                                : ''}
                         </span>
                     </div>
 

@@ -39,6 +39,7 @@ export interface ChatCompletionRequest {
     max_tokens?: number;
     stream?: boolean;
     tools?: LLMTool[];
+    stream_options?: boolean | { include_usage?: boolean };
 }
 
 export interface ChatCompletionResponse {
@@ -383,7 +384,7 @@ async function readStreamingCompletion(
             readPromise,
             new Promise<{ done: true; value: undefined }>((_, reject) => {
                 const timer = setTimeout(() => {
-                    reader.cancel().catch(() => {});
+                    reader.cancel().catch(() => { });
                     reject(
                         new AIAbortError(
                             `No data received for ${Math.round(chunkTimeoutMs / 1000)}s, stream may be stuck`
@@ -521,8 +522,8 @@ async function runAgenticLoop(
         const allTools = await getCachedTools();
         const tools = options.allowedToolNames
             ? allTools.filter((tool) =>
-                  options.allowedToolNames!.includes(tool.function.name)
-              )
+                options.allowedToolNames!.includes(tool.function.name)
+            )
             : allTools;
         for (; round < maxRounds; round++) {
             const request: ChatCompletionRequest = {
@@ -532,6 +533,7 @@ async function runAgenticLoop(
                 max_tokens: options.maxTokens ?? 2048,
                 stream: !!onChunk,
                 ...(tools && tools.length > 0 ? { tools } : {}),
+                stream_options: { include_usage: true }
             };
 
             console.log(
@@ -557,6 +559,7 @@ async function runAgenticLoop(
             if (roundResult.toolCalls.length === 0) break;
 
             console.log('[toolCalls]', roundResult.toolCalls);
+            console.log('round result', roundResult);
 
             // Add assistant message with tool calls to conversation history.
             apiMessages.push({
@@ -583,8 +586,8 @@ async function runAgenticLoop(
                             typeof toolCall.function.arguments === 'string'
                                 ? toolCall.function.arguments
                                 : JSON.stringify(
-                                      toolCall.function.arguments ?? {}
-                                  ),
+                                    toolCall.function.arguments ?? {}
+                                ),
                         result: deniedText,
                         status: 'error',
                     });
@@ -692,6 +695,7 @@ async function runAgenticLoop(
             temperature: options.temperature ?? 0.7,
             max_tokens: options.maxTokens ?? 2048,
             stream: !!onChunk,
+            stream_options: { include_usage: true }
         };
         console.log('onChunk', onChunk);
 
@@ -715,6 +719,9 @@ async function runAgenticLoop(
         content += roundResult.content;
         reasoning += roundResult.reasoning;
         usage = roundResult.usage ?? usage;
+
+        console.log('round result', roundResult);
+
 
         //if (roundResult.toolCalls.length === 0) break;
 

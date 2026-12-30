@@ -75,6 +75,7 @@ export const chatSessions = sqliteTable('chat_sessions', {
     updatedAt: integer('updated_at', { mode: 'timestamp' })
         .notNull()
         .$defaultFn(() => new Date()),
+    totalTokens: integer('total_tokens').notNull().default(0),
 });
 
 export const chatMessages = sqliteTable('chat_messages', {
@@ -84,6 +85,7 @@ export const chatMessages = sqliteTable('chat_messages', {
         .notNull(),
     role: text('role').notNull(),
     content: text('content').notNull(),
+    completionTokens: integer('completion_tokens').notNull().default(0),
     timestamp: integer('timestamp', { mode: 'timestamp' })
         .notNull()
         .$defaultFn(() => new Date()),

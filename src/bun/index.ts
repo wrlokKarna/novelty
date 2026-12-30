@@ -36,6 +36,7 @@ import {
 import { initDatabase } from '@/bun/database/init.js';
 import { db, dbPath, rawSqlite, sqliteVecAvailable } from '@/bun/electrobun/db';
 import type {
+    AITokens,
     NewAgent,
     NewAgentRun,
     NewChatMessage,
@@ -925,23 +926,10 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
             'db:delete-story-beat-event': async (id: string) => {
                 await storyBeatEventsDB.deleteEvent(db, id);
             },
-            'usage:log': async (params: {
-                sessionId: string | null;
-                projectId: string | null;
-                promptTokens: number;
-                completionTokens: number;
-                totalTokens: number;
-                model: string | null;
-            }) => {
-                await usageDB.logUsage(db, {
-                    id: crypto.randomUUID(),
-                    sessionId: params.sessionId,
-                    projectId: params.projectId,
-                    promptTokens: params.promptTokens,
-                    completionTokens: params.completionTokens,
-                    totalTokens: params.totalTokens,
-                    model: params.model,
-                });
+            'usage:log': async (token: AITokens) => {
+                return await usageDB.logUsage(db,
+                    token
+                );
             },
             'usage:get-stats': async ({
                 period,

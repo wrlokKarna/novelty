@@ -1,14 +1,26 @@
-import { sql } from 'drizzle-orm';
+import { sql, eq } from 'drizzle-orm';
 import type { SQLiteDB } from '@/shared/types/db';
 import { tokenUsage } from '../../../shared/schema';
+import { type AITokens } from '@/shared/types/ai';
 
 export type NewTokenUsage = typeof tokenUsage.$inferInsert;
 
 export async function logUsage(
     db: SQLiteDB,
     record: NewTokenUsage
-): Promise<void> {
-    await db.insert(tokenUsage).values(record);
+): Promise<{ success: boolean, data?: AITokens, msg: string }> {
+    let result;
+    try {
+        await db.insert(tokenUsage).values(record);
+        result = await db.select().from(tokenUsage).where(eq(tokenUsage.id, record.id))
+    }
+    catch (err) {
+        console.log('failed to insert token usage', err)
+    }
+    if (result) {
+        return { success: true, data: result?.[0], msg: 'successfully logged token usage' }
+    }
+    return { success: false, msg: 'failed to log token usage' }
 }
 
 export async function getUsageStats(
