@@ -47,6 +47,10 @@
 }
 
 /* Explorer list */
+:global(.app-panel-left.app-panel-left .explorer-list) {
+    counter-reset: compendium-index;
+}
+
 :global(.app-panel-left.app-panel-left .explorer-item) {
     height: 28px;
     padding: 8px 12px;
@@ -69,6 +73,68 @@
 :global(.app-panel-left.app-panel-left .explorer-item .item-index),
 :global(.app-panel-left.app-panel-left .explorer-item .listActionBtn) {
     color: var(--text-secondary);
+}
+
+/* Compendium index reveal/slide animation (matches manuscript chapters) */
+:global(
+    .app-panel-left.app-panel-left
+        .explorer-item[data-item-type]:not([data-item-type='chapters'])
+) {
+    counter-increment: compendium-index;
+}
+
+:global(
+    .app-panel-left.app-panel-left
+        .explorer-item[data-item-type]:not([data-item-type='chapters'])
+        .left-side
+) {
+    display: flex;
+    align-items: center;
+    gap: 0;
+}
+
+:global(
+    .app-panel-left.app-panel-left
+        .explorer-item[data-item-type]:not([data-item-type='chapters'])
+        .left-side::before
+) {
+    content: counter(compendium-index) '.';
+    display: inline-block;
+    flex-shrink: 0;
+    max-width: 0;
+    margin-right: 0;
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    transform: translateX(-6px);
+    transition:
+        max-width 0.2s ease,
+        margin-right 0.2s ease,
+        opacity 0.2s ease,
+        transform 0.2s ease;
+}
+
+:global(
+    .app-panel-left.app-panel-left
+        .explorer-item[data-item-type]:not(
+            [data-item-type='chapters']
+        ):hover:not(:has(.explorer-rename-input))
+        .left-side::before
+),
+:global(
+    .app-panel-left.app-panel-left
+        .explorer-item[data-item-type]:not(
+            [data-item-type='chapters']
+        ).active:not(:has(.explorer-rename-input))
+        .left-side::before
+) {
+    max-width: 32px;
+    margin-right: 8px;
+    opacity: 1;
+    transform: translateX(0);
 }
 
 :global(
