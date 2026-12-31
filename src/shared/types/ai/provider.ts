@@ -12,6 +12,16 @@ export interface Model {
     supportsTools?: boolean;
 }
 
+export type ProviderKeepAliveMode = 'forever' | 'default' | 'custom';
+export type ProviderContextLengthMode = 'default' | 'custom';
+
+export type ProviderRuntimeSettings = {
+    keepAlive: ProviderKeepAliveMode;
+    keepAliveSeconds?: number;
+    contextLength: ProviderContextLengthMode;
+    contextLengthTokens?: number;
+};
+
 export type Provider = {
     id: string;
     label: string;
@@ -26,6 +36,7 @@ export type Provider = {
     api?: string;
     models: Model[];
     enabled: boolean;
+    runtime?: ProviderRuntimeSettings;
 };
 
 export interface ProviderConf {

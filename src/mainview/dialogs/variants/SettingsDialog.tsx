@@ -1017,6 +1017,64 @@ function ProvidersTab({ focusedProfileId }: { focusedProfileId?: string }) {
 
             <SettingsCard>
                 <>
+                    <div className={styles.settingsSectionLabel}>
+                        Loaded Model Status
+                    </div>
+                    <div className={styles.settingRow}>
+                        <div className={styles.profileRowText}>
+                            <span>Periodically check loaded models</span>
+                            <span className={styles.profileRowDesc}>
+                                Poll for models loaded or unloaded outside the
+                                app while a model is loaded. When no model is
+                                loaded, checks run when the chat input is
+                                focused. Sending is paused briefly during each
+                                check.
+                            </span>
+                        </div>
+                        <Toggle
+                            checked={
+                                settings?.providers
+                                    ?.enableLoadedModelsPolling ?? true
+                            }
+                            disabled={isLocked}
+                            onChange={(v) =>
+                                void updateProviders(
+                                    'enableLoadedModelsPolling',
+                                    v
+                                )
+                            }
+                        />
+                    </div>
+                    <div className={styles.settingRow}>
+                        <span>Check interval (seconds)</span>
+                        <NumberInput
+                            id="loadedModelsPollIntervalSec"
+                            value={
+                                settings?.providers
+                                    ?.loadedModelsPollIntervalSec ?? 15
+                            }
+                            onChange={(v) =>
+                                void updateProviders(
+                                    'loadedModelsPollIntervalSec',
+                                    Math.max(5, Math.min(300, v || 15))
+                                )
+                            }
+                            min={5}
+                            max={300}
+                            disabled={
+                                isLocked ||
+                                !(
+                                    settings?.providers
+                                        ?.enableLoadedModelsPolling ?? true
+                                )
+                            }
+                        />
+                    </div>
+                </>
+            </SettingsCard>
+
+            <SettingsCard>
+                <>
                     <div
                         id="settings-section-agent-profiles"
                         className={styles.settingsSectionLabel}

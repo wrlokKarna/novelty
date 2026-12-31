@@ -103,6 +103,8 @@ const defaultSettings: Settings = {
         })),
         reselectLastUsedModel: true,
         profileDefaultModelOverrides: false,
+        enableLoadedModelsPolling: true,
+        loadedModelsPollIntervalSec: 15,
     },
     storage: {
         encryptionMode: 'machine',
@@ -213,6 +215,7 @@ export function getAllSettings(): Settings {
         migrateDefaultThemeId(settingsCache);
         migrateEditorWidth(settingsCache);
         migrateAgentProfiles(settingsCache);
+        migrateProviderRuntime(settingsCache);
         return settingsCache;
     }
     const file = readSettingsFile();
@@ -247,6 +250,7 @@ export function getAllSettings(): Settings {
     migrateDefaultThemeId(settings);
     migrateEditorWidth(settings);
     migrateAgentProfiles(settings);
+    migrateProviderRuntime(settings);
     ensureProjectsDir(settings);
     migrationForDefaultProviderCleanUp(settings);
     return settings;
@@ -485,6 +489,47 @@ function migrateAgentProfiles(settings: Settings): void {
     }
 
     providers.agentProfiles = merged;
+}
+
+function migrateProviderRuntime(settings: Settings): void {
+    const providers = settings.providers;
+    if (!providers) return;
+
+    if (providers.enableLoadedModelsPolling === undefined) {
+        providers.enableLoadedModelsPolling = true;
+    }
+    if (
+        typeof providers.loadedModelsPollIntervalSec !== 'number' ||
+        !Number.isFinite(providers.loadedModelsPollIntervalSec) ||
+        providers.loadedModelsPollIntervalSec < 1
+    ) {
+        providers.loadedModelsPollIntervalSec = 15;
+    }
+
+    for (const config of providers.configs ?? []) {
+        const runtime = config.runtime;
+        config.runtime = {
+            keepAlive:
+                runtime?.keepAlive === 'default' ||
+                runtime?.keepAlive === 'custom'
+                    ? runtime.keepAlive
+                    : 'forever',
+            keepAliveSeconds:
+                typeof runtime?.keepAliveSeconds === 'number' &&
+                Number.isFinite(runtime.keepAliveSeconds) &&
+                runtime.keepAliveSeconds > 0
+                    ? runtime.keepAliveSeconds
+                    : 300,
+            contextLength:
+                runtime?.contextLength === 'custom' ? 'custom' : 'default',
+            contextLengthTokens:
+                typeof runtime?.contextLengthTokens === 'number' &&
+                Number.isFinite(runtime.contextLengthTokens) &&
+                runtime.contextLengthTokens > 0
+                    ? runtime.contextLengthTokens
+                    : 4096,
+        };
+    }
 }
 
 function migrationForDefaultProviderCleanUp(

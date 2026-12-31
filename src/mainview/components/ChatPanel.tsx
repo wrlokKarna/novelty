@@ -528,14 +528,41 @@ export default function ChatPanel({
     );
 
     // Discover models already loaded in the provider (/api/ps or LM Studio /api/v1/models).
-    useEffect(() => {
-        let cancelled = false;
-        const checkLoaded = async () => {
-            for (const provider of enabledProviders) {
-                const { names, instanceIds } =
-                    await getLoadedModelsInProvider(provider);
-                if (cancelled) return;
-                const match = enabledModels[provider.id]?.find((m) =>
+    const [isCheckingLoadedModels, setIsCheckingLoadedModels] = useState(false);
+    const loadedModelsPollInFlightRef = useRef(false);
+    const lastLoadedModelsCheckRef = useRef(0);
+    const loadedModelRef = useRef<LoadedModelInfo | null>(loadedModel);
+    loadedModelRef.current = loadedModel;
+
+    const refreshLoadedModels = useCallback(async () => {
+        if (
+            loadedModelsPollInFlightRef.current ||
+            loadingModelTarget ||
+            (typeof document !== 'undefined' && document.hidden)
+        ) {
+            return;
+        }
+        loadedModelsPollInFlightRef.current = true;
+        lastLoadedModelsCheckRef.current = Date.now();
+        setIsCheckingLoadedModels(true);
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+        try {
+            const results = await Promise.race([
+                Promise.all(
+                    enabledProviders.map(async (provider) => ({
+                        provider,
+                        ...(await getLoadedModelsInProvider(provider)),
+                    }))
+                ),
+                new Promise<null>((resolve) => {
+                    timeoutId = setTimeout(() => resolve(null), 5000);
+                }),
+            ]);
+            if (!results) return;
+            const currentLoaded = loadedModelRef.current;
+            const supportedResults = results.filter((r) => r.supported);
+            const findLoadedMatch = (providerId: string, names: string[]) =>
+                enabledModels[providerId]?.find((m) =>
                     names.some(
                         (name) =>
                             name === m.label ||
@@ -543,25 +570,89 @@ export default function ChatPanel({
                             name.startsWith(`${m.label}:`)
                     )
                 );
+
+            const orderedResults = [
+                ...supportedResults.filter(
+                    (r) => r.provider.id === currentLoaded?.providerId
+                ),
+                ...supportedResults.filter(
+                    (r) => r.provider.id !== currentLoaded?.providerId
+                ),
+            ];
+            for (const { provider, names, instanceIds } of orderedResults) {
+                const match = findLoadedMatch(provider.id, names);
                 if (match) {
-                    setLoadedModel(
-                        (prev) =>
-                            prev ?? {
-                                providerId: provider.id,
-                                modelId: match.id,
-                                modelName: match.label,
-                                instanceId: instanceIds[match.label],
-                            }
+                    const matchedName = names.find(
+                        (name) =>
+                            name === match.label ||
+                            name === match.id ||
+                            name.startsWith(`${match.label}:`)
                     );
+                    const next: LoadedModelInfo = {
+                        providerId: provider.id,
+                        modelId: match.id,
+                        modelName: match.label,
+                        instanceId: matchedName
+                            ? (instanceIds[matchedName] ??
+                              instanceIds[match.label])
+                            : instanceIds[match.label],
+                    };
+                    if (
+                        currentLoaded?.providerId !== next.providerId ||
+                        currentLoaded?.modelId !== next.modelId ||
+                        currentLoaded?.instanceId !== next.instanceId
+                    ) {
+                        setLoadedModel(next);
+                    }
                     return;
                 }
             }
-        };
-        void checkLoaded();
-        return () => {
-            cancelled = true;
-        };
-    }, [enabledProviders, enabledModels]);
+
+            if (
+                currentLoaded &&
+                supportedResults.some(
+                    (r) => r.provider.id === currentLoaded.providerId
+                )
+            ) {
+                setLoadedModel(null);
+            }
+        } catch (error) {
+            console.warn('[loaded models] check failed:', error);
+        } finally {
+            if (timeoutId) clearTimeout(timeoutId);
+            loadedModelsPollInFlightRef.current = false;
+            setIsCheckingLoadedModels(false);
+        }
+    }, [enabledProviders, enabledModels, loadingModelTarget]);
+
+    useEffect(() => {
+        void refreshLoadedModels();
+    }, [refreshLoadedModels]);
+
+    useEffect(() => {
+        if (!settings?.providers.enableLoadedModelsPolling || !loadedModel) {
+            return;
+        }
+        const intervalSec = Math.max(
+            5,
+            settings.providers.loadedModelsPollIntervalSec || 15
+        );
+        const timer = setInterval(() => {
+            void refreshLoadedModels();
+        }, intervalSec * 1000);
+        return () => clearInterval(timer);
+    }, [
+        refreshLoadedModels,
+        loadedModel,
+        settings?.providers.enableLoadedModelsPolling,
+        settings?.providers.loadedModelsPollIntervalSec,
+    ]);
+
+    const handleLoadedModelsFocusCheck = useCallback(() => {
+        if (loadedModelRef.current) return;
+        if (Date.now() - lastLoadedModelsCheckRef.current < 2000) return;
+        void refreshLoadedModels();
+    }, [refreshLoadedModels]);
 
     // Selecting a model does not load it; only refresh the tool-capability flag.
     useEffect(() => {
@@ -940,7 +1031,14 @@ export default function ChatPanel({
 
     const handleSubmit = async (prompt?: string) => {
         const text = (prompt ?? input).trim();
-        if (!text || isLoading || isStreamingRef.current) return;
+        if (
+            !text ||
+            isLoading ||
+            isCheckingLoadedModels ||
+            isStreamingRef.current
+        ) {
+            return;
+        }
 
         /*
         try {
@@ -1795,7 +1893,9 @@ export default function ChatPanel({
     );
 
     const handleRetry = async (messageId: string) => {
-        if (isLoading || isStreamingRef.current) return;
+        if (isLoading || isCheckingLoadedModels || isStreamingRef.current) {
+            return;
+        }
 
         const msgIndex = messages.findIndex((m) => m.id === messageId);
         if (msgIndex === -1) return;
@@ -3148,7 +3248,9 @@ export default function ChatPanel({
                                         type="button"
                                         className="model-action-btn"
                                         onClick={handleLoadSelectedModel}
-                                        disabled={isLoading}
+                                        disabled={
+                                            isLoading || isCheckingLoadedModels
+                                        }
                                         title="Load the selected model into the provider"
                                     >
                                         Load Selected Model
@@ -3159,7 +3261,9 @@ export default function ChatPanel({
                                         type="button"
                                         className="model-action-btn"
                                         onClick={handleReloadLastUsedModel}
-                                        disabled={isLoading}
+                                        disabled={
+                                            isLoading || isCheckingLoadedModels
+                                        }
                                         title="Select and load the last used model"
                                     >
                                         Reload Last Used Model
@@ -3243,6 +3347,7 @@ export default function ChatPanel({
                             value={input}
                             onChange={handleInputChange}
                             onKeyDown={handleKeyDown}
+                            onFocus={handleLoadedModelsFocusCheck}
                             placeholder={
                                 mode === 'editor'
                                     ? 'Describe what to write, or use /continue, /rewrite...'
@@ -3569,7 +3674,10 @@ export default function ChatPanel({
                                                         onClick={() =>
                                                             void handleUnloadLoadedModel()
                                                         }
-                                                        disabled={isLoading}
+                                                        disabled={
+                                                            isLoading ||
+                                                            isCheckingLoadedModels
+                                                        }
                                                         title="Unload the loaded model from the provider"
                                                     >
                                                         Unload Loaded Model
@@ -3601,6 +3709,7 @@ export default function ChatPanel({
                                 disabled={
                                     !input.trim() ||
                                     isLoading ||
+                                    isCheckingLoadedModels ||
                                     selectedModel === 'Select a Model'
                                 }
                                 title={

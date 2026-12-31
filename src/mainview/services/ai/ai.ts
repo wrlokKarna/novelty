@@ -40,6 +40,8 @@ export interface ChatCompletionRequest {
     stream?: boolean;
     tools?: LLMTool[];
     stream_options?: boolean | { include_usage?: boolean };
+    keep_alive?: number;
+    options?: { num_ctx?: number };
 }
 
 export interface ChatCompletionResponse {
@@ -384,7 +386,7 @@ async function readStreamingCompletion(
             readPromise,
             new Promise<{ done: true; value: undefined }>((_, reject) => {
                 const timer = setTimeout(() => {
-                    reader.cancel().catch(() => { });
+                    reader.cancel().catch(() => {});
                     reject(
                         new AIAbortError(
                             `No data received for ${Math.round(chunkTimeoutMs / 1000)}s, stream may be stuck`
@@ -505,10 +507,26 @@ async function runAgenticLoop(
     const { onChunk, onToolStep } = options;
     const rpc = getRPC();
 
-    const activeModel = options.enabledModel.provider.models.find(
+    const provider = options.enabledModel.provider;
+    const activeModel = provider.models.find(
         (m) => m.id === options.enabledModel.activeModelId
     );
     const modelLabel = activeModel?.label || 'local-model';
+
+    const runtimeParams =
+        provider.url?.endpoint?.type === 'ollama'
+            ? getProviderRuntimeParams(provider)
+            : null;
+    const runtimeRequestFields = runtimeParams
+        ? {
+              ...(runtimeParams.keepAlive !== undefined
+                  ? { keep_alive: runtimeParams.keepAlive }
+                  : {}),
+              ...(runtimeParams.numCtx !== undefined
+                  ? { options: { num_ctx: runtimeParams.numCtx } }
+                  : {}),
+          }
+        : {};
 
     const configuredRounds = options.maxToolRounds ?? 10;
     const maxRounds = configuredRounds <= 0 ? Infinity : configuredRounds;
@@ -522,8 +540,8 @@ async function runAgenticLoop(
         const allTools = await getCachedTools();
         const tools = options.allowedToolNames
             ? allTools.filter((tool) =>
-                options.allowedToolNames!.includes(tool.function.name)
-            )
+                  options.allowedToolNames!.includes(tool.function.name)
+              )
             : allTools;
         for (; round < maxRounds; round++) {
             const request: ChatCompletionRequest = {
@@ -533,7 +551,8 @@ async function runAgenticLoop(
                 max_tokens: options.maxTokens ?? 2048,
                 stream: !!onChunk,
                 ...(tools && tools.length > 0 ? { tools } : {}),
-                stream_options: { include_usage: true }
+                stream_options: { include_usage: true },
+                ...runtimeRequestFields,
             };
 
             console.log(
@@ -586,8 +605,8 @@ async function runAgenticLoop(
                             typeof toolCall.function.arguments === 'string'
                                 ? toolCall.function.arguments
                                 : JSON.stringify(
-                                    toolCall.function.arguments ?? {}
-                                ),
+                                      toolCall.function.arguments ?? {}
+                                  ),
                         result: deniedText,
                         status: 'error',
                     });
@@ -695,7 +714,8 @@ async function runAgenticLoop(
             temperature: options.temperature ?? 0.7,
             max_tokens: options.maxTokens ?? 2048,
             stream: !!onChunk,
-            stream_options: { include_usage: true }
+            stream_options: { include_usage: true },
+            ...runtimeRequestFields,
         };
         console.log('onChunk', onChunk);
 
@@ -721,7 +741,6 @@ async function runAgenticLoop(
         usage = roundResult.usage ?? usage;
 
         console.log('round result', roundResult);
-
 
         //if (roundResult.toolCalls.length === 0) break;
 
@@ -986,6 +1005,45 @@ function getProviderHeaders(provider: Provider): Record<string, string> {
     return headers;
 }
 
+export type ProviderRuntimeParams = {
+    keepAlive?: number;
+    numCtx?: number;
+    contextLength?: number;
+};
+
+export function getProviderRuntimeParams(
+    provider: Provider
+): ProviderRuntimeParams {
+    const runtime = provider.runtime;
+    let keepAlive: number | undefined;
+    if (runtime?.keepAlive === 'forever') {
+        keepAlive = -1;
+    } else if (runtime?.keepAlive === 'custom') {
+        const seconds = runtime.keepAliveSeconds;
+        if (
+            typeof seconds === 'number' &&
+            Number.isFinite(seconds) &&
+            seconds > 0
+        ) {
+            keepAlive = Math.floor(seconds);
+        }
+    }
+
+    let contextLength: number | undefined;
+    if (runtime?.contextLength === 'custom') {
+        const tokens = runtime.contextLengthTokens;
+        if (
+            typeof tokens === 'number' &&
+            Number.isFinite(tokens) &&
+            tokens > 0
+        ) {
+            contextLength = Math.floor(tokens);
+        }
+    }
+
+    return { keepAlive, numCtx: contextLength, contextLength };
+}
+
 export type ModelLoadResult = {
     loaded: boolean;
     instanceId?: string;
@@ -994,6 +1052,7 @@ export type ModelLoadResult = {
 export type ProviderLoadedModels = {
     names: string[];
     instanceIds: Record<string, string>;
+    supported: boolean;
 };
 
 export async function loadModelInProvider(
@@ -1006,6 +1065,17 @@ export async function loadModelInProvider(
 
     const headers = getProviderHeaders(provider);
     const type = provider.url?.endpoint?.type;
+    const runtimeParams = getProviderRuntimeParams(provider);
+    const ollamaBody = {
+        model: modelName,
+        prompt: '',
+        ...(runtimeParams.keepAlive !== undefined
+            ? { keep_alive: runtimeParams.keepAlive }
+            : {}),
+        ...(runtimeParams.numCtx !== undefined
+            ? { options: { num_ctx: runtimeParams.numCtx } }
+            : {}),
+    };
     const attempts: Array<'ollama' | 'lmstudio' | 'openai'> =
         type === 'ollama'
             ? ['ollama', 'lmstudio', 'openai']
@@ -1021,11 +1091,7 @@ export async function loadModelInProvider(
                 const response = await fetch(`${base}/api/generate`, {
                     method: 'POST',
                     headers,
-                    body: JSON.stringify({
-                        model: modelName,
-                        prompt: '',
-                        keep_alive: -1,
-                    }),
+                    body: JSON.stringify(ollamaBody),
                     signal: AbortSignal.timeout(120_000),
                 });
                 if (response.ok) {
@@ -1039,7 +1105,12 @@ export async function loadModelInProvider(
                 const response = await fetch(`${base}/api/v1/models/load`, {
                     method: 'POST',
                     headers,
-                    body: JSON.stringify({ model: modelName }),
+                    body: JSON.stringify({
+                        model: modelName,
+                        ...(runtimeParams.contextLength !== undefined
+                            ? { context_length: runtimeParams.contextLength }
+                            : {}),
+                    }),
                     signal: AbortSignal.timeout(120_000),
                 });
                 if (response.ok) {
@@ -1062,6 +1133,22 @@ export async function loadModelInProvider(
                         messages: [{ role: 'user', content: ' ' }],
                         max_tokens: 1,
                         stream: false,
+                        ...(type === 'ollama'
+                            ? {
+                                  ...(runtimeParams.keepAlive !== undefined
+                                      ? {
+                                            keep_alive: runtimeParams.keepAlive,
+                                        }
+                                      : {}),
+                                  ...(runtimeParams.numCtx !== undefined
+                                      ? {
+                                            options: {
+                                                num_ctx: runtimeParams.numCtx,
+                                            },
+                                        }
+                                      : {}),
+                              }
+                            : {}),
                     }),
                     signal: AbortSignal.timeout(120_000),
                 });
@@ -1076,7 +1163,10 @@ export async function loadModelInProvider(
                 );
             }
         } catch (error) {
-            console.warn(`[model load] ${attempt} failed for ${modelName}:`, error);
+            console.warn(
+                `[model load] ${attempt} failed for ${modelName}:`,
+                error
+            );
         }
     }
     return { loaded: false };
@@ -1094,7 +1184,8 @@ export async function getLoadedModelsInProvider(
     provider: Provider
 ): Promise<ProviderLoadedModels> {
     const base = getProviderBaseUrl(provider);
-    if (!base) return { names: [], instanceIds: {} };
+    console.log('tmp: ', base);
+    if (!base) return { names: [], instanceIds: {}, supported: false };
     const headers = getProviderHeaders(provider);
 
     // Ollama running models
@@ -1110,7 +1201,7 @@ export async function getLoadedModelsInProvider(
             const names = (data.models ?? [])
                 .map((m) => m.name ?? m.model ?? '')
                 .filter(Boolean);
-            if (names.length > 0) return { names, instanceIds: {} };
+            return { names, instanceIds: {}, supported: true };
         }
     } catch {
         /* try LM Studio native API */
@@ -1140,12 +1231,12 @@ export async function getLoadedModelsInProvider(
                 names.push(key);
                 instanceIds[key] = instance.id ?? key;
             }
-            return { names, instanceIds };
+            return { names, instanceIds, supported: true };
         }
     } catch {
         /* provider does not expose loaded-model listing */
     }
-    return { names: [], instanceIds: {} };
+    return { names: [], instanceIds: {}, supported: false };
 }
 
 export async function unloadModelInProvider(
@@ -1194,7 +1285,7 @@ export async function unloadModelInProvider(
     return false;
 }
 
-    /*
+/*
 
     const baseURL = provider.url.base
     const getPSEndPoint = provider.url.endpoint.type === 'lm-studio' ? '/api/ps' : '/api/generate';

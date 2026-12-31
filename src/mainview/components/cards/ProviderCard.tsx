@@ -10,7 +10,12 @@ import {
     IconTrash,
     IconX,
 } from '@tabler/icons-react';
-import type { Model, Provider } from '../../../shared/types/ai/provider';
+import type {
+    Model,
+    Provider,
+    ProviderContextLengthMode,
+    ProviderKeepAliveMode,
+} from '../../../shared/types/ai/provider';
 import { useSettings } from '../../contexts/SettingsContext';
 import {
     checkProviderConnection,
@@ -95,6 +100,15 @@ export default function ProviderCard(props: Props) {
 
         enabled: isAddType ? true : (props.cardData?.config?.enabled ?? false),
         api: isAddType ? '' : (props.cardData?.config?.api ?? ''),
+        runtime: {
+            keepAlive: props.cardData?.config.runtime?.keepAlive ?? 'forever',
+            keepAliveSeconds:
+                props.cardData?.config.runtime?.keepAliveSeconds ?? 300,
+            contextLength:
+                props.cardData?.config.runtime?.contextLength ?? 'default',
+            contextLengthTokens:
+                props.cardData?.config.runtime?.contextLengthTokens ?? 4096,
+        },
     });
 
     const [apiKey, setApiKey] = useState(conf.api || '');
@@ -116,6 +130,21 @@ export default function ProviderCard(props: Props) {
 
         return () => clearTimeout(timer);
     }, [conf]); //[conf, updateProviderConf, isAddType, props.cardData?.index]
+
+    const updateRuntime = (
+        patch: Partial<NonNullable<Provider['runtime']>>
+    ) => {
+        setConf((prev) => ({
+            ...prev,
+            runtime: {
+                keepAlive: prev.runtime?.keepAlive ?? 'forever',
+                keepAliveSeconds: prev.runtime?.keepAliveSeconds ?? 300,
+                contextLength: prev.runtime?.contextLength ?? 'default',
+                contextLengthTokens: prev.runtime?.contextLengthTokens ?? 4096,
+                ...patch,
+            },
+        }));
+    };
 
     const previewUrl = getProviderApiUrl(conf) || 'https://api.example.com';
 
@@ -425,6 +454,109 @@ export default function ProviderCard(props: Props) {
 
                     <div className={styles.previewUrl}>
                         Full URL: <span>{previewUrl}</span>
+                    </div>
+                </div>
+
+                <div className={styles.runtimeSection}>
+                    <div className={styles.settingsRow}>
+                        <label>Model Runtime</label>
+                    </div>
+                    <div className={styles.inputFields}>
+                        <div className={styles.inputGroup}>
+                            <label htmlFor={`keep-alive-${conf.id}`}>
+                                Keep Alive
+                            </label>
+                            <select
+                                id={`keep-alive-${conf.id}`}
+                                value={conf.runtime?.keepAlive ?? 'forever'}
+                                onChange={(e) =>
+                                    updateRuntime({
+                                        keepAlive: e.target
+                                            .value as ProviderKeepAliveMode,
+                                    })
+                                }
+                            >
+                                <option value="forever">Forever (-1)</option>
+                                <option value="default">
+                                    Respect Ollama default
+                                </option>
+                                <option value="custom">Custom duration</option>
+                            </select>
+                        </div>
+                        {conf.runtime?.keepAlive === 'custom' && (
+                            <div className={styles.inputGroup}>
+                                <label
+                                    htmlFor={`keep-alive-seconds-${conf.id}`}
+                                >
+                                    Duration (seconds)
+                                </label>
+                                <input
+                                    id={`keep-alive-seconds-${conf.id}`}
+                                    type="number"
+                                    min={1}
+                                    step={1}
+                                    value={conf.runtime.keepAliveSeconds ?? 300}
+                                    onChange={(e) =>
+                                        updateRuntime({
+                                            keepAliveSeconds: Math.max(
+                                                1,
+                                                Math.floor(
+                                                    Number(e.target.value) || 1
+                                                )
+                                            ),
+                                        })
+                                    }
+                                />
+                            </div>
+                        )}
+                        <div className={styles.inputGroup}>
+                            <label htmlFor={`context-length-${conf.id}`}>
+                                Context Length
+                            </label>
+                            <select
+                                id={`context-length-${conf.id}`}
+                                value={conf.runtime?.contextLength ?? 'default'}
+                                onChange={(e) =>
+                                    updateRuntime({
+                                        contextLength: e.target
+                                            .value as ProviderContextLengthMode,
+                                    })
+                                }
+                            >
+                                <option value="default">
+                                    Provider default
+                                </option>
+                                <option value="custom">Custom tokens</option>
+                            </select>
+                        </div>
+                        {conf.runtime?.contextLength === 'custom' && (
+                            <div className={styles.inputGroup}>
+                                <label
+                                    htmlFor={`context-length-tokens-${conf.id}`}
+                                >
+                                    Context Tokens
+                                </label>
+                                <input
+                                    id={`context-length-tokens-${conf.id}`}
+                                    type="number"
+                                    min={1}
+                                    step={1}
+                                    value={
+                                        conf.runtime.contextLengthTokens ?? 4096
+                                    }
+                                    onChange={(e) =>
+                                        updateRuntime({
+                                            contextLengthTokens: Math.max(
+                                                1,
+                                                Math.floor(
+                                                    Number(e.target.value) || 1
+                                                )
+                                            ),
+                                        })
+                                    }
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
 

@@ -78,6 +78,8 @@ export type ProviderSettings = {
     agentProfiles: AgentProfile[];
     reselectLastUsedModel: boolean;
     profileDefaultModelOverrides: boolean;
+    enableLoadedModelsPolling: boolean;
+    loadedModelsPollIntervalSec: number;
 };
 
 export type EmbeddingSettings = {

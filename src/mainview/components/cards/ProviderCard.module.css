@@ -201,6 +201,30 @@
     }
 }
 
+.runtimeSection {
+    margin-bottom: 18px;
+
+    .inputFields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px auto 4px auto;
+
+        label {
+            color: var(--text-secondary);
+        }
+        input,
+        select {
+            margin-top: 4px;
+            cursor: pointer;
+            padding: 6px 8px;
+        }
+        input {
+            cursor: text;
+        }
+    }
+}
+
 .apiSection {
     margin-bottom: 12px;
     a {
