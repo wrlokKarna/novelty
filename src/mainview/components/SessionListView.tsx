@@ -117,12 +117,10 @@ export default function SessionListView({
                         <span className="session-list-item-timestamp">
                             {formatTime(session.updatedAt)}
                         </span>
-                        <span>
-                            {session.id === activeSessionId &&
-                            session.totalTokens > 0
-                                ? session.totalTokens
-                                : ''}
-                        </span>
+                        {session.id === activeSessionId &&
+                            session.totalTokens > 0 && (
+                                <span>{session.totalTokens}</span>
+                            )}
                     </div>
 
                     <div

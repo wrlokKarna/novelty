@@ -2639,18 +2639,14 @@ export default function ChatPanel({
                         <IconArchive size={14} />
                         Vault
                     </button>
-                    <>
-                        {activeView === 'chat'
-                            ? sortDescActiveSessions.map((s) => (
-                                  <span>
-                                      {s.id === activeSessionId &&
-                                      s.totalTokens > 0
-                                          ? s.totalTokens
-                                          : ''}
-                                  </span>
-                              ))
-                            : ''}
-                    </>
+                    {activeView === 'chat' &&
+                        sortDescActiveSessions.map(
+                            (s) =>
+                                s.id === activeSessionId &&
+                                s.totalTokens > 0 && (
+                                    <span>{s.totalTokens}</span>
+                                )
+                        )}{' '}
                 </div>
                 <div className="chat-panel-header-actions">
                     {activeView === 'chat' && project && (
