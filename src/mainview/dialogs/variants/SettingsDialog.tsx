@@ -13,6 +13,7 @@ import {
     Toggle,
 } from '@/mainview/components/settings/SettingsWrappers';
 import AppearanceTab from '@/mainview/components/settings/tabs/AppearanceTab';
+import { useProject } from '@/mainview/contexts/ProjectContext';
 import type { AgentProfile } from '@/shared/types/project/settings';
 import ProviderCard from '../../components/cards/ProviderCard';
 import SettingsCard from '../../components/cards/SettingsCard';
@@ -331,10 +332,12 @@ function ProjectsTab() {
         settings,
         updateProjects,
         openDirectory,
-        revealInExplorer,
+        //revealInExplorer,
         isLocked,
     } = useSettings();
     if (!settings) return null;
+
+    const { project } = useProject();
 
     const handleSelectPath = async () => {
         const path = await openDirectory('Select Default Projects Directory');
@@ -347,12 +350,13 @@ function ProjectsTab() {
         const rpc = getRPC();
         await rpc.request['open-projects']();
     };
-
+    /*
     const handleOpenProjectFolder = async () => {
         if (settings.projects.defaultProjectsDir) {
             await revealInExplorer(settings.projects.defaultProjectsDir);
         }
     };
+    */
 
     const handleOpenProject = async (projectId: string) => {
         const rpc = getRPC();
@@ -391,17 +395,21 @@ function ProjectsTab() {
                         </div>
                     </div>
                     <div className={styles.buttonRow}>
+                        {project?.id && (
+                            <button
+                                type="button"
+                                //onClick={handleOpenProjects}
+                                onClick={() => handleOpenProject(project.id)}
+                                disabled={isLocked}
+                                className={styles.btnSecondary}
+                            >
+                                Open Projects
+                            </button>
+                        )}
                         <button
                             type="button"
+                            //onClick={handleOpenProjectFolder}
                             onClick={handleOpenProjects}
-                            disabled={isLocked}
-                            className={styles.btnSecondary}
-                        >
-                            Open Projects
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleOpenProjectFolder}
                             disabled={
                                 isLocked ||
                                 !settings.projects.defaultProjectsDir
