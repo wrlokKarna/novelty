@@ -110,7 +110,16 @@ export default function ThemeCardBase({
             onPointerEnter={() => onPreviewStart?.(previewScheme)}
             onPointerLeave={onPreviewEnd}
             onFocus={() => onPreviewStart?.(previewScheme)}
-            onBlur={onPreviewEnd}
+            onBlur={(event) => {
+                if (
+                    event.currentTarget.contains(
+                        event.relatedTarget as Node | null
+                    )
+                ) {
+                    return;
+                }
+                onPreviewEnd?.();
+            }}
         >
             <div className={commonStyles.themeHeader}>
                 {headerStart}

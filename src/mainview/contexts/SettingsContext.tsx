@@ -4,6 +4,7 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useRef,
     useState,
 } from 'react';
 import type { Provider } from '../../shared/types/ai/provider';
@@ -91,6 +92,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const [encryptionMode, setEncryptionMode] = useState<
         'machine' | 'password' | 'none'
     >('none');
+    const updateSeqRef = useRef(0);
 
     const loadSettings = useCallback(async () => {
         await new Promise((r) => setTimeout(r, 1000));
@@ -129,15 +131,41 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             const rpc = getRPC();
             if (isLocked) throw new Error('Settings are locked');
 
-            await rpc.request['settings:set']({ key, value });
-            const [loadedSettings, locked, mode] = await Promise.all([
-                rpc.request['settings:get-all'](),
-                rpc.request['settings:is-locked'](),
-                rpc.request['settings:get-encryption-mode'](),
-            ]);
-            setSettings(loadedSettings);
-            setIsLocked(locked);
-            setEncryptionMode(mode);
+            const seq = ++updateSeqRef.current;
+            let hasPrevious = false;
+            let previousValue: Settings[K] | undefined;
+
+            setSettings((prev) => {
+                if (!prev) return prev;
+                if (!hasPrevious) {
+                    hasPrevious = true;
+                    previousValue = prev[key];
+                }
+                return { ...prev, [key]: value };
+            });
+
+            try {
+                await rpc.request['settings:set']({ key, value });
+                const [loadedSettings, locked, mode] = await Promise.all([
+                    rpc.request['settings:get-all'](),
+                    rpc.request['settings:is-locked'](),
+                    rpc.request['settings:get-encryption-mode'](),
+                ]);
+                if (seq === updateSeqRef.current) {
+                    setSettings(loadedSettings);
+                    setIsLocked(locked);
+                    setEncryptionMode(mode);
+                }
+            } catch (error) {
+                if (seq === updateSeqRef.current && hasPrevious) {
+                    setSettings((prev) =>
+                        prev
+                            ? { ...prev, [key]: previousValue as Settings[K] }
+                            : prev
+                    );
+                }
+                throw error;
+            }
         },
         [isLocked]
     );

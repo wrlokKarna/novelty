@@ -144,11 +144,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         const root = document.documentElement;
+        const setAttr = (name: string, value: string) => {
+            if (root.getAttribute(name) !== value) {
+                root.setAttribute(name, value);
+            }
+        };
 
-        root.setAttribute('data-theme', resolved.resolvedScheme);
-        root.setAttribute('data-palette', resolved.effectiveThemeId);
-        root.setAttribute('data-shape', themeSettings.shape);
-        root.setAttribute('data-density', themeSettings.density);
+        setAttr('data-theme', resolved.resolvedScheme);
+        setAttr('data-palette', resolved.effectiveThemeId);
+        setAttr('data-shape', themeSettings.shape);
+        setAttr('data-density', themeSettings.density);
 
         for (const key of appliedCustomKeysRef.current) {
             root.style.removeProperty(key);

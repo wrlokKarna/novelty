@@ -70,6 +70,7 @@ export default function AppearanceTab() {
 
     const [draft, setDraft] = useState<ThemeDraft | null>(null);
     const previewTimerRef = useRef<number | null>(null);
+    const previewOwnerRef = useRef<ThemeActive | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const builderRef = useRef<HTMLDivElement>(null);
 
@@ -97,6 +98,7 @@ export default function AppearanceTab() {
             if (previewTimerRef.current !== null) {
                 window.clearTimeout(previewTimerRef.current);
             }
+            previewOwnerRef.current = null;
             clearPreview();
         },
         [clearPreview]
@@ -163,17 +165,27 @@ export default function AppearanceTab() {
         if (previewTimerRef.current !== null) {
             window.clearTimeout(previewTimerRef.current);
         }
+        previewOwnerRef.current = baseId;
         previewTimerRef.current = window.setTimeout(() => {
             previewTimerRef.current = null;
             previewTheme(baseId, scheme);
         }, 140);
     };
 
-    const endPreview = () => {
+    const endPreview = (ownerId?: ThemeActive) => {
+        // Ignore blur/leave from a previously focused card while another card owns the preview.
+        if (
+            ownerId !== undefined &&
+            previewOwnerRef.current !== null &&
+            previewOwnerRef.current !== ownerId
+        ) {
+            return;
+        }
         if (previewTimerRef.current !== null) {
             window.clearTimeout(previewTimerRef.current);
             previewTimerRef.current = null;
         }
+        previewOwnerRef.current = null;
         clearPreview();
     };
 
@@ -615,16 +627,19 @@ export default function AppearanceTab() {
                                         isPreviewing={
                                             preview?.themeId === theme.id
                                         }
-                                        onSelect={(selected) =>
-                                            setActiveTheme(selected.id)
-                                        }
+                                        onSelect={(selected) => {
+                                            endPreview();
+                                            setActiveTheme(selected.id);
+                                        }}
                                         onUseAsBase={(selected) =>
                                             handleOpenCreate(selected.id)
                                         }
                                         onPreviewStart={(selected, scheme) =>
                                             startPreview(selected.id, scheme)
                                         }
-                                        onPreviewEnd={endPreview}
+                                        onPreviewEnd={() =>
+                                            endPreview(theme.id)
+                                        }
                                     />
                                 ))}
 
@@ -637,9 +652,10 @@ export default function AppearanceTab() {
                                             preview?.themeId === theme.id
                                         }
                                         activeScheme={preferredScheme}
-                                        onSelect={(selected) =>
-                                            setActiveTheme(selected.id)
-                                        }
+                                        onSelect={(selected) => {
+                                            endPreview();
+                                            setActiveTheme(selected.id);
+                                        }}
                                         onEdit={handleOpenEdit}
                                         onDelete={handleDeleteCustomTheme}
                                         onUseAsBase={(selected) =>
@@ -648,7 +664,9 @@ export default function AppearanceTab() {
                                         onPreviewStart={(selected, scheme) =>
                                             startPreview(selected.id, scheme)
                                         }
-                                        onPreviewEnd={endPreview}
+                                        onPreviewEnd={() =>
+                                            endPreview(theme.id)
+                                        }
                                     />
                                 ))}
                             </div>
