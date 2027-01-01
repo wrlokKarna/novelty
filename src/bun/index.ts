@@ -88,7 +88,6 @@ import * as settingsDB from './services/settings/settings';
 import type { ProcessAiPromptParams } from './temp/mainMCP.js';
 import './services/mcp/tools/compendium_tools.js';
 import './services/mcp/tools/manuscript_tools.js';
-
 import './services/mcp/tools/plotThread_tools.js';
 import './services/mcp/tools/storyBeat_tools.js';
 import './services/mcp/tools/projectTemplate_tools';
@@ -663,11 +662,11 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                     db,
                     projectId,
                     baseType as
-                    | 'character'
-                    | 'location'
-                    | 'organization'
-                    | 'item'
-                    | 'lore'
+                        | 'character'
+                        | 'location'
+                        | 'organization'
+                        | 'item'
+                        | 'lore'
                 );
                 return result;
             },
@@ -682,11 +681,11 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                     db,
                     projectId,
                     baseType as
-                    | 'character'
-                    | 'location'
-                    | 'organization'
-                    | 'item'
-                    | 'lore'
+                        | 'character'
+                        | 'location'
+                        | 'organization'
+                        | 'item'
+                        | 'lore'
                 );
                 return result;
             },
@@ -705,11 +704,11 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                     db,
                     projectId,
                     baseType as
-                    | 'character'
-                    | 'location'
-                    | 'organization'
-                    | 'item'
-                    | 'lore',
+                        | 'character'
+                        | 'location'
+                        | 'organization'
+                        | 'item'
+                        | 'lore',
                     customFields,
                     layout
                 );
@@ -927,9 +926,7 @@ const mainRPC = defineElectrobunRPC<SelectorSchema>('bun', {
                 await storyBeatEventsDB.deleteEvent(db, id);
             },
             'usage:log': async (token: AITokens) => {
-                return await usageDB.logUsage(db,
-                    token
-                );
+                return await usageDB.logUsage(db, token);
             },
             'usage:get-stats': async ({
                 period,

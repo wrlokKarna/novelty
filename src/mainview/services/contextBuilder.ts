@@ -46,7 +46,7 @@ export interface BuildContextResult {
 }
 
 const ENTRY_PROMPT_INSTRUCTION =
-    '\n You are helpful assitant for the novel writing app. Output the tool calling response in JSON schema format in short.'
+    '\n You are helpful assitant for the novel writing app. Output the tool calling response in JSON schema format in short.';
 function formatProjectPrompt(project: Project): string {
     const lines: string[] = [];
     lines.push(
@@ -205,7 +205,7 @@ export function buildContext(params: BuildContextParams): BuildContextResult {
 
     const protectedParts: string[] = [
         formatProjectPrompt(project),
-        ...([ENTRY_PROMPT_INSTRUCTION]),
+        ...[ENTRY_PROMPT_INSTRUCTION],
         customPrompt?.trim() ? `\n${customPrompt.trim()}` : '',
     ].filter(Boolean);
 

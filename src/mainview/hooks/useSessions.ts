@@ -74,7 +74,7 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
                 title: title || 'New Chat',
                 isArchived: false,
                 isManuallyNamed: false,
-                totalTokens: 0
+                totalTokens: 0,
             };
             const created = await sessionsDb.create(newSession);
             setSessions((prev) => [...prev, created]);
@@ -120,12 +120,18 @@ export function useSessions(projectId?: string | null): UseSessionsReturn {
         setActiveSessionId((prev) => (prev === id ? null : prev));
     }, []);
 
-    const updateSession = useCallback(async (id: string, totalTokens: number) => {
-        await sessionsDb.update(id, { totalTokens } as Partial<NewChatSession>);
-        setSessions((prev) => prev.map((s) => s.id === id ?
-            { ...s, totalTokens } : s))
-        console.log(sessions)
-    }, [])
+    const updateSession = useCallback(
+        async (id: string, totalTokens: number) => {
+            await sessionsDb.update(id, {
+                totalTokens,
+            } as Partial<NewChatSession>);
+            setSessions((prev) =>
+                prev.map((s) => (s.id === id ? { ...s, totalTokens } : s))
+            );
+            console.log(sessions);
+        },
+        []
+    );
 
     return {
         sessions,
