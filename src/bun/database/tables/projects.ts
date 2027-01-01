@@ -65,6 +65,7 @@ function parseProject(row: typeof projects.$inferSelect): Project {
         genres: [],
         tags: [],
         themes: [],
+        inspirations: [],
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
     };

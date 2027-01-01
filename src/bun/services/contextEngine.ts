@@ -67,6 +67,9 @@ function formatProjectPrompt(project: Project): string {
         lines.push(`\nGenres: ${project.genres.join(', ')}`);
     if (project.themes?.length)
         lines.push(`Themes: ${project.themes.join(', ')}`);
+    if (project.inspirations?.length) {
+        lines.push(`Inspirations: ${project.inspirations.join(', ')}`)
+    }
     return lines.join('\n');
 }
 

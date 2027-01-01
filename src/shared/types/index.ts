@@ -1,3 +1,4 @@
+import type { Inspiration } from '@/shared/types/project';
 import type { SeriesArchitecture } from './series';
 
 export type ProjectScope = 'fast_paced' | 'standard' | 'epic';
@@ -55,6 +56,7 @@ export type Project = {
     genres: string[];
     tags: string[];
     themes: string[];
+    inspirations: Inspiration[];
     createdAt: Date;
     updatedAt: Date;
 };

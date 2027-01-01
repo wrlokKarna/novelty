@@ -530,6 +530,7 @@ export default function ProjectManager({
                 genres: selectedGenres,
                 tags: selectedTags,
                 themes: selectedThemes,
+                inspirations: inspirations,
                 primaryGenre,
                 primaryTheme,
                 metadata,

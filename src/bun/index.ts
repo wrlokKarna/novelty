@@ -91,6 +91,8 @@ import './services/mcp/tools/manuscript_tools.js';
 import './services/mcp/tools/plotThread_tools.js';
 import './services/mcp/tools/storyBeat_tools.js';
 import './services/mcp/tools/projectTemplate_tools';
+import './services/mcp/tools/getProject_tool.js'
+
 
 //registerAllTools();
 try {
