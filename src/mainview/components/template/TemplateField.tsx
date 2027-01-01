@@ -1,6 +1,12 @@
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { IconCheck, IconPencil, IconPhoto, IconX } from '@tabler/icons-react';
+import {
+    IconCheck,
+    IconPencil,
+    IconPhoto,
+    IconTrash,
+    IconX,
+} from '@tabler/icons-react';
 import type { CompendiumCategory } from '../../../shared/types/project/compendium';
 import type {
     FieldDefinition,
@@ -467,9 +473,29 @@ function FieldFile(props: ViewProps) {
 function FieldPortrait(props: ViewProps) {
     const { field, value, onChange } = props;
     const src = value as string | undefined;
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    function handleBoxClick() {
+        if (src) {
+            setIsPreviewOpen(true);
+        } else {
+            fileInputRef.current?.click();
+        }
+    }
+
+    function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => onChange?.(reader.result as string);
+        reader.readAsDataURL(file);
+        e.target.value = '';
+    }
+
     return (
         <ViewShell {...props}>
-            <div className={styles.portraitBox}>
+            <div className={styles.portraitBox} onClick={handleBoxClick}>
                 {src ? (
                     <img
                         src={src}
@@ -479,19 +505,73 @@ function FieldPortrait(props: ViewProps) {
                 ) : (
                     <IconPhoto size={28} />
                 )}
+
+                {!src && (
+                    <div className={styles.portraitOverlay}>Add Portrait</div>
+                )}
+
+                {src && (
+                    <div className={styles.portraitCornerActions}>
+                        <button
+                            type="button"
+                            className={styles.changePortraitCornerBtn}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                fileInputRef.current?.click();
+                            }}
+                        >
+                            Change Portrait
+                        </button>
+                        <button
+                            type="button"
+                            title="Remove Portrait"
+                            className={styles.removePortraitCornerBtn}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onChange?.(undefined);
+                            }}
+                        >
+                            <IconTrash size={13} />
+                        </button>
+                    </div>
+                )}
             </div>
+
             <input
+                ref={fileInputRef}
                 type="file"
                 accept="image/*"
-                className={styles.fileInput}
-                onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = () => onChange?.(reader.result as string);
-                    reader.readAsDataURL(file);
-                }}
+                className={styles.hiddenFileInput}
+                onChange={handleFileChange}
             />
+
+            {isPreviewOpen && src && (
+                <div
+                    className={styles.previewBackdrop}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setIsPreviewOpen(false);
+                    }}
+                >
+                    <button
+                        type="button"
+                        className={styles.previewCloseBtn}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setIsPreviewOpen(false);
+                        }}
+                        title="Close Preview"
+                    >
+                        <IconX size={20} />
+                    </button>
+                    <img
+                        src={src}
+                        alt={field.label}
+                        className={styles.previewFullImage}
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                </div>
+            )}
         </ViewShell>
     );
 }
