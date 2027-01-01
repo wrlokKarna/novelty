@@ -46,6 +46,17 @@ export type AgentProfile = {
     disabledTools: string[];
 };
 
+/** Fields persisted for built-in profiles; name/mode/prompt live in code. */
+export type BuiltinAgentProfileOverride = {
+    id: string;
+    defaultModelId: string | null;
+    lastUsedModelId: string | null;
+    disableToolCalls: boolean;
+    disabledTools: string[];
+};
+
+export type PersistedAgentProfile = BuiltinAgentProfileOverride | AgentProfile;
+
 export const BUILTIN_AGENT_PROFILES: AgentProfile[] = [
     {
         id: 'assistant',
@@ -80,6 +91,13 @@ export type ProviderSettings = {
     profileDefaultModelOverrides: boolean;
     enableLoadedModelsPolling: boolean;
     loadedModelsPollIntervalSec: number;
+};
+
+export type PersistedProviderSettings = Omit<
+    ProviderSettings,
+    'agentProfiles'
+> & {
+    agentProfiles: PersistedAgentProfile[];
 };
 
 export type EmbeddingSettings = {
@@ -138,4 +156,8 @@ export type Settings = {
     storage: StorageSettings;
     appearance: AppearanceSettings;
     embeddings: EmbeddingSettings;
+};
+
+export type PersistedSettings = Omit<Settings, 'providers'> & {
+    providers: PersistedProviderSettings;
 };

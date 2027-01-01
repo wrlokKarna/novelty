@@ -18,6 +18,8 @@ import { Utils } from 'electrobun/main';
 import {
     BUILTIN_AGENT_PROFILES,
     type AgentProfile,
+    type PersistedAgentProfile,
+    type PersistedSettings,
     type ProviderSettings,
     type Settings,
 } from '@/shared/types/project/settings';
@@ -34,7 +36,7 @@ interface EncryptedData {
 interface SettingsFile {
     encryptionMode: 'machine' | 'password' | 'none';
     encryptedData?: EncryptedData;
-    plainData?: Settings;
+    plainData?: PersistedSettings;
 }
 
 const defaultSettings: Settings = {
@@ -175,13 +177,37 @@ function decrypt(encryptedData: EncryptedData, key: Buffer): string {
     return decrypted;
 }
 
+/** Strip code-owned fields from built-in profiles before writing settings.json. */
+function serializeSettings(settings: Settings): PersistedSettings {
+    return {
+        ...settings,
+        providers: {
+            ...settings.providers,
+            agentProfiles: (settings.providers.agentProfiles ?? []).map(
+                (profile): PersistedAgentProfile => {
+                    if (!profile.builtin) return profile;
+                    return {
+                        id: profile.id,
+                        defaultModelId: profile.defaultModelId ?? null,
+                        lastUsedModelId: profile.lastUsedModelId ?? null,
+                        disableToolCalls: Boolean(profile.disableToolCalls),
+                        disabledTools: Array.isArray(profile.disabledTools)
+                            ? [...profile.disabledTools]
+                            : [],
+                    };
+                }
+            ),
+        },
+    };
+}
+
 function readSettingsFile(): SettingsFile {
     ensureDir();
     const path = getSettingsPath();
     if (!existsSync(path)) {
         const initial: SettingsFile = {
             encryptionMode: 'none',
-            plainData: { ...defaultSettings },
+            plainData: serializeSettings(defaultSettings),
         };
         initial.plainData!.storage.dataLocation = Utils.paths.userData;
         writeSettingsFile(initial);
@@ -193,7 +219,7 @@ function readSettingsFile(): SettingsFile {
     } catch {
         const fallback: SettingsFile = {
             encryptionMode: 'none',
-            plainData: { ...defaultSettings },
+            plainData: serializeSettings(defaultSettings),
         };
         fallback.plainData!.storage.dataLocation = Utils.paths.userData;
         writeSettingsFile(fallback);
@@ -221,11 +247,15 @@ export function getAllSettings(): Settings {
     const file = readSettingsFile();
     let settings: Settings;
     if (file.plainData) {
-        settingsCache = file.plainData;
-        settings = file.plainData;
+        settings = file.plainData as unknown as Settings;
+        settingsCache = settings;
     } else if (file.encryptionMode === 'none') {
-        settingsCache = file.plainData!;
-        settings = file.plainData!;
+        settings = serializeSettings(defaultSettings) as unknown as Settings;
+        settings.storage = {
+            ...settings.storage,
+            dataLocation: Utils.paths.userData,
+        };
+        settingsCache = settings;
     } else if (file.encryptionMode === 'machine' && file.encryptedData) {
         try {
             const key = getMachineKey();
@@ -449,10 +479,7 @@ function migrateAgentProfiles(settings: Settings): void {
                   builtin: true,
                   name: builtin.name,
                   mode: builtin.mode,
-                  systemPrompt:
-                      typeof found.systemPrompt === 'string'
-                          ? found.systemPrompt
-                          : '',
+                  systemPrompt: builtin.systemPrompt,
                   defaultModelId: found.defaultModelId ?? null,
                   lastUsedModelId: found.lastUsedModelId ?? null,
                   disableToolCalls: Boolean(found.disableToolCalls),
@@ -559,8 +586,9 @@ export function setSetting<K extends keyof Settings>(
 
 export function saveSettings(settings: Settings): void {
     const file = readSettingsFile();
+    const persisted = serializeSettings(settings);
     if (file.encryptionMode === 'none') {
-        file.plainData = settings;
+        file.plainData = persisted;
     } else {
         let key: Buffer;
         if (file.encryptionMode === 'machine') {
@@ -572,11 +600,11 @@ export function saveSettings(settings: Settings): void {
             const salt = Buffer.from(file.encryptedData.salt, 'hex');
             key = getPasswordKey('', salt);
         } else {
-            file.plainData = settings;
+            file.plainData = persisted;
             writeSettingsFile(file);
             return;
         }
-        const json = JSON.stringify(settings);
+        const json = JSON.stringify(persisted);
         file.encryptedData = encrypt(json, key);
     }
     settings.storage.dataLocation = Utils.paths.userData;
@@ -592,7 +620,7 @@ export function setEncryptionMode(
         const salt = randomBytes(32);
         const key = getPasswordKey(password, salt);
         const currentSettings = getAllSettings();
-        const json = JSON.stringify(currentSettings);
+        const json = JSON.stringify(serializeSettings(currentSettings));
         file.encryptionMode = 'password';
         file.encryptedData = encrypt(json, key);
         file.encryptedData.salt = salt.toString('hex');
@@ -600,7 +628,7 @@ export function setEncryptionMode(
         file.encryptionMode = 'machine';
         const key = getMachineKey();
         const currentSettings = getAllSettings();
-        const json = JSON.stringify(currentSettings);
+        const json = JSON.stringify(serializeSettings(currentSettings));
         file.encryptedData = encrypt(json, key);
         delete file.encryptedData?.salt;
         file.plainData = undefined;
@@ -650,7 +678,7 @@ export function resetSettings(): void {
     settingsCache = null;
     const file: SettingsFile = {
         encryptionMode: 'none',
-        plainData: { ...defaultSettings },
+        plainData: serializeSettings(defaultSettings),
     };
     file.plainData!.storage.dataLocation = Utils.paths.userData;
     writeSettingsFile(file);

@@ -8,9 +8,10 @@ import {
     useState,
 } from 'react';
 import type { Provider } from '../../shared/types/ai/provider';
-import type {
-    AgentProfile,
-    Settings,
+import {
+    BUILTIN_AGENT_PROFILES,
+    type AgentProfile,
+    type Settings,
 } from '../../shared/types/project/settings';
 import { getRPC } from './RPCContext';
 
@@ -265,11 +266,34 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const updateAgentProfile = useCallback(
         async (id: string, patch: Partial<AgentProfile>): Promise<boolean> => {
             if (!settings || isLocked) return false;
-            const nextProfiles = settings.providers.agentProfiles.map((p) =>
-                p.id === id
-                    ? { ...p, ...patch, id: p.id, builtin: p.builtin }
-                    : p
-            );
+            const nextProfiles = settings.providers.agentProfiles.map((p) => {
+                if (p.id !== id) return p;
+                if (!p.builtin) {
+                    return { ...p, ...patch, id: p.id, builtin: false };
+                }
+                const builtin = BUILTIN_AGENT_PROFILES.find(
+                    (b) => b.id === p.id
+                );
+                return {
+                    ...p,
+                    name: builtin?.name ?? p.name,
+                    mode: builtin?.mode ?? p.mode,
+                    systemPrompt: builtin?.systemPrompt ?? p.systemPrompt,
+                    defaultModelId:
+                        patch.defaultModelId !== undefined
+                            ? patch.defaultModelId
+                            : p.defaultModelId,
+                    lastUsedModelId:
+                        patch.lastUsedModelId !== undefined
+                            ? patch.lastUsedModelId
+                            : p.lastUsedModelId,
+                    disableToolCalls:
+                        patch.disableToolCalls ?? p.disableToolCalls,
+                    disabledTools: patch.disabledTools ?? p.disabledTools,
+                    id: p.id,
+                    builtin: true,
+                };
+            });
             return await updateProviders('agentProfiles', nextProfiles);
         },
         [settings, isLocked, updateProviders]

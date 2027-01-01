@@ -12,7 +12,10 @@ import {
 } from '@/mainview/components/settings/SettingsWrappers';
 import AppearanceTab from '@/mainview/components/settings/tabs/AppearanceTab';
 import { useProject } from '@/mainview/contexts/ProjectContext';
-import type { AgentProfile } from '@/shared/types/project/settings';
+import {
+    BUILTIN_AGENT_PROFILES,
+    type AgentProfile,
+} from '@/shared/types/project/settings';
 import ProviderCard from '../../components/cards/ProviderCard';
 import SettingsCard from '../../components/cards/SettingsCard';
 import ProvidersList from '../../components/lists/ProvidersList';
@@ -563,6 +566,9 @@ function AgentProfileEditor({
     isLocked: boolean;
     onUpdate: (patch: Partial<AgentProfile>) => void;
 }) {
+    const builtinDefinition = profile.builtin
+        ? BUILTIN_AGENT_PROFILES.find((b) => b.id === profile.id)
+        : undefined;
     const enabledConfigs = configs.filter((c) => c.enabled);
     const hasDefaultModelInList = enabledConfigs.some((c) =>
         c.models.some((m) => m.enabled && m.id === profile.defaultModelId)
@@ -571,6 +577,7 @@ function AgentProfileEditor({
         (t) => !profile.disabledTools.includes(t.name)
     ).length;
     const toolGroups = groupToolsByOperation(availableTools);
+    const [showAllTools, setShowAllTools] = useState(false);
 
     const toggleTool = (toolName: string) => {
         const disabledTools = profile.disabledTools.includes(toolName)
@@ -591,24 +598,28 @@ function AgentProfileEditor({
     };
 
     return (
-        <div className={styles.profileEditor}>
-            <div className={styles.profileField}>
-                <label
-                    className={styles.profileFieldLabel}
-                    htmlFor={`profile-name-${profile.id}`}
-                >
-                    Name
-                </label>
-                <input
-                    id={`profile-name-${profile.id}`}
-                    type="text"
-                    className={styles.textInputFull}
-                    value={profile.name}
-                    readOnly={profile.builtin || isLocked}
-                    placeholder="Profile name"
-                    onChange={(e) => onUpdate({ name: e.target.value })}
-                />
-            </div>
+        <div
+            className={`${styles.profileEditor}${profile.builtin ? ` ${styles.profileEditorBuiltin}` : ''}`}
+        >
+            {!profile.builtin && (
+                <div className={styles.profileField}>
+                    <label
+                        className={styles.profileFieldLabel}
+                        htmlFor={`profile-name-${profile.id}`}
+                    >
+                        Name
+                    </label>
+                    <input
+                        id={`profile-name-${profile.id}`}
+                        type="text"
+                        className={styles.textInputFull}
+                        value={profile.name}
+                        readOnly={isLocked}
+                        placeholder="Profile name"
+                        onChange={(e) => onUpdate({ name: e.target.value })}
+                    />
+                </div>
+            )}
 
             <div className={styles.profileField}>
                 <label
@@ -661,21 +672,34 @@ function AgentProfileEditor({
             </div>
 
             <div className={styles.profileField}>
-                <label
-                    className={styles.profileFieldLabel}
-                    htmlFor={`profile-prompt-${profile.id}`}
-                >
-                    System Prompt
-                </label>
+                {!profile.builtin && (
+                    <label
+                        className={styles.profileFieldLabel}
+                        htmlFor={`profile-prompt-${profile.id}`}
+                    >
+                        System Prompt
+                    </label>
+                )}
                 <textarea
                     id={`profile-prompt-${profile.id}`}
                     className={styles.profilePromptInput}
-                    value={profile.systemPrompt}
-                    disabled={isLocked}
+                    value={
+                        builtinDefinition?.systemPrompt ?? profile.systemPrompt
+                    }
+                    disabled={isLocked || profile.builtin}
                     placeholder="Additional instructions appended to the base system prompt..."
                     rows={4}
-                    onChange={(e) => onUpdate({ systemPrompt: e.target.value })}
+                    onChange={
+                        profile.builtin
+                            ? undefined
+                            : (e) => onUpdate({ systemPrompt: e.target.value })
+                    }
                 />
+                {profile.builtin && (
+                    <span className={styles.profileRowDesc}>
+                        Built-in prompt is read-only; fork to customize.
+                    </span>
+                )}
             </div>
 
             <div className={styles.settingRow}>
@@ -700,31 +724,14 @@ function AgentProfileEditor({
                         Tool Calls ({enabledToolCount}/{availableTools.length}{' '}
                         enabled)
                     </span>
-                    {availableTools.length > 0 && !profile.disableToolCalls && (
-                        <div className={styles.profileToolsActions}>
-                            <button
-                                type="button"
-                                className={styles.btnSecondary}
-                                disabled={isLocked}
-                                onClick={() => onUpdate({ disabledTools: [] })}
-                            >
-                                Enable all
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.btnSecondary}
-                                disabled={isLocked}
-                                onClick={() =>
-                                    onUpdate({
-                                        disabledTools: availableTools.map(
-                                            (t) => t.name
-                                        ),
-                                    })
-                                }
-                            >
-                                Disable all
-                            </button>
-                        </div>
+                    {availableTools.length > 0 && (
+                        <button
+                            type="button"
+                            className={styles.btnSecondary}
+                            onClick={() => setShowAllTools((v) => !v)}
+                        >
+                            {showAllTools ? 'Collapse all' : 'Expand all'}
+                        </button>
                     )}
                 </div>
                 {availableTools.length === 0 ? (
@@ -732,7 +739,9 @@ function AgentProfileEditor({
                         No MCP tools available.
                     </div>
                 ) : (
-                    <div className={styles.profileToolGroups}>
+                    <div
+                        className={`${styles.profileToolGroups}${showAllTools ? ` ${styles.profileToolGroupsExpanded}` : ''}`}
+                    >
                         {toolGroups.map((group) => {
                             const enabledInGroup = group.tools.filter(
                                 (t) => !profile.disabledTools.includes(t.name)
@@ -849,13 +858,13 @@ function ProvidersTab({ focusedProfileId }: { focusedProfileId?: string }) {
     } = useSettings();
     const availableTools = useAvailableTools();
     const [showNewProvider, setShowNewProvider] = useState(false);
-    const [expandedProfileId, setExpandedProfileId] = useState<string | null>(
-        focusedProfileId ?? null
+    const [expandedProfileIds, setExpandedProfileIds] = useState<Set<string>>(
+        () => new Set(focusedProfileId ? [focusedProfileId] : [])
     );
 
     useEffect(() => {
         if (!focusedProfileId) return;
-        setExpandedProfileId(focusedProfileId);
+        setExpandedProfileIds((prev) => new Set(prev).add(focusedProfileId));
         const timer = setTimeout(() => {
             document
                 .getElementById(`settings-profile-${focusedProfileId}`)
@@ -864,13 +873,27 @@ function ProvidersTab({ focusedProfileId }: { focusedProfileId?: string }) {
         return () => clearTimeout(timer);
     }, [focusedProfileId]);
 
+    const toggleProfileExpanded = (profileId: string) => {
+        setExpandedProfileIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(profileId)) {
+                next.delete(profileId);
+            } else {
+                next.add(profileId);
+            }
+            return next;
+        });
+    };
+
     const profiles = settings?.providers?.agentProfiles ?? [];
     const builtinProfiles = profiles.filter((p) => p.builtin);
     const customProfiles = profiles.filter((p) => !p.builtin);
 
     const handleFork = async (profileId: string) => {
         const forked = await forkAgentProfile(profileId);
-        if (forked) setExpandedProfileId(forked.id);
+        if (forked) {
+            setExpandedProfileIds((prev) => new Set(prev).add(forked.id));
+        }
     };
 
     const handleDelete = async (profile: AgentProfile) => {
@@ -881,13 +904,17 @@ function ProvidersTab({ focusedProfileId }: { focusedProfileId?: string }) {
             return;
         }
         const ok = await deleteAgentProfile(profile.id);
-        if (ok && expandedProfileId === profile.id) {
-            setExpandedProfileId(null);
+        if (ok) {
+            setExpandedProfileIds((prev) => {
+                const next = new Set(prev);
+                next.delete(profile.id);
+                return next;
+            });
         }
     };
 
     const renderProfileCard = (profile: AgentProfile) => {
-        const expanded = expandedProfileId === profile.id;
+        const expanded = expandedProfileIds.has(profile.id);
         return (
             <div
                 key={profile.id}
@@ -898,9 +925,7 @@ function ProvidersTab({ focusedProfileId }: { focusedProfileId?: string }) {
                     <button
                         type="button"
                         className={styles.profileCardToggle}
-                        onClick={() =>
-                            setExpandedProfileId(expanded ? null : profile.id)
-                        }
+                        onClick={() => toggleProfileExpanded(profile.id)}
                     >
                         <IconChevronDown
                             size={15}
