@@ -187,6 +187,7 @@
 /* Dropdown Select Controls */
 .selectWrapper {
     position: relative;
+    width: max-content;
     display: inline-flex;
     align-items: center;
 }
@@ -348,6 +349,12 @@
     color: #fff;
 }
 
+.textIconBtn {
+    svg {
+        vertical-align: middle;
+    }
+}
+
 /* Provider Headers */
 .providerSectionHeader {
     display: flex;
@@ -438,6 +445,12 @@
     background: var(--bg-elevated, #17181f);
     border: 1px solid rgba(255, 255, 255, 0.05);
     border-radius: var(--radius-sm, 7px);
+
+    &.active {
+        background-color: var(--accent-subtle);
+        border: 1px solid var(--text-accent);
+        color: var(--text-accent);
+    }
 }
 
 .monoId {
@@ -948,10 +961,20 @@
 
 .profileEditor {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: wrap;
     gap: 12px;
     padding: 12px;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
+
+    & > div:nth-child(-n + 2) {
+        flex: 1 1 calc(50% - 16px);
+        min-width: 260px;
+    }
+
+    & > div:nth-child(n + 3) {
+        flex: 1 1 100%;
+    }
 }
 
 .profileField {

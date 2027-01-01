@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-    //IconCheck,
+    IconArrowBearRight2,
     IconChevronDown,
-    IconCopy,
     IconFolder,
-    //IconPlus,
     IconPlus,
     IconTrash,
 } from '@tabler/icons-react';
@@ -328,13 +326,7 @@ function GeneralTab() {
 }
 
 function ProjectsTab() {
-    const {
-        settings,
-        updateProjects,
-        openDirectory,
-        //revealInExplorer,
-        isLocked,
-    } = useSettings();
+    const { settings, updateProjects, openDirectory, isLocked } = useSettings();
     if (!settings) return null;
 
     const { project } = useProject();
@@ -350,13 +342,6 @@ function ProjectsTab() {
         const rpc = getRPC();
         await rpc.request['open-projects']();
     };
-    /*
-    const handleOpenProjectFolder = async () => {
-        if (settings.projects.defaultProjectsDir) {
-            await revealInExplorer(settings.projects.defaultProjectsDir);
-        }
-    };
-    */
 
     const handleOpenProject = async (projectId: string) => {
         const rpc = getRPC();
@@ -398,25 +383,24 @@ function ProjectsTab() {
                         {project?.id && (
                             <button
                                 type="button"
-                                //onClick={handleOpenProjects}
                                 onClick={() => handleOpenProject(project.id)}
                                 disabled={isLocked}
-                                className={styles.btnSecondary}
+                                className={`${styles.btnSecondary} ${styles.textIconBtn}`}
                             >
-                                Open Projects
+                                <span> Open Project</span>{' '}
+                                <IconFolder size={18} />
                             </button>
                         )}
                         <button
                             type="button"
-                            //onClick={handleOpenProjectFolder}
                             onClick={handleOpenProjects}
                             disabled={
                                 isLocked ||
                                 !settings.projects.defaultProjectsDir
                             }
-                            className={styles.btnSecondary}
+                            className={`${styles.btnSecondary} ${styles.textIconBtn}`}
                         >
-                            Open Projects Folder
+                            <span>Open Projects</span> <IconFolder size={18} />
                         </button>
                     </div>
                     <div className={styles.settingRow}>
@@ -445,7 +429,10 @@ function ProjectsTab() {
                     {settings.projects.recentProjects.length > 0 ? (
                         <div className={styles.listSection}>
                             {settings.projects.recentProjects.map((id) => (
-                                <div key={id} className={styles.listItem}>
+                                <div
+                                    key={id}
+                                    className={`${styles.listItem} ${project?.id === id ? styles.active : ''}`}
+                                >
                                     <span className={styles.monoId}>{id}</span>
                                     <button
                                         type="button"
@@ -626,24 +613,6 @@ function AgentProfileEditor({
             <div className={styles.profileField}>
                 <label
                     className={styles.profileFieldLabel}
-                    htmlFor={`profile-prompt-${profile.id}`}
-                >
-                    System Prompt
-                </label>
-                <textarea
-                    id={`profile-prompt-${profile.id}`}
-                    className={styles.profilePromptInput}
-                    value={profile.systemPrompt}
-                    disabled={isLocked}
-                    placeholder="Additional instructions appended to the base system prompt..."
-                    rows={4}
-                    onChange={(e) => onUpdate({ systemPrompt: e.target.value })}
-                />
-            </div>
-
-            <div className={styles.profileField}>
-                <label
-                    className={styles.profileFieldLabel}
                     htmlFor={`profile-default-model-${profile.id}`}
                 >
                     Default Model
@@ -689,6 +658,24 @@ function AgentProfileEditor({
                     </select>
                     <IconChevronDown size={14} className={styles.selectIcon} />
                 </div>
+            </div>
+
+            <div className={styles.profileField}>
+                <label
+                    className={styles.profileFieldLabel}
+                    htmlFor={`profile-prompt-${profile.id}`}
+                >
+                    System Prompt
+                </label>
+                <textarea
+                    id={`profile-prompt-${profile.id}`}
+                    className={styles.profilePromptInput}
+                    value={profile.systemPrompt}
+                    disabled={isLocked}
+                    placeholder="Additional instructions appended to the base system prompt..."
+                    rows={4}
+                    onChange={(e) => onUpdate({ systemPrompt: e.target.value })}
+                />
             </div>
 
             <div className={styles.settingRow}>
@@ -939,7 +926,7 @@ function ProvidersTab({ focusedProfileId }: { focusedProfileId?: string }) {
                             disabled={isLocked}
                             onClick={() => void handleFork(profile.id)}
                         >
-                            <IconCopy size={14} />
+                            <IconArrowBearRight2 size={16} />
                         </button>
                         {!profile.builtin && (
                             <button
