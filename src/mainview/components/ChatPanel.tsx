@@ -2740,8 +2740,7 @@ export default function ChatPanel({
               (p) => p.id === loadedModel.providerId
           )
         : undefined;
-    // Show the ring for any active session; fall back to provider runtime or
-    // settings context length when no model is currently loaded.
+
     const modelContextTokens =
         loadedModel?.contextLength ??
         (loadedProvider
