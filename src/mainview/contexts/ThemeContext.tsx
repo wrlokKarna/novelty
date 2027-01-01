@@ -131,10 +131,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         [themeSettings, systemPrefersDark, cycleIndex]
     );
 
-    useEffect(() => {
-        console.log('[res1]', preview);
-    }, [preview]);
-
     const resolved = useMemo(
         () =>
             resolveEffectiveTheme(
@@ -153,7 +149,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
                 root.setAttribute(name, value);
             }
         };
-        console.log('[res]', resolved.resolvedShape, resolved.resolvedDensity);
+
         setAttr('data-theme', resolved.resolvedScheme);
         setAttr('data-palette', resolved.effectiveThemeId);
         setAttr('data-shape', resolved.resolvedShape);
