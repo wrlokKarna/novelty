@@ -1052,6 +1052,7 @@ export type ModelLoadResult = {
 export type ProviderLoadedModels = {
     names: string[];
     instanceIds: Record<string, string>;
+    contextLengths: Record<string, number>;
     supported: boolean;
 };
 
@@ -1180,12 +1181,25 @@ export async function getCurrentlyLoadedModelInProvider(
     return (await loadModelInProvider(provider, modelName)).loaded;
 }
 
+function readContextLength(value: unknown): number | undefined {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+        return undefined;
+    }
+    return Math.floor(value);
+}
+
 export async function getLoadedModelsInProvider(
     provider: Provider
 ): Promise<ProviderLoadedModels> {
     const base = getProviderBaseUrl(provider);
     console.log('tmp: ', base);
-    if (!base) return { names: [], instanceIds: {}, supported: false };
+    if (!base)
+        return {
+            names: [],
+            instanceIds: {},
+            contextLengths: {},
+            supported: false,
+        };
     const headers = getProviderHeaders(provider);
 
     // Ollama running models
@@ -1196,12 +1210,27 @@ export async function getLoadedModelsInProvider(
         });
         if (response.ok) {
             const data = (await response.json()) as {
-                models?: Array<{ name?: string; model?: string }>;
+                models?: Array<{
+                    name?: string;
+                    model?: string;
+                    context_length?: number;
+                }>;
             };
-            const names = (data.models ?? [])
-                .map((m) => m.name ?? m.model ?? '')
-                .filter(Boolean);
-            return { names, instanceIds: {}, supported: true };
+            const names: string[] = [];
+            const contextLengths: Record<string, number> = {};
+            for (const m of data.models ?? []) {
+                const name = m.name ?? m.model;
+                if (!name) continue;
+                names.push(name);
+                const contextLength = readContextLength(m.context_length);
+                if (contextLength) contextLengths[name] = contextLength;
+            }
+            return {
+                names,
+                instanceIds: {},
+                contextLengths,
+                supported: true,
+            };
         }
     } catch {
         /* try LM Studio native API */
@@ -1218,25 +1247,52 @@ export async function getLoadedModelsInProvider(
                 models?: Array<{
                     key?: string;
                     id?: string;
-                    loaded_instances?: Array<{ id?: string }>;
+                    max_context_length?: number;
+                    context_length?: number;
+                    loaded_instances?: Array<{
+                        id?: string;
+                        max_context_length?: number;
+                        context_length?: number;
+                    }>;
                 }>;
             };
             const names: string[] = [];
             const instanceIds: Record<string, string> = {};
+            const contextLengths: Record<string, number> = {};
             for (const model of data.models ?? []) {
                 const instance = model.loaded_instances?.[0];
                 if (!instance) continue;
                 const key = model.key ?? model.id;
                 if (!key) continue;
+                const instanceId = instance.id ?? key;
+                const contextLength =
+                    readContextLength(instance.max_context_length) ??
+                    readContextLength(instance.context_length) ??
+                    readContextLength(model.max_context_length) ??
+                    readContextLength(model.context_length);
                 names.push(key);
-                instanceIds[key] = instance.id ?? key;
+                instanceIds[key] = instanceId;
+                if (contextLength) {
+                    contextLengths[key] = contextLength;
+                    contextLengths[instanceId] = contextLength;
+                }
             }
-            return { names, instanceIds, supported: true };
+            return {
+                names,
+                instanceIds,
+                contextLengths,
+                supported: true,
+            };
         }
     } catch {
         /* provider does not expose loaded-model listing */
     }
-    return { names: [], instanceIds: {}, supported: false };
+    return {
+        names: [],
+        instanceIds: {},
+        contextLengths: {},
+        supported: false,
+    };
 }
 
 export async function unloadModelInProvider(

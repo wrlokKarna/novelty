@@ -78,6 +78,7 @@ import {
     checkModelToolSupport,
     getLoadedModelsInProvider,
     getProviderApiUrl,
+    getProviderRuntimeParams,
     loadModelInProvider,
     toApiMessages,
     unloadModelInProvider,
@@ -127,6 +128,7 @@ type LoadedModelInfo = {
     modelId?: string;
     modelName: string;
     instanceId?: string;
+    contextLength?: number;
 };
 
 type GlobalLastUsedModel = {
@@ -466,6 +468,35 @@ export default function ChatPanel({
     const [loadedModel, setLoadedModel] = useState<LoadedModelInfo | null>(
         null
     );
+    const [isContextTooltipPinned, setIsContextTooltipPinned] = useState(false);
+    const [isContextTooltipHovered, setIsContextTooltipHovered] =
+        useState(false);
+    const contextRingContainerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!isContextTooltipPinned) return;
+        const handleDismiss = (event: Event) => {
+            if (
+                event.type === 'keydown' &&
+                (event as KeyboardEvent).key !== 'Escape'
+            ) {
+                return;
+            }
+            if (
+                event.type === 'pointerdown' &&
+                contextRingContainerRef.current?.contains(event.target as Node)
+            ) {
+                return;
+            }
+            setIsContextTooltipPinned(false);
+        };
+        document.addEventListener('pointerdown', handleDismiss);
+        document.addEventListener('keydown', handleDismiss);
+        return () => {
+            document.removeEventListener('pointerdown', handleDismiss);
+            document.removeEventListener('keydown', handleDismiss);
+        };
+    }, [isContextTooltipPinned]);
     const [loadingModelTarget, setLoadingModelTarget] =
         useState<LoadedModelInfo | null>(null);
     const [modelActionStatus, setModelActionStatus] = useState<string>('');
@@ -579,7 +610,12 @@ export default function ChatPanel({
                     (r) => r.provider.id !== currentLoaded?.providerId
                 ),
             ];
-            for (const { provider, names, instanceIds } of orderedResults) {
+            for (const {
+                provider,
+                names,
+                instanceIds,
+                contextLengths,
+            } of orderedResults) {
                 const match = findLoadedMatch(provider.id, names);
                 if (match) {
                     const matchedName = names.find(
@@ -588,19 +624,28 @@ export default function ChatPanel({
                             name === match.id ||
                             name.startsWith(`${match.label}:`)
                     );
+                    const instanceId = matchedName
+                        ? (instanceIds[matchedName] ?? instanceIds[match.label])
+                        : instanceIds[match.label];
+                    const contextLength =
+                        (matchedName
+                            ? contextLengths[matchedName]
+                            : undefined) ??
+                        contextLengths[match.label] ??
+                        contextLengths[match.id] ??
+                        (instanceId ? contextLengths[instanceId] : undefined);
                     const next: LoadedModelInfo = {
                         providerId: provider.id,
                         modelId: match.id,
                         modelName: match.label,
-                        instanceId: matchedName
-                            ? (instanceIds[matchedName] ??
-                              instanceIds[match.label])
-                            : instanceIds[match.label],
+                        instanceId,
+                        contextLength,
                     };
                     if (
                         currentLoaded?.providerId !== next.providerId ||
                         currentLoaded?.modelId !== next.modelId ||
-                        currentLoaded?.instanceId !== next.instanceId
+                        currentLoaded?.instanceId !== next.instanceId ||
+                        currentLoaded?.contextLength !== next.contextLength
                     ) {
                         setLoadedModel(next);
                     }
@@ -2715,6 +2760,42 @@ export default function ChatPanel({
         enabledProviders.length === 0 ||
         !Object.values(enabledModels).some((models) => models.length > 0);
 
+    const activeSession = sortDescActiveSessions.find(
+        (s) => s.id === activeSessionId
+    );
+    const loadedProvider = loadedModel
+        ? settings?.providers?.configs.find(
+              (p) => p.id === loadedModel.providerId
+          )
+        : undefined;
+    const modelContextTokens =
+        loadedModel?.contextLength ??
+        (loadedProvider
+            ? getProviderRuntimeParams(loadedProvider).contextLength
+            : undefined) ??
+        settings?.general.maxContextTokens ??
+        8000;
+    const sessionContextTokens = activeSession?.totalTokens ?? 0;
+    const contextPct =
+        modelContextTokens > 0
+            ? Math.round((sessionContextTokens / modelContextTokens) * 100)
+            : 0;
+    const contextRingPct = Math.min(Math.max(contextPct, 0), 100);
+    const contextRingColor =
+        contextPct > 95
+            ? '#f43f5e'
+            : contextPct > 80
+              ? '#f97316'
+              : contextPct > 50
+                ? '#eab308'
+                : '#10b981';
+    const contextRingCircumference = 2 * Math.PI * 7.5;
+    const showContextRing =
+        activeView === 'chat' && !!activeSession && modelContextTokens > 0;
+    const showContextTooltip =
+        showContextRing && (isContextTooltipPinned || isContextTooltipHovered);
+    const contextTooltipText = `${contextPct}% · ${sessionContextTokens.toLocaleString()} / ${modelContextTokens.toLocaleString()}`;
+
     return (
         <div className="chat-panel" style={style}>
             <div className="chat-panel-header">
@@ -2739,14 +2820,70 @@ export default function ChatPanel({
                         <IconArchive size={14} />
                         Vault
                     </button>
-                    {activeView === 'chat' &&
-                        sortDescActiveSessions.map(
-                            (s) =>
-                                s.id === activeSessionId &&
-                                s.totalTokens > 0 && (
-                                    <span>{s.totalTokens}</span>
-                                )
-                        )}{' '}
+                    {showContextRing && (
+                        <div
+                            ref={contextRingContainerRef}
+                            className="chat-context-ring-container"
+                            onMouseEnter={() =>
+                                setIsContextTooltipHovered(true)
+                            }
+                            onMouseLeave={() =>
+                                setIsContextTooltipHovered(false)
+                            }
+                        >
+                            <button
+                                type="button"
+                                className="chat-context-ring"
+                                aria-label={`Context usage: ${contextPct}% (${sessionContextTokens.toLocaleString()} / ${modelContextTokens.toLocaleString()} tokens)`}
+                                aria-expanded={showContextTooltip}
+                                onClick={() =>
+                                    setIsContextTooltipPinned((prev) => !prev)
+                                }
+                            >
+                                <svg
+                                    width="20"
+                                    height="20"
+                                    viewBox="0 0 20 20"
+                                    aria-hidden="true"
+                                >
+                                    <circle
+                                        className="chat-context-ring-track"
+                                        cx="10"
+                                        cy="10"
+                                        r="7.5"
+                                        fill="none"
+                                        strokeWidth="2.5"
+                                    />
+                                    <circle
+                                        className="chat-context-ring-fill"
+                                        cx="10"
+                                        cy="10"
+                                        r="7.5"
+                                        fill="none"
+                                        strokeWidth="2.5"
+                                        strokeLinecap="round"
+                                        stroke={contextRingColor}
+                                        strokeDasharray={
+                                            contextRingCircumference
+                                        }
+                                        strokeDashoffset={
+                                            contextRingCircumference *
+                                            (1 - contextRingPct / 100)
+                                        }
+                                        transform="rotate(-90 10 10)"
+                                    />
+                                </svg>
+                            </button>
+                            {showContextTooltip && (
+                                <div
+                                    className={`chat-context-ring-tooltip${isContextTooltipPinned ? ' pinned' : ''}`}
+                                    role="tooltip"
+                                >
+                                    {contextTooltipText}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
                 <div className="chat-panel-header-actions">
                     {activeView === 'chat' && project && (
