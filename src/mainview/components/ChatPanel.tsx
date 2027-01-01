@@ -106,6 +106,7 @@ import MessageBubble from './MessageBubble';
 import type { RichTextEditorHandle } from './RichTextEditor';
 import SceneStructureReviewDialog from './SceneStructureReviewDialog';
 import type { ReviewScene, ReviewSequence } from './SceneStructureReviewDialog';
+import SessionContextRing from './SessionContextRing';
 import SessionListView from './SessionListView';
 import SystemPromptToggle from './SystemPromptToggle';
 
@@ -468,35 +469,6 @@ export default function ChatPanel({
     const [loadedModel, setLoadedModel] = useState<LoadedModelInfo | null>(
         null
     );
-    const [isContextTooltipPinned, setIsContextTooltipPinned] = useState(false);
-    const [isContextTooltipHovered, setIsContextTooltipHovered] =
-        useState(false);
-    const contextRingContainerRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!isContextTooltipPinned) return;
-        const handleDismiss = (event: Event) => {
-            if (
-                event.type === 'keydown' &&
-                (event as KeyboardEvent).key !== 'Escape'
-            ) {
-                return;
-            }
-            if (
-                event.type === 'pointerdown' &&
-                contextRingContainerRef.current?.contains(event.target as Node)
-            ) {
-                return;
-            }
-            setIsContextTooltipPinned(false);
-        };
-        document.addEventListener('pointerdown', handleDismiss);
-        document.addEventListener('keydown', handleDismiss);
-        return () => {
-            document.removeEventListener('pointerdown', handleDismiss);
-            document.removeEventListener('keydown', handleDismiss);
-        };
-    }, [isContextTooltipPinned]);
     const [loadingModelTarget, setLoadingModelTarget] =
         useState<LoadedModelInfo | null>(null);
     const [modelActionStatus, setModelActionStatus] = useState<string>('');
@@ -2768,6 +2740,8 @@ export default function ChatPanel({
               (p) => p.id === loadedModel.providerId
           )
         : undefined;
+    // Show the ring for any active session; fall back to provider runtime or
+    // settings context length when no model is currently loaded.
     const modelContextTokens =
         loadedModel?.contextLength ??
         (loadedProvider
@@ -2776,25 +2750,8 @@ export default function ChatPanel({
         settings?.general.maxContextTokens ??
         8000;
     const sessionContextTokens = activeSession?.totalTokens ?? 0;
-    const contextPct =
-        modelContextTokens > 0
-            ? Math.round((sessionContextTokens / modelContextTokens) * 100)
-            : 0;
-    const contextRingPct = Math.min(Math.max(contextPct, 0), 100);
-    const contextRingColor =
-        contextPct > 95
-            ? '#f43f5e'
-            : contextPct > 80
-              ? '#f97316'
-              : contextPct > 50
-                ? '#eab308'
-                : '#10b981';
-    const contextRingCircumference = 2 * Math.PI * 7.5;
     const showContextRing =
         activeView === 'chat' && !!activeSession && modelContextTokens > 0;
-    const showContextTooltip =
-        showContextRing && (isContextTooltipPinned || isContextTooltipHovered);
-    const contextTooltipText = `${contextPct}% · ${sessionContextTokens.toLocaleString()} / ${modelContextTokens.toLocaleString()}`;
 
     return (
         <div className="chat-panel" style={style}>
@@ -2821,68 +2778,10 @@ export default function ChatPanel({
                         Vault
                     </button>
                     {showContextRing && (
-                        <div
-                            ref={contextRingContainerRef}
-                            className="chat-context-ring-container"
-                            onMouseEnter={() =>
-                                setIsContextTooltipHovered(true)
-                            }
-                            onMouseLeave={() =>
-                                setIsContextTooltipHovered(false)
-                            }
-                        >
-                            <button
-                                type="button"
-                                className="chat-context-ring"
-                                aria-label={`Context usage: ${contextPct}% (${sessionContextTokens.toLocaleString()} / ${modelContextTokens.toLocaleString()} tokens)`}
-                                aria-expanded={showContextTooltip}
-                                onClick={() =>
-                                    setIsContextTooltipPinned((prev) => !prev)
-                                }
-                            >
-                                <svg
-                                    width="20"
-                                    height="20"
-                                    viewBox="0 0 20 20"
-                                    aria-hidden="true"
-                                >
-                                    <circle
-                                        className="chat-context-ring-track"
-                                        cx="10"
-                                        cy="10"
-                                        r="7.5"
-                                        fill="none"
-                                        strokeWidth="2.5"
-                                    />
-                                    <circle
-                                        className="chat-context-ring-fill"
-                                        cx="10"
-                                        cy="10"
-                                        r="7.5"
-                                        fill="none"
-                                        strokeWidth="2.5"
-                                        strokeLinecap="round"
-                                        stroke={contextRingColor}
-                                        strokeDasharray={
-                                            contextRingCircumference
-                                        }
-                                        strokeDashoffset={
-                                            contextRingCircumference *
-                                            (1 - contextRingPct / 100)
-                                        }
-                                        transform="rotate(-90 10 10)"
-                                    />
-                                </svg>
-                            </button>
-                            {showContextTooltip && (
-                                <div
-                                    className={`chat-context-ring-tooltip${isContextTooltipPinned ? ' pinned' : ''}`}
-                                    role="tooltip"
-                                >
-                                    {contextTooltipText}
-                                </div>
-                            )}
-                        </div>
+                        <SessionContextRing
+                            sessionTokens={sessionContextTokens}
+                            modelContextTokens={modelContextTokens}
+                        />
                     )}
                 </div>
                 <div className="chat-panel-header-actions">

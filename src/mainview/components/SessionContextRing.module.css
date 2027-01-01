@@ -1,0 +1,65 @@
+.container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    padding-left: 4px;
+}
+
+:global(.chat-panel-header-tabs) .button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 6px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: #8e8e93;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
+}
+
+:global(.chat-panel-header-tabs) .button:hover {
+    background-color: #313233;
+    color: #fff;
+}
+
+.track {
+    stroke: #3a3a3c;
+    transition: stroke 0.15s ease;
+}
+
+:global(.chat-panel-header-tabs) .button:hover .track,
+:global(.chat-panel-header-tabs) .buttonPinned .track {
+    stroke: #5c5d61;
+}
+
+.fill {
+    transition:
+        stroke-dashoffset 0.3s ease,
+        stroke 0.3s ease;
+}
+
+.label {
+    display: inline-block;
+    min-width: 24px;
+    text-align: left;
+}
+
+.labelExpanded {
+    color: #f2f2f3;
+}
+
+.percent {
+    color: #c7c7ca;
+}
+
+.contextNumbers {
+    cursor: help;
+}
