@@ -6,6 +6,7 @@
     type ChangeEvent,
 } from 'react';
 import { IconPalette, IconPlus } from '@tabler/icons-react';
+import { ThemePreviewTarget } from '@/mainview/utils/theme/resolveTheme';
 import {
     BUILT_IN_THEMES,
     getThemeMetadata,
@@ -15,7 +16,6 @@ import type {
     ThemeActive,
     ThemeDefinition,
     ThemeMode,
-    ThemeVariant,
 } from '@/shared/types/project/settings/appearance/theme';
 import { useSettings } from '../../../contexts/SettingsContext';
 import { useTheme } from '../../../contexts/ThemeContext';
@@ -159,16 +159,16 @@ export default function AppearanceTab() {
     const visibleThemeCount =
         visibleBuiltIns.length + visibleCustomThemes.length;
 
-    const startPreview = (baseId: ThemeActive, scheme?: ThemeVariant) => {
+    const startPreview = (previewThemeObj: ThemePreviewTarget) => {
         if (isLocked) return;
 
         if (previewTimerRef.current !== null) {
             window.clearTimeout(previewTimerRef.current);
         }
-        previewOwnerRef.current = baseId;
+        previewOwnerRef.current = previewThemeObj.themeId;
         previewTimerRef.current = window.setTimeout(() => {
             previewTimerRef.current = null;
-            previewTheme(baseId, scheme);
+            previewTheme(previewThemeObj);
         }, 140);
     };
 
@@ -634,9 +634,7 @@ export default function AppearanceTab() {
                                         onUseAsBase={(selected) =>
                                             handleOpenCreate(selected.id)
                                         }
-                                        onPreviewStart={(selected, scheme) =>
-                                            startPreview(selected.id, scheme)
-                                        }
+                                        onPreviewStart={startPreview}
                                         onPreviewEnd={() =>
                                             endPreview(theme.id)
                                         }
@@ -661,9 +659,7 @@ export default function AppearanceTab() {
                                         onUseAsBase={(selected) =>
                                             handleOpenCreate(selected.id)
                                         }
-                                        onPreviewStart={(selected, scheme) =>
-                                            startPreview(selected.id, scheme)
-                                        }
+                                        onPreviewStart={startPreview}
                                         onPreviewEnd={() =>
                                             endPreview(theme.id)
                                         }

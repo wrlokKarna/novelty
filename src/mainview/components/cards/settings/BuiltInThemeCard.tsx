@@ -1,4 +1,5 @@
 import { IconArrowBearRight2 } from '@tabler/icons-react';
+import { ThemePreviewTarget } from '@/mainview/utils/theme/resolveTheme';
 import { BUILT_IN_THEME_TOKENS } from '@/shared/constants/project/settings/appearance/builtInThemeTokens';
 import type {
     BuiltInThemeMeta,
@@ -15,7 +16,7 @@ export interface BuiltInThemeCardProps {
     isPreviewing?: boolean;
     onSelect?: (theme: BuiltInThemeMeta) => void;
     onUseAsBase?: (theme: BuiltInThemeMeta) => void;
-    onPreviewStart?: (theme: BuiltInThemeMeta, scheme?: ThemeVariant) => void;
+    onPreviewStart?: (previewThemeObj: ThemePreviewTarget) => void;
     onPreviewEnd?: () => void;
 }
 
@@ -42,7 +43,16 @@ export default function BuiltInThemeCard({
             density={theme.defaultDensity}
             resolveTokens={(scheme) => BUILT_IN_THEME_TOKENS[theme.id][scheme]}
             onSelect={onSelect ? () => onSelect(theme) : undefined}
-            onPreviewStart={(scheme) => onPreviewStart?.(theme, scheme)}
+            onPreviewStart={(scheme) =>
+                onPreviewStart?.({
+                    themeId: theme.id,
+                    scheme: {
+                        mode: scheme ?? 'dark',
+                        shape: theme.defaultShape ?? 'rounded',
+                        density: theme.defaultDensity ?? 'comfortable',
+                    },
+                })
+            }
             onPreviewEnd={onPreviewEnd}
             className={styles.themeCard}
             headerStart={

@@ -1,7 +1,9 @@
 import { getThemeMetadata } from '@/shared/constants/project/settings/appearance/themeRegistry';
 import type {
     ThemeActive,
+    ThemeDensity,
     ThemeSettings,
+    ThemeShape,
     ThemeVariant,
 } from '@/shared/types/project/settings/appearance/theme';
 import type { ThemeColorTokens } from '@/shared/types/project/settings/appearance/themeTokens';
@@ -9,13 +11,19 @@ import type { ThemeColorTokens } from '@/shared/types/project/settings/appearanc
 export type ResolvedThemeResult = {
     effectiveThemeId: ThemeActive;
     resolvedScheme: ThemeVariant;
+    resolvedShape: ThemeShape;
+    resolvedDensity: ThemeDensity;
     isBuiltIn: boolean;
     customTokens?: ThemeColorTokens;
 };
 
 export type ThemePreviewTarget = {
     themeId: ThemeActive;
-    scheme?: ThemeVariant;
+    scheme: {
+        mode: ThemeVariant;
+        shape: ThemeShape;
+        density: ThemeDensity;
+    };
 };
 
 function isDaytime(now: Date = new Date()): boolean {
@@ -31,6 +39,8 @@ export function resolveEffectiveTheme(
 ): ResolvedThemeResult {
     let effectiveThemeId: ThemeActive = settings.active;
     let desiredScheme: ThemeVariant = systemPrefersDark ? 'dark' : 'light';
+    let desiredShape: ThemeShape = settings.shape;
+    let desiredDensity: ThemeDensity = settings.density;
 
     switch (settings.mode) {
         case 'light':
@@ -66,7 +76,11 @@ export function resolveEffectiveTheme(
 
     if (preview) {
         effectiveThemeId = preview.themeId;
-        if (preview.scheme) desiredScheme = preview.scheme;
+        if (preview.scheme) {
+            desiredScheme = preview.scheme.mode;
+            desiredShape = preview.scheme.shape;
+            desiredDensity = preview.scheme.density;
+        }
     }
 
     const meta = getThemeMetadata(effectiveThemeId, settings.customThemes);
@@ -78,6 +92,9 @@ export function resolveEffectiveTheme(
     } else if (supported === 'dark') {
         resolvedScheme = 'dark';
     }
+
+    let resolvedShape = desiredShape;
+    let resolvedDensity = desiredDensity;
 
     let customTokens: ThemeColorTokens | undefined;
     if (!meta.isBuiltIn) {
@@ -93,6 +110,8 @@ export function resolveEffectiveTheme(
     return {
         effectiveThemeId,
         resolvedScheme,
+        resolvedShape,
+        resolvedDensity,
         isBuiltIn: meta.isBuiltIn,
         customTokens,
     };

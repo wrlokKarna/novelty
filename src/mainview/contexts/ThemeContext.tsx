@@ -33,7 +33,7 @@ interface ThemeContextValue {
     preferredScheme: ThemeVariant;
     effectiveThemeId: ThemeActive;
     preview: ThemePreviewTarget | null;
-    previewTheme: (themeId: ThemeActive, scheme?: ThemeVariant) => void;
+    previewTheme: (previewTarget: ThemePreviewTarget) => void;
     clearPreview: () => void;
     setMode: (mode: ThemeMode) => void;
     setActiveTheme: (theme: ThemeActive) => void;
@@ -131,6 +131,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         [themeSettings, systemPrefersDark, cycleIndex]
     );
 
+    useEffect(() => {
+        console.log('[res1]', preview);
+    }, [preview]);
+
     const resolved = useMemo(
         () =>
             resolveEffectiveTheme(
@@ -149,11 +153,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
                 root.setAttribute(name, value);
             }
         };
-
+        console.log('[res]', resolved.resolvedShape, resolved.resolvedDensity);
         setAttr('data-theme', resolved.resolvedScheme);
         setAttr('data-palette', resolved.effectiveThemeId);
-        setAttr('data-shape', themeSettings.shape);
-        setAttr('data-density', themeSettings.density);
+        setAttr('data-shape', resolved.resolvedShape);
+        setAttr('data-density', resolved.resolvedDensity);
 
         for (const key of appliedCustomKeysRef.current) {
             root.style.removeProperty(key);
@@ -189,12 +193,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         []
     );
 
-    const previewTheme = useCallback(
-        (themeId: ThemeActive, scheme?: ThemeVariant) => {
-            setPreview({ themeId, scheme });
-        },
-        []
-    );
+    const previewTheme = useCallback((previewTarget: ThemePreviewTarget) => {
+        setPreview(previewTarget);
+    }, []);
 
     const clearPreview = useCallback(() => {
         setPreview(null);

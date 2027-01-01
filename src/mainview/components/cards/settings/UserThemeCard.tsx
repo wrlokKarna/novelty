@@ -4,6 +4,7 @@ import {
     IconPencil,
     IconTrash,
 } from '@tabler/icons-react';
+import { ThemePreviewTarget } from '@/mainview/utils/theme/resolveTheme';
 import type {
     ThemeDefinition,
     ThemeVariant,
@@ -22,7 +23,8 @@ export interface UserThemeCardProps {
     onDelete?: (theme: ThemeDefinition) => void;
     onSelect?: (theme: ThemeDefinition) => void;
     onUseAsBase?: (theme: ThemeDefinition) => void;
-    onPreviewStart?: (theme: ThemeDefinition, scheme?: ThemeVariant) => void;
+    onPreviewStart?: (previewThemeObj: ThemePreviewTarget) => void;
+
     onPreviewEnd?: () => void;
     isActive?: boolean;
     isPreviewing?: boolean;
@@ -134,7 +136,17 @@ export default function UserThemeCard({
             density={cardObj.defaultDensity}
             resolveTokens={(scheme) => getPreviewTokens(cardObj, scheme)}
             onSelect={onSelect ? () => onSelect(cardObj) : undefined}
-            onPreviewStart={(scheme) => onPreviewStart?.(cardObj, scheme)}
+            //onPreviewStart={(scheme) => onPreviewStart?.(cardObj, scheme)}
+            onPreviewStart={(scheme) =>
+                onPreviewStart?.({
+                    themeId: cardObj.id,
+                    scheme: {
+                        mode: scheme ?? 'dark',
+                        shape: cardObj.defaultShape ?? 'rounded',
+                        density: cardObj.defaultDensity ?? 'comfortable',
+                    },
+                })
+            }
             onPreviewEnd={onPreviewEnd}
             style={{ ...baseStyle, ...selectedStyle }}
             headerStart={

@@ -12,8 +12,10 @@ export type ThemesBuiltIn =
     | 'crimson-dusk'
     | 'legacy-blue';
 
-export type ThemeBorderShape = 'rounded' | 'pill' | 'sharp';
-export type UIDensity = 'compact' | 'comfortable' | 'spacious';
+export type ThemeShape = 'rounded' | 'pill' | 'sharp';
+export type ThemeDensity = 'compact' | 'comfortable' | 'spacious';
+export type ThemeBorderShape = ThemeShape;
+export type UIDensity = ThemeDensity;
 
 export type SupportedModes = 'light' | 'dark' | 'both';
 export type BuiltInThemeMeta = {
