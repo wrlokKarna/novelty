@@ -93,8 +93,8 @@ export function resolveEffectiveTheme(
         resolvedScheme = 'dark';
     }
 
-    let resolvedShape = desiredShape;
-    let resolvedDensity = desiredDensity;
+    const resolvedShape = desiredShape;
+    const resolvedDensity = desiredDensity;
 
     let customTokens: ThemeColorTokens | undefined;
     if (!meta.isBuiltIn) {

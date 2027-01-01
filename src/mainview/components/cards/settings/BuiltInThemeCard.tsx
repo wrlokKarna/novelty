@@ -1,5 +1,5 @@
 import { IconArrowBearRight2 } from '@tabler/icons-react';
-import { ThemePreviewTarget } from '@/mainview/utils/theme/resolveTheme';
+import type { ThemePreviewTarget } from '@/mainview/utils/theme/resolveTheme';
 import { BUILT_IN_THEME_TOKENS } from '@/shared/constants/project/settings/appearance/builtInThemeTokens';
 import type {
     BuiltInThemeMeta,

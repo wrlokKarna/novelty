@@ -6,7 +6,7 @@
     type ChangeEvent,
 } from 'react';
 import { IconPalette, IconPlus } from '@tabler/icons-react';
-import { ThemePreviewTarget } from '@/mainview/utils/theme/resolveTheme';
+import type { ThemePreviewTarget } from '@/mainview/utils/theme/resolveTheme';
 import {
     BUILT_IN_THEMES,
     getThemeMetadata,

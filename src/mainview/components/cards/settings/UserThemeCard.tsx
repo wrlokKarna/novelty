@@ -4,7 +4,7 @@ import {
     IconPencil,
     IconTrash,
 } from '@tabler/icons-react';
-import { ThemePreviewTarget } from '@/mainview/utils/theme/resolveTheme';
+import type { ThemePreviewTarget } from '@/mainview/utils/theme/resolveTheme';
 import type {
     ThemeDefinition,
     ThemeVariant,
