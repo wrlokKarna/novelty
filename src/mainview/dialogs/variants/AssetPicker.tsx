@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconCheck, IconPlus } from '@tabler/icons-react';
+import { IconCheck, IconPlus, IconTrash } from '@tabler/icons-react';
 import type { Asset } from '../../../shared/types';
 import { assetsDb } from '../../services/db';
 import SubDialog from '../SubDialog';
@@ -8,7 +8,7 @@ import styles from './AssetPicker.module.css';
 interface AssetPickerProps {
     open: boolean;
     onClose: () => void;
-    onSelect: (assetId: string) => void;
+    onSelect: (assetId: string | null) => void;
     projectId: string;
     selectedAssetId?: string | null;
 }
@@ -75,6 +75,33 @@ export default function AssetPicker({
         onSelect(asset.id);
     }
 
+    function handleSelectNone() {
+        onSelect(null);
+    }
+
+    async function handleDeleteAsset(e: React.MouseEvent, assetId: string) {
+        e.stopPropagation();
+        try {
+            const db = assetsDb as {
+                remove?: (id: string) => Promise<unknown>;
+                delete?: (id: string) => Promise<unknown>;
+            };
+            if (typeof db.remove === 'function') {
+                await db.remove(assetId);
+            } else if (typeof db.delete === 'function') {
+                await db.delete(assetId);
+            }
+
+            setAssets((prev) => prev.filter((item) => item.id !== assetId));
+
+            if (assetId === selectedAssetId) {
+                onSelect(null);
+            }
+        } catch (err) {
+            console.error('Failed to delete asset:', err);
+        }
+    }
+
     return (
         <SubDialog open={open} onClose={onClose} title="Select Cover Image">
             <div className={styles.content}>
@@ -103,13 +130,35 @@ export default function AssetPicker({
                     </div>
                 ) : (
                     <div className={styles.assetGrid}>
+                        {/* First Card: None */}
+                        <button
+                            type="button"
+                            className={`${styles.assetItem} ${styles.noneItem} ${!selectedAssetId ? styles.assetItemActive : ''}`}
+                            onClick={handleSelectNone}
+                        >
+                            <IconPlus size={22} stroke={2} />
+                            <span>None</span>
+                        </button>
+
+                        {/* Uploaded Cover Images */}
                         {assets.map((asset) => {
                             const isActive = asset.id === selectedAssetId;
                             return (
-                                <button
+                                <div
                                     key={asset.id}
+                                    role="button"
+                                    tabIndex={0}
                                     className={`${styles.assetItem} ${isActive ? styles.assetItemActive : ''}`}
                                     onClick={() => handleAssetClick(asset)}
+                                    onKeyDown={(e) => {
+                                        if (
+                                            e.key === 'Enter' ||
+                                            e.key === ' '
+                                        ) {
+                                            e.preventDefault();
+                                            handleAssetClick(asset);
+                                        }
+                                    }}
                                 >
                                     {asset.type.startsWith('image/') &&
                                     asset.path ? (
@@ -118,26 +167,41 @@ export default function AssetPicker({
                                                 src={asset.path}
                                                 alt={asset.name}
                                             />
-                                            {isActive && (
-                                                <span
-                                                    className={
-                                                        styles.activeBadge
+                                            <div className={styles.topActions}>
+                                                {isActive && (
+                                                    <span
+                                                        className={
+                                                            styles.activeBadge
+                                                        }
+                                                    >
+                                                        <IconCheck
+                                                            size={14}
+                                                            stroke={3}
+                                                        />
+                                                        Active
+                                                    </span>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    title="Delete Cover"
+                                                    className={styles.deleteBtn}
+                                                    onClick={(e) =>
+                                                        handleDeleteAsset(
+                                                            e,
+                                                            asset.id
+                                                        )
                                                     }
                                                 >
-                                                    <IconCheck
-                                                        size={14}
-                                                        stroke={3}
-                                                    />
-                                                    Active
-                                                </span>
-                                            )}
+                                                    <IconTrash size={13} />
+                                                </button>
+                                            </div>
                                         </>
                                     ) : (
                                         <span className={styles.assetName}>
                                             {asset.name}
                                         </span>
                                     )}
-                                </button>
+                                </div>
                             );
                         })}
                     </div>

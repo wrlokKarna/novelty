@@ -321,7 +321,7 @@ export default function WorkshopDialog({
         setShowAssetPicker(true);
     }
 
-    async function handleCoverSelected(assetId: string) {
+    async function handleCoverSelected(assetId: string | null) {
         if (!assetPickerTargetId) return;
         try {
             await projectsDb.update(assetPickerTargetId, {
@@ -459,467 +459,498 @@ export default function WorkshopDialog({
     }, [seriesList, projects, q]);
 
     return (
-        <Dialog
-            open={open}
-            onClose={onClose}
-            title="Workshop"
-            id={styles.workshopDialog}
-            search={{
-                value: searchQuery,
-                onChange: setSearchQuery,
-                placeholder: 'Search projects...',
-            }}
-        >
-            {/* TOOLBAR */}
-            <div className={styles.toolbar}>
-                <div className={styles.buttonGroup}>
-                    <button
-                        type="button"
-                        className={styles.floatingPillBtn}
-                        onClick={handleImportClick}
-                    >
-                        Import
-                    </button>
-                    <input
-                        type="file"
-                        ref={fileInputRef}
-                        onChange={handleFileImport}
-                        style={{ display: 'none' }}
-                        accept=".json,.zip,.txt"
-                    />
-                    <button
-                        type="button"
-                        className={styles.floatingPillBtn}
-                        onClick={() => setShowCreateModal(true)}
-                    >
-                        New Project
-                    </button>
-                    <button
-                        type="button"
-                        className={styles.floatingPillBtn}
-                        onClick={() => setShowSeriesCreate(true)}
-                    >
-                        New Series
-                    </button>
-                    <div className={styles.viewToggle}>
+        <>
+            <Dialog
+                open={open}
+                onClose={onClose}
+                title="Workshop"
+                id={styles.workshopDialog}
+                search={{
+                    value: searchQuery,
+                    onChange: setSearchQuery,
+                    placeholder: 'Search projects...',
+                }}
+            >
+                {/* TOOLBAR */}
+                <div className={styles.toolbar}>
+                    <div className={styles.buttonGroup}>
                         <button
                             type="button"
-                            className={`${styles.floatingPillBtn} ${cardSize === 'small' ? styles.floatingPillActive : ''}`}
-                            onClick={() => setCardSize('small')}
-                            title="Compact view"
+                            className={styles.floatingPillBtn}
+                            onClick={handleImportClick}
                         >
-                            <IconGridDots size={14} />
+                            Import
                         </button>
-                        <button
-                            type="button"
-                            className={`${styles.floatingPillBtn} ${cardSize === 'large' ? styles.floatingPillActive : ''}`}
-                            onClick={() => setCardSize('large')}
-                            title="Large view"
-                        >
-                            <IconLayoutGrid size={14} />
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            {/* MAIN CONTENT AREA */}
-            {loading ? (
-                <div className={styles.emptyState}>Loading...</div>
-            ) : projects.length === 0 && seriesList.length === 0 ? (
-                <div className={styles.emptyState}>
-                    No projects yet. Create one or import.
-                </div>
-            ) : groupedWorks.length === 0 && emptySeries.length === 0 ? (
-                <div className={styles.emptyState}>
-                    No projects matching '{searchQuery}'
-                </div>
-            ) : (
-                <div
-                    className={`${styles.worksCont} ${
-                        cardSize === 'small' ? styles.smallCard : ''
-                    }`}
-                >
-                    {groupedWorks.map((work) => (
-                        <Fragment
-                            key={
-                                Array.isArray(work)
-                                    ? work[0]?.seriesId || 'series'
-                                    : work.id
-                            }
-                        >
-                            {Array.isArray(work) ? (
-                                <SeriesCard
-                                    seriesId={work[0]?.seriesId ?? ''}
-                                    seriesData={work}
-                                    seriesArr={seriesList}
-                                    onSelect={
-                                        onSelectProject
-                                            ? handleSelectProject
-                                            : undefined
-                                    }
-                                    onRename={handleRenameRequest}
-                                    onChangeCover={handleChangeCoverRequest}
-                                    onEditSeries={handleSeriesEditOpen}
-                                    onDeleteSeries={(seriesId) => {
-                                        setSeriesDeleteId(seriesId);
-                                        setShowSeriesDelete(true);
-                                    }}
-                                />
-                            ) : (
-                                <ProjectCard
-                                    key={work.id}
-                                    project={work}
-                                    onSelect={
-                                        onSelectProject
-                                            ? handleSelectProject
-                                            : undefined
-                                    }
-                                    onRename={handleRenameRequest}
-                                    onChangeCover={handleChangeCoverRequest}
-                                />
-                            )}
-                        </Fragment>
-                    ))}
-                    {emptySeries.map((s) => (
-                        <SeriesCard
-                            key={s.id}
-                            seriesId={s.id}
-                            seriesData={[]}
-                            seriesArr={seriesList}
-                            onEditSeries={handleSeriesEditOpen}
-                            onDeleteSeries={(seriesId) => {
-                                setSeriesDeleteId(seriesId);
-                                setShowSeriesDelete(true);
-                            }}
-                        />
-                    ))}
-                </div>
-            )}
-
-            {/* SUBDIALOGS */}
-            {showCreateModal && (
-                <SubDialog
-                    open={showCreateModal}
-                    onClose={() => setShowCreateModal(false)}
-                    title="Create New Project"
-                >
-                    <div className={styles.formGroup}>
-                        <label>Project Name</label>
                         <input
-                            type="text"
-                            placeholder="My Novel"
-                            value={newProjectName}
-                            onChange={(e) => setNewProjectName(e.target.value)}
-                            onKeyDown={(e) =>
-                                e.key === 'Enter' && handleCreateProject()
-                            }
-                            autoFocus
+                            type="file"
+                            ref={fileInputRef}
+                            onChange={handleFileImport}
+                            style={{ display: 'none' }}
+                            accept=".json,.zip,.txt"
                         />
-                    </div>
-                    <div className={styles.formGroup}>
-                        <label>Project Scope</label>
-                        <select
-                            value={selectedProjectScope}
-                            onChange={(e) =>
-                                setSelectedProjectScope(
-                                    e.target.value as ProjectScope
-                                )
-                            }
+                        <button
+                            type="button"
+                            className={styles.floatingPillBtn}
+                            onClick={() => setShowCreateModal(true)}
                         >
-                            {projectScopes.map((scope) => (
-                                <option key={scope.value} value={scope.value}>
-                                    {scope.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className={styles.formGroup}>
-                        <label>Genres</label>
-                        <div className={styles.tagSelector}>
-                            {availableGenres.map((genre) => (
-                                <button
-                                    key={genre.id}
-                                    type="button"
-                                    className={`${styles.tagBtn} ${
-                                        selectedGenres.includes(genre.id)
-                                            ? styles.selectedTag
-                                            : ''
-                                    }`}
-                                    onClick={() => toggleGenre(genre.id)}
-                                >
-                                    {genre.name}
-                                </button>
-                            ))}
-                        </div>
-                        <div className={styles.customInputRow}>
-                            <input
-                                type="text"
-                                placeholder="Add custom genre..."
-                                value={customGenre}
-                                onChange={(e) => setCustomGenre(e.target.value)}
-                                onKeyDown={(e) =>
-                                    e.key === 'Enter' &&
-                                    (e.preventDefault(), handleAddCustomGenre())
-                                }
-                            />
+                            New Project
+                        </button>
+                        <button
+                            type="button"
+                            className={styles.floatingPillBtn}
+                            onClick={() => setShowSeriesCreate(true)}
+                        >
+                            New Series
+                        </button>
+                        <div className={styles.viewToggle}>
                             <button
                                 type="button"
-                                className={styles.modalBtn}
-                                onClick={handleAddCustomGenre}
+                                className={`${styles.floatingPillBtn} ${cardSize === 'small' ? styles.floatingPillActive : ''}`}
+                                onClick={() => setCardSize('small')}
+                                title="Compact view"
                             >
-                                Add
+                                <IconGridDots size={14} />
+                            </button>
+                            <button
+                                type="button"
+                                className={`${styles.floatingPillBtn} ${cardSize === 'large' ? styles.floatingPillActive : ''}`}
+                                onClick={() => setCardSize('large')}
+                                title="Large view"
+                            >
+                                <IconLayoutGrid size={14} />
                             </button>
                         </div>
                     </div>
-                    <div className={styles.formGroup}>
-                        <label>Tags</label>
-                        <div className={styles.tagSelector}>
-                            {availableTags.map((tag) => (
-                                <button
-                                    key={tag.id}
-                                    type="button"
-                                    className={`${styles.tagBtn} ${
-                                        selectedTags.includes(tag.id)
-                                            ? styles.selectedTag
-                                            : ''
-                                    }`}
-                                    onClick={() => toggleTag(tag.id)}
-                                >
-                                    {tag.name}
-                                </button>
-                            ))}
-                        </div>
-                        <div className={styles.customInputRow}>
+                </div>
+
+                {/* MAIN CONTENT AREA */}
+                {loading ? (
+                    <div className={styles.emptyState}>Loading...</div>
+                ) : projects.length === 0 && seriesList.length === 0 ? (
+                    <div className={styles.emptyState}>
+                        No projects yet. Create one or import.
+                    </div>
+                ) : groupedWorks.length === 0 && emptySeries.length === 0 ? (
+                    <div className={styles.emptyState}>
+                        No projects matching '{searchQuery}'
+                    </div>
+                ) : (
+                    <div
+                        className={`${styles.worksCont} ${
+                            cardSize === 'small' ? styles.smallCard : ''
+                        }`}
+                    >
+                        {groupedWorks.map((work) => (
+                            <Fragment
+                                key={
+                                    Array.isArray(work)
+                                        ? work[0]?.seriesId || 'series'
+                                        : work.id
+                                }
+                            >
+                                {Array.isArray(work) ? (
+                                    <SeriesCard
+                                        seriesId={work[0]?.seriesId ?? ''}
+                                        seriesData={work}
+                                        seriesArr={seriesList}
+                                        onSelect={
+                                            onSelectProject
+                                                ? handleSelectProject
+                                                : undefined
+                                        }
+                                        onRename={handleRenameRequest}
+                                        onChangeCover={handleChangeCoverRequest}
+                                        onEditSeries={handleSeriesEditOpen}
+                                        onDeleteSeries={(seriesId) => {
+                                            setSeriesDeleteId(seriesId);
+                                            setShowSeriesDelete(true);
+                                        }}
+                                    />
+                                ) : (
+                                    <ProjectCard
+                                        key={work.id}
+                                        project={work}
+                                        onSelect={
+                                            onSelectProject
+                                                ? handleSelectProject
+                                                : undefined
+                                        }
+                                        onRename={handleRenameRequest}
+                                        onChangeCover={handleChangeCoverRequest}
+                                    />
+                                )}
+                            </Fragment>
+                        ))}
+                        {emptySeries.map((s) => (
+                            <SeriesCard
+                                key={s.id}
+                                seriesId={s.id}
+                                seriesData={[]}
+                                seriesArr={seriesList}
+                                onEditSeries={handleSeriesEditOpen}
+                                onDeleteSeries={(seriesId) => {
+                                    setSeriesDeleteId(seriesId);
+                                    setShowSeriesDelete(true);
+                                }}
+                            />
+                        ))}
+                    </div>
+                )}
+
+                {/* SUBDIALOGS */}
+                {showCreateModal && (
+                    <SubDialog
+                        open={showCreateModal}
+                        onClose={() => setShowCreateModal(false)}
+                        title="Create New Project"
+                    >
+                        <div className={styles.formGroup}>
+                            <label>Project Name</label>
                             <input
                                 type="text"
-                                placeholder="Add custom tag..."
-                                value={customTag}
-                                onChange={(e) => setCustomTag(e.target.value)}
-                                onKeyDown={(e) =>
-                                    e.key === 'Enter' &&
-                                    (e.preventDefault(), handleAddCustomTag())
+                                placeholder="My Novel"
+                                value={newProjectName}
+                                onChange={(e) =>
+                                    setNewProjectName(e.target.value)
                                 }
+                                onKeyDown={(e) =>
+                                    e.key === 'Enter' && handleCreateProject()
+                                }
+                                autoFocus
                             />
+                        </div>
+                        <div className={styles.formGroup}>
+                            <label>Project Scope</label>
+                            <select
+                                value={selectedProjectScope}
+                                onChange={(e) =>
+                                    setSelectedProjectScope(
+                                        e.target.value as ProjectScope
+                                    )
+                                }
+                            >
+                                {projectScopes.map((scope) => (
+                                    <option
+                                        key={scope.value}
+                                        value={scope.value}
+                                    >
+                                        {scope.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className={styles.formGroup}>
+                            <label>Genres</label>
+                            <div className={styles.tagSelector}>
+                                {availableGenres.map((genre) => (
+                                    <button
+                                        key={genre.id}
+                                        type="button"
+                                        className={`${styles.tagBtn} ${
+                                            selectedGenres.includes(genre.id)
+                                                ? styles.selectedTag
+                                                : ''
+                                        }`}
+                                        onClick={() => toggleGenre(genre.id)}
+                                    >
+                                        {genre.name}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className={styles.customInputRow}>
+                                <input
+                                    type="text"
+                                    placeholder="Add custom genre..."
+                                    value={customGenre}
+                                    onChange={(e) =>
+                                        setCustomGenre(e.target.value)
+                                    }
+                                    onKeyDown={(e) =>
+                                        e.key === 'Enter' &&
+                                        (e.preventDefault(),
+                                        handleAddCustomGenre())
+                                    }
+                                />
+                                <button
+                                    type="button"
+                                    className={styles.modalBtn}
+                                    onClick={handleAddCustomGenre}
+                                >
+                                    Add
+                                </button>
+                            </div>
+                        </div>
+                        <div className={styles.formGroup}>
+                            <label>Tags</label>
+                            <div className={styles.tagSelector}>
+                                {availableTags.map((tag) => (
+                                    <button
+                                        key={tag.id}
+                                        type="button"
+                                        className={`${styles.tagBtn} ${
+                                            selectedTags.includes(tag.id)
+                                                ? styles.selectedTag
+                                                : ''
+                                        }`}
+                                        onClick={() => toggleTag(tag.id)}
+                                    >
+                                        {tag.name}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className={styles.customInputRow}>
+                                <input
+                                    type="text"
+                                    placeholder="Add custom tag..."
+                                    value={customTag}
+                                    onChange={(e) =>
+                                        setCustomTag(e.target.value)
+                                    }
+                                    onKeyDown={(e) =>
+                                        e.key === 'Enter' &&
+                                        (e.preventDefault(),
+                                        handleAddCustomTag())
+                                    }
+                                />
+                                <button
+                                    type="button"
+                                    className={styles.modalBtn}
+                                    onClick={handleAddCustomTag}
+                                >
+                                    Add
+                                </button>
+                            </div>
+                        </div>
+                        <div className={styles.actions}>
                             <button
                                 type="button"
                                 className={styles.modalBtn}
-                                onClick={handleAddCustomTag}
+                                onClick={() => setShowCreateModal(false)}
                             >
-                                Add
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.modalPrimaryBtn}
+                                onClick={handleCreateProject}
+                                disabled={!newProjectName.trim()}
+                            >
+                                Create
                             </button>
                         </div>
-                    </div>
-                    <div className={styles.actions}>
-                        <button
-                            type="button"
-                            className={styles.modalBtn}
-                            onClick={() => setShowCreateModal(false)}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.modalPrimaryBtn}
-                            onClick={handleCreateProject}
-                            disabled={!newProjectName.trim()}
-                        >
-                            Create
-                        </button>
-                    </div>
-                </SubDialog>
-            )}
+                    </SubDialog>
+                )}
 
-            {showRenameModal && renameProject && (
-                <SubDialog
-                    open={showRenameModal}
-                    onClose={() => setShowRenameModal(false)}
-                    title="Rename Project"
-                >
-                    <div className={styles.formGroup}>
-                        <label>Project Name</label>
-                        <input
-                            type="text"
-                            value={renameValue}
-                            onChange={(e) => setRenameValue(e.target.value)}
-                            onKeyDown={(e) =>
-                                e.key === 'Enter' && handleRenameConfirm()
-                            }
-                            autoFocus
-                        />
-                    </div>
-                    <div className={styles.actions}>
-                        <button
-                            type="button"
-                            className={styles.modalBtn}
-                            onClick={() => setShowRenameModal(false)}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.modalPrimaryBtn}
-                            onClick={handleRenameConfirm}
-                            disabled={!renameValue.trim()}
-                        >
-                            Rename
-                        </button>
-                    </div>
-                </SubDialog>
-            )}
+                {showRenameModal && renameProject && (
+                    <SubDialog
+                        open={showRenameModal}
+                        onClose={() => setShowRenameModal(false)}
+                        title="Rename Project"
+                    >
+                        <div className={styles.formGroup}>
+                            <label>Project Name</label>
+                            <input
+                                type="text"
+                                value={renameValue}
+                                onChange={(e) => setRenameValue(e.target.value)}
+                                onKeyDown={(e) =>
+                                    e.key === 'Enter' && handleRenameConfirm()
+                                }
+                                autoFocus
+                            />
+                        </div>
+                        <div className={styles.actions}>
+                            <button
+                                type="button"
+                                className={styles.modalBtn}
+                                onClick={() => setShowRenameModal(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.modalPrimaryBtn}
+                                onClick={handleRenameConfirm}
+                                disabled={!renameValue.trim()}
+                            >
+                                Rename
+                            </button>
+                        </div>
+                    </SubDialog>
+                )}
 
-            {showSeriesCreate && (
-                <SubDialog
-                    open={showSeriesCreate}
-                    onClose={() => setShowSeriesCreate(false)}
-                    title="Create Series"
-                >
-                    <div className={styles.formGroup}>
-                        <label>Series Name</label>
-                        <input
-                            type="text"
-                            value={seriesCreateName}
-                            onChange={(e) =>
-                                setSeriesCreateName(e.target.value)
-                            }
-                            onKeyDown={(e) =>
-                                e.key === 'Enter' && handleSeriesCreate()
-                            }
-                            autoFocus
-                        />
-                    </div>
-                    <div className={styles.formGroup}>
-                        <label>Description</label>
-                        <textarea
-                            value={seriesCreateDesc}
-                            onChange={(e) =>
-                                setSeriesCreateDesc(e.target.value)
-                            }
-                            rows={3}
-                        />
-                    </div>
-                    <div className={styles.formGroup}>
-                        <label>Architecture</label>
-                        <select
-                            value={seriesCreateArch}
-                            onChange={(e) =>
-                                setSeriesCreateArch(
-                                    e.target.value as SeriesArchitecture
-                                )
-                            }
-                        >
-                            {seriesArchOptions.map((o) => (
-                                <option key={o.value} value={o.value}>
-                                    {o.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className={styles.actions}>
-                        <button
-                            type="button"
-                            className={styles.modalBtn}
-                            onClick={() => setShowSeriesCreate(false)}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.modalPrimaryBtn}
-                            onClick={handleSeriesCreate}
-                            disabled={!seriesCreateName.trim()}
-                        >
-                            Create
-                        </button>
-                    </div>
-                </SubDialog>
-            )}
+                {showSeriesCreate && (
+                    <SubDialog
+                        open={showSeriesCreate}
+                        onClose={() => setShowSeriesCreate(false)}
+                        title="Create Series"
+                    >
+                        <div className={styles.formGroup}>
+                            <label>Series Name</label>
+                            <input
+                                type="text"
+                                value={seriesCreateName}
+                                onChange={(e) =>
+                                    setSeriesCreateName(e.target.value)
+                                }
+                                onKeyDown={(e) =>
+                                    e.key === 'Enter' && handleSeriesCreate()
+                                }
+                                autoFocus
+                            />
+                        </div>
+                        <div className={styles.formGroup}>
+                            <label>Description</label>
+                            <textarea
+                                value={seriesCreateDesc}
+                                onChange={(e) =>
+                                    setSeriesCreateDesc(e.target.value)
+                                }
+                                rows={3}
+                            />
+                        </div>
+                        <div className={styles.formGroup}>
+                            <label>Architecture</label>
+                            <select
+                                value={seriesCreateArch}
+                                onChange={(e) =>
+                                    setSeriesCreateArch(
+                                        e.target.value as SeriesArchitecture
+                                    )
+                                }
+                            >
+                                {seriesArchOptions.map((o) => (
+                                    <option key={o.value} value={o.value}>
+                                        {o.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className={styles.actions}>
+                            <button
+                                type="button"
+                                className={styles.modalBtn}
+                                onClick={() => setShowSeriesCreate(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.modalPrimaryBtn}
+                                onClick={handleSeriesCreate}
+                                disabled={!seriesCreateName.trim()}
+                            >
+                                Create
+                            </button>
+                        </div>
+                    </SubDialog>
+                )}
 
-            {showSeriesEdit && seriesEditId && (
-                <SubDialog
-                    open={showSeriesEdit}
-                    onClose={() => setShowSeriesEdit(false)}
-                    title="Edit Series"
-                >
-                    <div className={styles.formGroup}>
-                        <label>Series Name</label>
-                        <input
-                            type="text"
-                            value={seriesEditName}
-                            onChange={(e) => setSeriesEditName(e.target.value)}
-                        />
-                    </div>
-                    <div className={styles.formGroup}>
-                        <label>Description</label>
-                        <textarea
-                            value={seriesEditDesc}
-                            onChange={(e) => setSeriesEditDesc(e.target.value)}
-                            rows={3}
-                        />
-                    </div>
-                    <div className={styles.formGroup}>
-                        <label>Architecture</label>
-                        <select
-                            value={seriesEditArch}
-                            onChange={(e) =>
-                                setSeriesEditArch(
-                                    e.target.value as SeriesArchitecture
-                                )
-                            }
-                        >
-                            {seriesArchOptions.map((o) => (
-                                <option key={o.value} value={o.value}>
-                                    {o.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                    <div className={styles.actions}>
-                        <button
-                            type="button"
-                            className={styles.modalBtn}
-                            onClick={() => setShowSeriesEdit(false)}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.modalPrimaryBtn}
-                            onClick={handleSeriesEditSave}
-                            disabled={!seriesEditName.trim()}
-                        >
-                            Save
-                        </button>
-                    </div>
-                </SubDialog>
-            )}
+                {showSeriesEdit && seriesEditId && (
+                    <SubDialog
+                        open={showSeriesEdit}
+                        onClose={() => setShowSeriesEdit(false)}
+                        title="Edit Series"
+                    >
+                        <div className={styles.formGroup}>
+                            <label>Series Name</label>
+                            <input
+                                type="text"
+                                value={seriesEditName}
+                                onChange={(e) =>
+                                    setSeriesEditName(e.target.value)
+                                }
+                            />
+                        </div>
+                        <div className={styles.formGroup}>
+                            <label>Description</label>
+                            <textarea
+                                value={seriesEditDesc}
+                                onChange={(e) =>
+                                    setSeriesEditDesc(e.target.value)
+                                }
+                                rows={3}
+                            />
+                        </div>
+                        <div className={styles.formGroup}>
+                            <label>Architecture</label>
+                            <select
+                                value={seriesEditArch}
+                                onChange={(e) =>
+                                    setSeriesEditArch(
+                                        e.target.value as SeriesArchitecture
+                                    )
+                                }
+                            >
+                                {seriesArchOptions.map((o) => (
+                                    <option key={o.value} value={o.value}>
+                                        {o.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className={styles.actions}>
+                            <button
+                                type="button"
+                                className={styles.modalBtn}
+                                onClick={() => setShowSeriesEdit(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.modalPrimaryBtn}
+                                onClick={handleSeriesEditSave}
+                                disabled={!seriesEditName.trim()}
+                            >
+                                Save
+                            </button>
+                        </div>
+                    </SubDialog>
+                )}
 
-            {showSeriesDelete && seriesDeleteId && (
-                <SubDialog
-                    open={showSeriesDelete}
-                    onClose={() => setShowSeriesDelete(false)}
-                    title="Delete Series"
-                >
-                    <p style={{ color: '#ccc', margin: '0 0 16px 0' }}>
-                        Are you sure you want to delete this series?
-                    </p>
-                    <div className={styles.actions}>
-                        <button
-                            type="button"
-                            className={styles.modalBtn}
-                            onClick={() => setShowSeriesDelete(false)}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.dangerBtn}
-                            onClick={handleSeriesDeleteConfirm}
-                        >
-                            Delete
-                        </button>
+                {showSeriesDelete && seriesDeleteId && (
+                    <SubDialog
+                        open={showSeriesDelete}
+                        onClose={() => setShowSeriesDelete(false)}
+                        title="Delete Series"
+                    >
+                        <p style={{ color: '#ccc', margin: '0 0 16px 0' }}>
+                            Are you sure you want to delete this series?
+                        </p>
+                        <div className={styles.actions}>
+                            <button
+                                type="button"
+                                className={styles.modalBtn}
+                                onClick={() => setShowSeriesDelete(false)}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.dangerBtn}
+                                onClick={handleSeriesDeleteConfirm}
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </SubDialog>
+                )}
+
+                {toast && (
+                    <div className={styles.toast} role="status">
+                        <span>{toast.message}</span>
+                        {toast.undo && (
+                            <button
+                                className={styles.toastAction}
+                                onClick={toast.undo}
+                            >
+                                Undo
+                            </button>
+                        )}
                     </div>
-                </SubDialog>
-            )}
+                )}
+            </Dialog>
 
             <AssetPicker
                 open={showAssetPicker}
@@ -934,20 +965,6 @@ export default function WorkshopDialog({
                         ?.coverImageId ?? null
                 }
             />
-
-            {toast && (
-                <div className={styles.toast} role="status">
-                    <span>{toast.message}</span>
-                    {toast.undo && (
-                        <button
-                            className={styles.toastAction}
-                            onClick={toast.undo}
-                        >
-                            Undo
-                        </button>
-                    )}
-                </div>
-            )}
-        </Dialog>
+        </>
     );
 }

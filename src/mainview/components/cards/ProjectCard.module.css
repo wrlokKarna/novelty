@@ -44,12 +44,15 @@
         .cardCoverOverlay {
             opacity: 1;
         }
+        .changeCoverCornerBtn {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
 
     .cardCoverOverlay {
         position: absolute;
         inset: 0;
-        background-color: rgba(0, 0, 0, 0.6);
         background-color: var(--accent-subtle);
         color: #eae5d9;
         font-size: 12px;
@@ -60,12 +63,38 @@
         align-items: center;
         opacity: 0;
         cursor: pointer;
-
-        &.coverOverlayDark {
-            background-color: rgba(0, 0, 0, 0.6);
-            color: #ffffff;
-        }
+        transition: opacity 0.15s ease;
     }
+}
+
+/* Top-Right Change Cover Button (when cover image exists) */
+.changeCoverCornerBtn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(18, 18, 22, 0.82);
+    backdrop-filter: blur(4px);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-2px);
+    transition:
+        opacity 0.15s ease,
+        transform 0.15s ease,
+        background 0.15s ease;
+}
+
+.changeCoverCornerBtn:hover {
+    background: rgba(35, 35, 42, 0.95);
+    border-color: var(--accent, #cca463);
 }
 
 /* Card Cover Surface */
@@ -100,6 +129,50 @@
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+/* Full-Screen Image Preview Lightbox */
+.previewBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+    cursor: zoom-out;
+}
+
+.previewFullImage {
+    max-width: 90vw;
+    max-height: 90vh;
+    object-fit: contain;
+    border-radius: 10px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    cursor: default;
+}
+
+.previewCloseBtn {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.previewCloseBtn:hover {
+    background: rgba(255, 255, 255, 0.25);
 }
 
 /* Card Top-Right Action Badges */
