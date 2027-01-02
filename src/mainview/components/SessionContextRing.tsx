@@ -4,6 +4,8 @@ import styles from './SessionContextRing.module.css';
 interface SessionContextRingProps {
     sessionTokens: number;
     modelContextTokens: number;
+    hasSession: boolean;
+    isModelLoaded: boolean;
 }
 
 function formatCompactTokens(value: number): string {
@@ -28,13 +30,16 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 export default function SessionContextRing({
     sessionTokens,
     modelContextTokens,
+    hasSession,
+    isModelLoaded,
 }: SessionContextRingProps) {
     const [isPinned, setIsPinned] = useState(false);
     const [isButtonHovered, setIsButtonHovered] = useState(false);
     const [isContextHovered, setIsContextHovered] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
-    const expanded = isPinned || isButtonHovered;
+    const interactive = hasSession && isModelLoaded;
+    const expanded = interactive && (isPinned || isButtonHovered);
     const showTooltip = expanded && isContextHovered;
     const percent =
         modelContextTokens > 0
@@ -74,14 +79,25 @@ export default function SessionContextRing({
         <div
             ref={containerRef}
             className={styles.container}
-            onMouseEnter={() => setIsButtonHovered(true)}
-            onMouseLeave={() => setIsButtonHovered(false)}
+            onMouseEnter={
+                interactive ? () => setIsButtonHovered(true) : undefined
+            }
+            onMouseLeave={
+                interactive ? () => setIsButtonHovered(false) : undefined
+            }
         >
             <button
                 type="button"
-                className={`${styles.button}${isPinned ? ` ${styles.buttonPinned}` : ''}`}
-                aria-label={`Context usage: ${percent}% (${sessionTokens.toLocaleString()} / ${modelContextTokens.toLocaleString()} tokens)`}
-                aria-expanded={expanded}
+                className={`${styles.button}${isPinned ? ` ${styles.buttonPinned}` : ''}${!interactive ? ` ${styles.buttonDisabled}` : ''}`}
+                aria-label={
+                    hasSession
+                        ? interactive
+                            ? `Context usage: ${percent}% (${sessionTokens.toLocaleString()} / ${modelContextTokens.toLocaleString()} tokens)`
+                            : `Context usage: ${sessionTokens.toLocaleString()} tokens, no model loaded`
+                        : 'Context usage: no active session'
+                }
+                aria-expanded={interactive ? expanded : undefined}
+                disabled={!interactive}
                 onClick={() => setIsPinned((prev) => !prev)}
             >
                 <svg
@@ -114,26 +130,32 @@ export default function SessionContextRing({
                         transform="rotate(-90 10 10)"
                     />
                 </svg>
-                <span
-                    className={`${styles.label}${expanded ? ` ${styles.labelExpanded}` : ''}`}
-                >
-                    {expanded ? (
-                        <>
-                            <span className={styles.percent}>
-                                {percent}% ·{' '}
-                            </span>
-                            <span
-                                className={styles.contextNumbers}
-                                onMouseEnter={() => setIsContextHovered(true)}
-                                onMouseLeave={() => setIsContextHovered(false)}
-                            >
-                                {sessionLabel} / {modelLabel}
-                            </span>
-                        </>
-                    ) : (
-                        sessionLabel
-                    )}
-                </span>
+                {hasSession && (
+                    <span
+                        className={`${styles.label}${expanded ? ` ${styles.labelExpanded}` : ''}`}
+                    >
+                        {expanded ? (
+                            <>
+                                <span className={styles.percent}>
+                                    {percent}% ·{' '}
+                                </span>
+                                <span
+                                    className={styles.contextNumbers}
+                                    onMouseEnter={() =>
+                                        setIsContextHovered(true)
+                                    }
+                                    onMouseLeave={() =>
+                                        setIsContextHovered(false)
+                                    }
+                                >
+                                    {sessionLabel} / {modelLabel}
+                                </span>
+                            </>
+                        ) : (
+                            sessionLabel
+                        )}
+                    </span>
+                )}
             </button>
             {showTooltip && (
                 <div className="chat-context-ring-tooltip" role="tooltip">

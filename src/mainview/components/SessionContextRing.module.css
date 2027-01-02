@@ -30,12 +30,19 @@
     color: #fff;
 }
 
+:global(.chat-panel-header-tabs) .buttonDisabled,
+:global(.chat-panel-header-tabs) .buttonDisabled:hover {
+    background: transparent;
+    color: #8e8e93;
+    cursor: default;
+}
+
 .track {
     stroke: #3a3a3c;
     transition: stroke 0.15s ease;
 }
 
-:global(.chat-panel-header-tabs) .button:hover .track,
+:global(.chat-panel-header-tabs) .button:hover:not(.buttonDisabled) .track,
 :global(.chat-panel-header-tabs) .buttonPinned .track {
     stroke: #5c5d61;
 }

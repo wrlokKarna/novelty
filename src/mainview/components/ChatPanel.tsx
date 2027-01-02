@@ -2749,8 +2749,7 @@ export default function ChatPanel({
         settings?.general.maxContextTokens ??
         8000;
     const sessionContextTokens = activeSession?.totalTokens ?? 0;
-    const showContextRing =
-        activeView === 'chat' && !!activeSession && modelContextTokens > 0;
+    const showContextRing = activeView === 'chat';
 
     return (
         <div className="chat-panel" style={style}>
@@ -2780,6 +2779,8 @@ export default function ChatPanel({
                         <SessionContextRing
                             sessionTokens={sessionContextTokens}
                             modelContextTokens={modelContextTokens}
+                            hasSession={!!activeSession}
+                            isModelLoaded={!!loadedModel}
                         />
                     )}
                 </div>
