@@ -1,3 +1,4 @@
+import type { SourceType } from '@/shared/types/project';
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -368,7 +369,7 @@ export const inspirations = sqliteTable('inspirations', {
     id: text('id').primaryKey(),
     projectId: text('project_id').references(() => projects.id),
     sourceName: text('source_name').notNull(),
-    sourceType: text('source_type').notNull(),
+    sourceType: text('source_type').$type<SourceType>().notNull(),
     sourceYear: integer('source_year'),
     inspiredAspects: text('inspired_aspects'),
     inspiredNotes: text('inspired_notes'),

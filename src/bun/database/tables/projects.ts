@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
-import { asc, desc, eq, or } from 'drizzle-orm';
+import { asc, desc, eq, isNotNull, or, and } from 'drizzle-orm';
 //import { getAllSettings, setSetting } from './../../services/settings/settings';
 import type {
     NewProject,
@@ -21,6 +21,7 @@ import type {
 import type { SeriesArchitecture } from '@/shared/types/series';
 import {
     genres,
+    inspirations,
     projectGenres,
     projects,
     projectTags,
@@ -28,6 +29,7 @@ import {
     tags,
     themes,
 } from '../../../shared/schema';
+import type { Inspiration } from '@/shared/types/project';
 
 function safeParse(val: string | null) {
     if (!val || val === 'null') return [];
@@ -76,6 +78,34 @@ async function resolveProjectJunctions(
     row: typeof projects.$inferSelect,
     parsed: Project
 ) {
+
+    const inspirationRows = await db.select({
+        id: inspirations.id,
+        projectId: inspirations.projectId,
+        sourceName: inspirations.sourceName,
+        sourceType: inspirations.sourceType,
+        sourceYear: inspirations.sourceYear,
+        inspiredAspects: inspirations.inspiredAspects,
+        inspiredNotes: inspirations.inspiredNotes,
+        createdAt: inspirations.createdAt,
+        updatedAt: inspirations.updatedAt
+    }).from(inspirations).where(and(eq(inspirations.projectId, row.id), isNotNull(inspirations.projectId)))
+
+
+    parsed.inspirations = inspirationRows
+        .filter((ins): ins is typeof ins & { projectId: string } => ins.projectId !== null)
+        .map((ins) => ({
+            id: ins.id,
+            projectId: ins.projectId,
+            sourceName: ins.sourceName,
+            sourceType: ins.sourceType,
+            sourceYear: ins.sourceYear,
+            inspiredAspects: ins.inspiredAspects ? (JSON.parse(ins.inspiredAspects) as string[]) : [],
+            inspiredNotes: ins.inspiredNotes ? ins.inspiredNotes : '',
+            createdAt: ins.createdAt,
+            updatedAt: ins.updatedAt
+        }));
+
     const genreRows = await db
         .select({ name: genres.name, isPrimary: projectGenres.isPrimary })
         .from(projectGenres)
@@ -200,6 +230,7 @@ export async function updateProject(
         genres: newGenres,
         tags: newTags,
         themes: newThemes,
+        inspirations: newInspirations,
         primaryGenre,
         primaryTheme,
         ...rest
@@ -212,6 +243,25 @@ export async function updateProject(
         updateData.cover_images_array = JSON.stringify(data.coverImagesArray);
     }
     await db.update(projects).set(updateData).where(eq(projects.id, id));
+
+    if (newInspirations) {
+        const inspirationRows = await db.select().from(inspirations).where(or(...newInspirations.map((name: Inspiration) => eq(inspirations.sourceName, name.sourceName))));
+        if (inspirationRows.length > 0) {
+            await db.insert(inspirations).values(
+                inspirationRows.map((a) => ({
+                    id: a.id,
+                    projectId: id,
+                    sourceName: a.sourceName,
+                    sourceType: a.sourceType,
+                    sourceYear: a.sourceYear,
+                    inspiredAspects: a.inspiredAspects,
+                    inspiredNotes: a.inspiredNotes,
+                    createdAt: a.createdAt,
+                    updatedAt: a.updatedAt
+                }))
+            )
+        }
+    }
 
     if (newGenres) {
         const genreRows = await db
